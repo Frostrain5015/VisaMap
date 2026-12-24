@@ -1,0 +1,51 @@
+{
+  "reviewedOn": "2026-10-04",
+  "sources": [
+    {
+      "title": "巴基斯坦移民与护照总局 · 签证类别及电子签适用名单",
+      "url": "https://dgip.gov.pk/visa/categories.php",
+      "kind": "official"
+    },
+    {
+      "title": "巴基斯坦官方在线签证系统",
+      "url": "https://visa.nadra.gov.pk/",
+      "kind": "official"
+    }
+  ],
+  "facts": {
+    "chinaEligibleForElectronicVisa": true,
+    "businessChinaListed": true,
+    "workEntry": {
+      "monthsMaximum": 3,
+      "entries": "single"
+    },
+    "workExtension": {
+      "monthsMaximum": 24,
+      "entries": "multiple",
+      "requiresSeparateApproval": true
+    },
+    "studyRevision": "Two-year issuance mentioned after clearances; older three-month / one-year text remains on same page."
+  },
+  "notPublished": [
+    {
+      "rule": "Free 90-day multiple VPA",
+      "reason": "Pakistani mission pages retain older programme; Korean embassy notice says cancelled from 2026-01-01. Pakistani live application portal could not be read; do not publish VPA while this discrepancy remains.",
+      "sources": [
+        "https://pakemb.de/visa-prior-to-arrival/",
+        "https://overseas.mofa.go.kr/pk-ko/brd/m_3390/view.do?seq=1307658"
+      ],
+      "access": "Pakistani embassy page read; Korean embassy notice search index only, direct body fetch failed."
+    },
+    {
+      "rule": "Ordinary tourist visa double entry three-month product",
+      "reason": "DGI&P lists double entry; current single/multiple UI cannot accurately represent two permitted entries. Do not substitute unlimited multiple."
+    }
+  ],
+  "pending": [
+    "Current NADRA tourist products and exact stay/validity distinction.",
+    "VPA cancellation and any exception for Chinese nationals directly through the Pakistan application portal.",
+    "Passport minimum validity for each visa category.",
+    "Family visit eligibility and finite re-entry counts."
+  ],
+  "publication": "Four approved-visa categories only, internal IDs are not government letter codes. No fixed automatic expiry or default stay days inferred from maximum durations."
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-api/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+artifacts/
+.local/
+coverage/
+*.log
+*.pem
+*.key
+*.p12

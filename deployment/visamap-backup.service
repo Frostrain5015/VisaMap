@@ -1,0 +1,8 @@
+[Unit]
+Description=VisaMap PostgreSQL backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/visamap/current/deployment/backup.sh
+UMask=0077

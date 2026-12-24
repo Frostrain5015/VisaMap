@@ -1,0 +1,9 @@
+{
+  "source": "https://download.geonames.org/export/dump/cities15000.zip",
+  "license": "CC BY 4.0",
+  "attribution": "GeoNames",
+  "date": "2026-10-08",
+  "records": 34155,
+  "coverage": "cities15000: population over 15000 or capitals; not a complete city directory",
+  "names": "Chinese aliases where available; language is inferred from script, original names retained"
+}

@@ -1,0 +1,38 @@
+{
+  "reviewedOn": "2026-10-04",
+  "country": "JO",
+  "sourceUrls": [
+    "https://moi.gov.jo/AR//NewsDetails/%D9%88%D8%B2%D8%A7%D8%B1%D8%A9_%D8%A7%D9%84%D8%AF%D8%A7%D8%AE%D9%84%D9%8A%D8%A9_%D8%AA%D9%82%D8%B1%D8%B1_%D9%85%D9%86%D8%AD_%D8%A7%D9%84%D8%A3%D8%AC%D8%A7%D9%86%D8%A8_%D8%A7%D9%84%D9%82%D8%A7%D8%AF%D9%85%D9%8A%D9%86_%D8%A5%D9%84%D9%89_%D8%A7%D9%84%D9%85%D9%85%D9%84%D9%83%D8%A9_%D8%A5%D9%82%D8%A7%D9%85%D8%A9_%D9%84%D9%85%D8%AF%D8%A9_%D8%AB%D9%84%D8%A7%D8%AB%D8%A9_%D8%A3%D8%B4%D9%87%D8%B1_%D8%A8%D8%AF%D9%84%D8%A7_%D9%85%D9%86_%D8%B4%D9%87%D8%B1_%D9%88%D8%A7%D8%AD%D8%AF",
+    "https://www.moi.gov.jo/AR/Pages/التأشيرة_الالكترونية?View=3329",
+    "https://www.moi.gov.jo/AR//NewsDetails/تغيير_في_سياسة_التأشيرة_الإلكترونية_للدخول_إلى_البلاد_لم_تعد_محددة_المدة_الزمنية_للاستخدام_خلال_الشهرين_الأولى_من_الإصدار"
+  ],
+  "findings": {
+    "evisaValidityMonths": [
+      3,
+      6,
+      12,
+      60
+    ],
+    "entries": [
+      "single",
+      "multiple",
+      "multiple",
+      "multiple"
+    ],
+    "doubleEntryMonths": 3,
+    "firstUseWindowMonths": null,
+    "latestEntry": "printed expiry date inclusive",
+    "temporaryResidence": "three calendar months per non-work entry; actual border endorsement controls"
+  },
+  "notImplemented": [
+    "double-entry record and remaining-use model",
+    "work/study visa purpose permissions and residence",
+    "extension approval records"
+  ],
+  "conflicts": [
+    {
+      "source": "https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/yd_648438/rjjl_648448/",
+      "issue": "Still describes initial 30 days and extension steps; later MOI announcement replaces initial non-work temporary residence with three months."
+    }
+  ]
+}

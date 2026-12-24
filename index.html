@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#183d4e" />
+    <meta
+      name="description"
+      content="VisaMap 签证地图：按护照和已有签证探索旅行选择。交互原型，政策为示例数据。"
+    />
+    <title>VisaMap · 签证地图</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="root">
+      <div class="startup-loading" role="status">
+        <span aria-hidden="true"></span>
+        <p>正在加载 VisaMap…</p>
+        <button hidden type="button">重新加载页面</button>
+      </div>
+    </div>
+    <style>
+      .startup-loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #f5f9fa;
+        color: #63818b;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      .startup-loading span {
+        width: 28px;
+        height: 28px;
+        border: 2px solid #bddadd;
+        border-top-color: #009b9f;
+        border-radius: 50%;
+        animation: startup-spin 900ms linear infinite;
+      }
+      .startup-loading p {
+        margin: 0;
+      }
+      .startup-loading button {
+        border: 1px solid #bddadd;
+        border-radius: 10px;
+        padding: 12px 18px;
+        color: #183d4e;
+        background: white;
+        cursor: pointer;
+      }
+      .startup-loading[data-failed] span {
+        animation: none;
+        border-color: #cba479;
+      }
+      @keyframes startup-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .startup-loading span {
+          animation: none;
+        }
+      }
+    </style>
+    <script>
+      (() => {
+        const root = document.getElementById('root');
+        const surface = root.querySelector('.startup-loading');
+        const button = surface.querySelector('button');
+        const fail = () => {
+          if (!surface.isConnected) return;
+          surface.dataset.failed = 'true';
+          surface.setAttribute('role', 'alert');
+          surface.querySelector('p').textContent = 'VisaMap 加载失败，请检查网络后重新加载。';
+          button.hidden = false;
+        };
+        const moduleError = (event) => {
+          if (event.target instanceof HTMLScriptElement || event.error) fail();
+        };
+        button.addEventListener('click', () => window.location.reload());
+        window.addEventListener('error', moduleError, true);
+        window.addEventListener('unhandledrejection', fail);
+        const deadline = window.setTimeout(fail, 20000);
+        const observer = new MutationObserver(() => {
+          if (surface.isConnected) return;
+          clearTimeout(deadline);
+          window.removeEventListener('error', moduleError, true);
+          window.removeEventListener('unhandledrejection', fail);
+          observer.disconnect();
+        });
+        observer.observe(root, { childList: true });
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

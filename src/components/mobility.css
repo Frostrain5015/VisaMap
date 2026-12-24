@@ -1,0 +1,88 @@
+.mobility-summary {
+  padding: 18px 0 12px;
+  border-top: 1px solid #dce9ec;
+}
+.mobility-track {
+  display: flex;
+  height: 4px;
+  background: #e6eeef;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 14px 0 10px;
+}
+.mobility-track span {
+  background: #183f4e;
+  transition: width 0.35s ease;
+}
+.mobility-track i {
+  background: #bc9659;
+  transition: width 0.35s ease;
+}
+.mobility-breakdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #728b94;
+}
+.mobility-breakdown button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: #9c773e;
+  font-size: 11px;
+  padding: 5px 0;
+}
+.mobility-breakdown button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.mobility-breakdown button svg {
+  transition: transform 0.22s;
+}
+.mobility-breakdown button:disabled {
+  color: #728b94;
+  cursor: default;
+}
+.mobility-breakdown button:disabled svg {
+  display: none;
+}
+.mobility-destinations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  padding: 12px 0 0;
+}
+.mobility-destinations button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  padding: 7px 0;
+  font-size: 12px;
+  text-align: left;
+  color: #183f4e;
+}
+.mobility-destinations .flag-frame {
+  width: 24px;
+  height: 18px;
+}
+.mobility-summary .access-summary {
+  display: flex;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobility-track span,
+  .mobility-track i,
+  .mobility-breakdown button svg {
+    transition: none;
+  }
+}
+
+.country-marker.mobility-added {
+  box-shadow:
+    0 0 0 2px #bc9659,
+    0 3px 10px #183f4e20;
+}

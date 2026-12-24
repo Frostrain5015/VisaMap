@@ -1,0 +1,13 @@
+{
+  "reviewedOn": "2026-10-04",
+  "publisher": "Royal Oman Police",
+  "url": "https://evisa.rop.gov.om/types-of-visa",
+  "retrieval": "Public read-only forms with one session: Visit Unsponsored visas (4), visaTypeId 26 or 36, then subTypeId condition page. No application submitted.",
+  "types": [
+    { "code": "26A", "purpose": "Tourism", "stayDays": 10, "useByPeriod": "1M", "entryConditionCode": "715", "entryAllowance": "single", "passportConditionCode": "707", "passportMonthsAtEntry": 6, "extensionConditions": ["901", "903"] },
+    { "code": "26B", "purpose": "Tourism", "stayDays": 30, "stayText": "1 month", "useByPeriod": "1M", "entryConditionCode": "715", "entryAllowance": "single", "passportConditionCode": "707", "passportMonthsAtEntry": 6, "extensionConditions": ["901", "903"] },
+    { "code": "36B", "purpose": "Tourism", "stayDays": 30, "stayText": "1 month per visit", "useByPeriod": "1M", "validityConditionCode": "607", "validityYears": 1, "entryConditionCode": "716", "entryAllowance": "multiple", "passportConditionCode": "707", "passportMonthsAtEntry": 6, "extensionConditionCode": "902", "extensionAllowed": false },
+    { "code": "26O", "name": "Free Entry for 14 Days (Person from G1 Special Countries)", "stayDays": 14, "useByPeriod": "1M", "detailedConditionsAvailable": false, "importedToCatalog": false }
+  ],
+  "limitations": "Use-by dates remain editable to match the issued visa. The 30D header and one-month stay prose both appear in ROP records; actual approved stay is recorded. No 26O eligibility conditions were invented. Group-1 tourist eligibility is distinct from exemption lists and other nationalities' third-country-visa conditions."
+}

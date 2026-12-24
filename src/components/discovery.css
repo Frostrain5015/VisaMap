@@ -1,0 +1,351 @@
+.destination-discovery {
+  background: white;
+  border-left: 1px solid var(--line);
+  padding: 26px 22px 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.discovery-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  gap: 18px;
+  flex-shrink: 0;
+}
+.discovery-tabs button {
+  font-size: 12px;
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.discovery-tabs button[aria-selected='true'] {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.discovery-tabs small {
+  font-weight: 400;
+  font-size: 10px;
+  margin-left: 5px;
+}
+.discovery-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 17px 0 22px;
+  overscroll-behavior: contain;
+}
+.discovery-card {
+  border: 1px solid #dce8eb;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: #f8fbfc;
+  transition:
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+.discovery-card:has(.discovery-destination:hover),
+.discovery-card:has(.discovery-destination:focus-visible) {
+  border-color: #a9c9ce;
+  background: #f2f8f9;
+}
+.discovery-destination {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 25px;
+  width: 100%;
+  min-height: 132px;
+  text-align: left;
+  padding: 18px;
+}
+.discovery-destination:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 13px;
+}
+.discovery-flag-backdrop {
+  position: absolute;
+  inset: 0 0 0 30%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.16;
+  mask-image: linear-gradient(to right, transparent, #000 75%);
+  transition: opacity 220ms ease;
+}
+.discovery-flag-backdrop .flag-frame {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.discovery-flag-backdrop .flag-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right center;
+  border-radius: 0;
+}
+.discovery-flag-backdrop .flag-image-placeholder {
+  display: none;
+}
+.discovery-flag-backdrop [data-flag-state='failed'] {
+  opacity: 0;
+}
+.discovery-destination:hover .discovery-flag-backdrop,
+.discovery-destination:focus-visible .discovery-flag-backdrop {
+  opacity: 0.22;
+}
+.discovery-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.discovery-name {
+  min-width: 0;
+}
+.discovery-name strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.discovery-name small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #607d89;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.discovery-card-top > svg {
+  margin-top: 5px;
+  color: #7597a2;
+  flex-shrink: 0;
+  transition: transform 220ms ease;
+}
+.discovery-destination:hover .discovery-card-top > svg {
+  transform: translateX(3px);
+}
+.discovery-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.discovery-reason {
+  color: #607d89;
+}
+.discovery-destination[data-visa-free='true'] .discovery-card-meta {
+  padding-right: 60px;
+}
+.discovery-ribbon-presence {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.discovery-visa-free-ribbon {
+  position: absolute;
+  right: -35px;
+  bottom: 20px;
+  width: 150px;
+  padding: 4px 0;
+  transform: rotate(-45deg);
+  background: #337e68;
+  color: white;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+.discovery-ribbon-presence[data-phase='enter'] {
+  animation: content-enter 220ms ease both;
+}
+.discovery-ribbon-presence[data-phase='exit'] {
+  animation: list-exit 220ms ease both;
+}
+.discovery-empty {
+  padding: 30px 8px;
+  text-align: center;
+  color: var(--muted);
+}
+.discovery-empty p {
+  font-size: 13px;
+  margin: 12px 0;
+}
+.discovery-empty small {
+  font-size: 11px;
+  line-height: 1.8;
+  display: block;
+}
+.discovery-result-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+@media (min-width: 761px) and (max-width: 1099px) {
+  .explorer,
+  .explorer.with-detail {
+    grid-template-columns: 245px minmax(0, 1fr) 285px;
+  }
+  .destination-discovery {
+    flex: 0 0 auto;
+    padding: 20px 16px 0;
+  }
+  .destination-detail {
+    position: static;
+    width: auto;
+    border-radius: 0;
+    box-shadow: none;
+    border-top: 0;
+    border-bottom: 0;
+    border-right: 0;
+  }
+}
+@media (max-width: 760px) {
+  .destination-discovery {
+    flex: 0 0 auto;
+    padding: 23px 17px 16px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    overflow: visible;
+  }
+  .discovery-list {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+    padding: 16px 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .discovery-card {
+    margin: 0;
+    min-width: 0;
+  }
+  .discovery-destination {
+    padding: 16px;
+  }
+  .discovery-list > .discovery-empty,
+  .discovery-result-count {
+    grid-column: 1/-1;
+  }
+}
+
+/* Compact detail heading: flag, destination and close action share one row. */
+.destination-detail .detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  margin: 0 0 14px;
+  background: transparent;
+}
+.destination-detail .detail-heading > .detail-flag {
+  flex-shrink: 0;
+}
+.destination-detail .detail-flag img {
+  width: 40px;
+  height: 30px;
+}
+.destination-detail .detail-heading-copy {
+  flex: 1;
+  min-width: 0;
+}
+.destination-detail .detail-heading h2 {
+  font-size: 24px;
+  line-height: 1.4;
+  margin: 0;
+}
+.destination-detail .detail-heading-copy {
+  min-width: 0;
+}
+.destination-detail .detail-heading-copy > span {
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+.destination-detail .detail-heading .icon-button {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+.credential-document-heading {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.credential-document-heading > button {
+  flex: 1;
+  min-width: 130px;
+}
+.credential-document-heading > .status-badge {
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 4px 8px;
+}
+.destination-detail .detail-notes {
+  margin: 16px 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.destination-detail .detail-notes h3 {
+  display: inline;
+  font-size: 11px;
+  font-weight: 600;
+  color: #7b6a4b;
+  margin: 0;
+}
+.detail-note-list {
+  display: inline;
+}
+.destination-detail .detail-note {
+  display: inline;
+  margin: 0;
+  color: #8d6d35;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.detail-note > svg {
+  display: none;
+}
+.detail-note > span {
+  margin-left: 8px;
+}
+.detail-note + .detail-note::before {
+  content: '';
+  display: block;
+  height: 5px;
+}
+.detail-note + .detail-note > span {
+  margin-left: 0;
+}
+.destination-detail .policy-sources {
+  margin-top: 12px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.destination-detail .credential-policy-list {
+  margin: 0;
+}

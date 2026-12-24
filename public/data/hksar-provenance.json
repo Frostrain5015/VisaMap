@@ -1,0 +1,25 @@
+{
+  "issuer": "HK",
+  "passportType": "hksar",
+  "integratedOn": "2026-10-04",
+  "rawSha256": "4397e144469d254af3748f2092c63c9613930267db367a765291b2d01cf77c0c",
+  "overridesSha256": "39e66c3acf9e4e469324bb49759e20e0bee6d1401f1d30033aa569493c06212d",
+  "snapshotSha256": "766756e26d2876828aa013024f6398ec79a592df134af739057c975ab39f45a5",
+  "byQuality": {
+    "community": 131,
+    "official": 76,
+    "conflict": 1,
+    "special": 13,
+    "home": 1
+  },
+  "byBase": {
+    "evisa": 25,
+    "free": 144,
+    "eta": 11,
+    "unknown": 2,
+    "arrival": 17,
+    "required": 17,
+    "permit": 5,
+    "home": 1
+  }
+}

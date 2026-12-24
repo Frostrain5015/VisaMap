@@ -1,0 +1,145 @@
+[
+  {
+    "code": "KR-49",
+    "parentCode": "KR",
+    "name": "济州岛",
+    "english": "Jeju Island",
+    "aliases": [
+      "济州",
+      "济州特别自治道",
+      "Jeju",
+      "CJU"
+    ],
+    "center": [
+      126.55,
+      33.38
+    ],
+    "zoom": 7,
+    "geometry": {
+      "adminShapeISO": "KR-49",
+      "expectedPolygonCount": 1
+    },
+    "policy": {
+      "base": "free",
+      "stay": 30,
+      "quality": "official",
+      "reviewedOn": "2026-10-03",
+      "validFrom": null,
+      "validUntil": null,
+      "purposes": [
+        "tourism"
+      ],
+      "minPassportMonths": null,
+      "passportValidityFrom": "entry",
+      "tourismReminders": [
+        "仅限济州，前往韩国其他地区需另具入境资格。",
+        "须境外直达济州；经韩国其他地区转机不适用。"
+      ],
+      "description": "中国普通护照可按济州地区例外免签旅游最多30天。须从境外直接到达济州，不能经首尔、釜山等韩国其他地区转机后套用此规则，也不代表可以前往韩国其他地区。",
+      "conditions": [
+        "适用境外直达济州的入境路线；境外中转可另核对，经韩国其他地区转机不适用本条济州免签。",
+        "免签活动范围限济州；前往首尔、釜山等其他地区需另具相应入境资格或取得所需许可。",
+        "按短期旅游判断，最多30天；实际停留以入境获准期限为准。",
+        "需核对护照有效期、返程安排、住宿、入境记录和移民机关要求。本版未自动核验路线或跨地区行程。"
+      ],
+      "sources": [
+        {
+          "title": "韩国驻新加坡使馆 · 济州免签与直达路线（2026-01-02）",
+          "url": "https://www.mofa.go.kr/sg-en/brd/m_2435/view.do?seq=761394",
+          "kind": "official"
+        },
+        {
+          "title": "济州旅游公社 · 中国公民最多30天地区免签",
+          "url": "https://ijto.or.kr/mice/eng/page1.php",
+          "kind": "official"
+        },
+        {
+          "title": "中国驻韩国使馆 · 2026年9月济州免签延续说明",
+          "url": "https://kr.china-embassy.gov.cn/sghd/202609/t20260919_12026411.htm",
+          "kind": "official"
+        }
+      ],
+      "upstream": null,
+      "tourismCredentialNotes": [
+        {
+          "text": "仅限济州，前往韩国其他地区需另具入境资格。",
+          "target": "passport",
+          "stage": "all"
+        },
+        {
+          "text": "须境外直达济州；经韩国其他地区转机不适用。",
+          "target": "passport",
+          "stage": "all"
+        }
+      ]
+    }
+  },
+  {
+    "code": "VN-PQ",
+    "parentCode": "VN",
+    "name": "富国岛",
+    "english": "Phu Quoc Island",
+    "aliases": [
+      "富國島",
+      "Phu Quoc",
+      "Phú Quốc",
+      "PQC"
+    ],
+    "center": [
+      103.97,
+      10.23
+    ],
+    "zoom": 7,
+    "geometry": {
+      "bounds": [
+        103.8,
+        10.0,
+        104.12,
+        10.46
+      ],
+      "expectedPolygonCount": 1
+    },
+    "policy": {
+      "base": "free",
+      "stay": 30,
+      "quality": "official",
+      "reviewedOn": "2026-10-03",
+      "validFrom": null,
+      "validUntil": null,
+      "purposes": [
+        "tourism"
+      ],
+      "minPassportMonths": 6,
+      "passportValidityFrom": "entry",
+      "tourismReminders": [
+        "仅限富国岛，前往越南其他地区需另办签证。",
+        "经越南其他国际口岸续程时，须留在口岸过境区域并直接前往富国岛。"
+      ],
+      "description": "富国岛可免签旅游最多30天；越南其他地区需提前办理签证。",
+      "conditions": [
+        "免签活动范围限富国岛，前往河内、胡志明市等越南其他地区需另具相应签证或入境资格。",
+        "可从境外进入富国岛；经越南其他国际口岸转机或转乘时，须符合留在口岸过境区域并直接续程富国岛的安排，不能把普通境内中转自动视为适用。请与航空公司和移民机关核对路线。",
+        "入境时护照至少剩余6个月有效期；核对返程或续程票、住宿及实际获准停留期限。",
+        "本条按短期旅游、单次最多30天判断；原型未自动核验航线、过境区停留或岛外行程。"
+      ],
+      "sources": [
+        {
+          "title": "越南外交部 · 富国岛30天地区免签",
+          "url": "https://mofa.gov.vn/tin-chi-tiet/chi-tiet/viet-nam-39-s-visa-exemption-list-57163-596.html",
+          "kind": "official"
+        },
+        {
+          "title": "越南外交部 · 富国岛免签及口岸过境区续程条件",
+          "url": "https://mofa.gov.vn/vi/tin-chi-tiet/chi-tiet/danh-muc-mien-thi-thuc-cua-viet-nam-voi-cac-nuoc-57162-172.html",
+          "kind": "official"
+        },
+        {
+          "title": "中国外交部领事服务 · 富国岛30天及护照6个月要求（2023年资料）",
+          "url": "https://cs.mfa.gov.cn/zggmcg/cgqz/qzxx_660462/202110/P020231208361019295346.pdf",
+          "kind": "official"
+        }
+      ],
+      "upstream": null
+    }
+  }
+]

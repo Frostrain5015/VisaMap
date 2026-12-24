@@ -1,0 +1,40 @@
+{
+  "reviewedOn": "2026-10-04",
+  "sources": [
+    {
+      "title": "土耳其外交部 · 按国籍签证信息（China）",
+      "url": "https://www.mfa.gov.tr/visa-information-for-foreigners.en.mfa",
+      "kind": "official"
+    },
+    {
+      "title": "土耳其外交部 · 护照有效期法律要求",
+      "url": "https://www.mfa.gov.tr/passport-validity-requirements-while-entering-turkey-in-accordance-with-law-on-foreigners-and-international-protection.en.mfa",
+      "kind": "official"
+    },
+    {
+      "title": "中国驻土耳其使馆 · 2026年旅游与过境免签通知",
+      "url": "https://tr.china-embassy.gov.cn/sgxw/202601/t20260112_11811289.htm",
+      "kind": "official"
+    }
+  ],
+  "facts": {
+    "effectiveFrom": "2026-01-02",
+    "purposes": [
+      "tourism",
+      "transit"
+    ],
+    "stayLimitDays": 90,
+    "windowDays": 180,
+    "passportMinimumDaysAtEntry": 150,
+    "passportRecommendationMonths": 6
+  },
+  "interpretation": [
+    "Minimum is calculated against authorised visa-exempt duration, not a shorter planned trip.",
+    "The Turkish MFA separately labels six months a recommendation; the Chinese embassy presents six months as an entry preparation requirement. Preserve the distinction instead of converting a recommendation into a legal minimum.",
+    "No Chinese passport third-country e-visa requirement is introduced after tourism/transit exemption."
+  ],
+  "pending": [
+    "Historical rolling 180-day stays are not automatically aggregated.",
+    "Work permit and student/residence permit combinations need separate modelling before long-term catalog publication."
+  ]
+}

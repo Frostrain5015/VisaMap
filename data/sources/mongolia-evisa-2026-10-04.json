@@ -1,0 +1,36 @@
+{
+  "reviewedOn": "2026-10-04",
+  "sources": [
+    "https://www.immigration.gov.mn/en/articles/264/",
+    "https://immigration.gov.mn/en/k2-visa-permit/",
+    "https://immigration.gov.mn/en/k4-visa-permit/",
+    "https://immigration.gov.mn/en/k6-visa-permit/",
+    "https://immigration.gov.mn/en/faq/",
+    "https://immigration.gov.mn/mn/visa-total/visa-type/",
+    "https://immigration.gov.mn/en/articles/525/"
+  ],
+  "facts": {
+    "chinaEligibleForK2K4K6": true,
+    "maximumStayDays": { "K2": 30, "K4": 30, "K6": 10, "shortK1": 10 },
+    "singleEntryUseWindowDays": 150,
+    "passportDaysAtIntendedTravel": { "K2": 180, "K4": 180, "K6": 180 },
+    "shortK1InviterRequired": false,
+    "shortK1ApplicationPortal": "isf.mn",
+    "accommodationProviderRegistrationHours": 48
+  },
+  "publication": [
+    "Single-entry variants only; double and ordinary longer-stay visas not treated as unlimited multiple.",
+    "The sixty-day visa permission to collect a visa is distinct from the 150-day entry visa window.",
+    "China is on the e-visa list, not inferred to be included in the 34-country tourist waiver.",
+    "K1 passport threshold not established from new notice; no K2 rule copied to K1.",
+    "K4 covers its named cultural/sport activities, not arbitrary employment."
+  ],
+  "pending": [
+    "Multiple-entry K classes and longer approved K2 visas.",
+    "Study E classes, employment C classes and residence/entry combinations.",
+    "Extension history and finite re-entry count models.",
+    "New evisa.gov.mn body could not be read; current government FAQ and category pages used.",
+    "No reviewed third-country visa route establishes a Chinese passport exemption.",
+    "Local running API still has previous seed catalog; restart command rejected by automatic approval policy."
+  ]
+}

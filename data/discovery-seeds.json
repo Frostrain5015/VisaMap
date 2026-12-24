@@ -1,0 +1,321 @@
+[
+  {
+    "id": "popular-cn:MO",
+    "destinationId": "MO",
+    "documentTypeIds": [
+      "ordinary",
+      "hkmo"
+    ],
+    "category": "popular",
+    "weight": 96,
+    "description": "街巷、美食与历史城区",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:HK",
+    "destinationId": "HK",
+    "documentTypeIds": [
+      "ordinary",
+      "hkmo"
+    ],
+    "category": "popular",
+    "weight": 94,
+    "description": "海港、城市与山海步道",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:JP",
+    "destinationId": "JP",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 92,
+    "description": "四季风物与城市漫游",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:KR",
+    "destinationId": "KR",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 88,
+    "description": "都市文化与海岸风景",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:TH",
+    "destinationId": "TH",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 84,
+    "description": "海岛与历史古城",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:SG",
+    "destinationId": "SG",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 80,
+    "description": "花园城市与多元街区",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:AU",
+    "destinationId": "AU",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 74,
+    "description": "海岸公路与辽阔自然",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:FR",
+    "destinationId": "FR",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 70,
+    "description": "艺术、城市与乡野",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:MV",
+    "destinationId": "MV",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 66,
+    "description": "印度洋的海岛时光",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:IS",
+    "destinationId": "IS",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 64,
+    "description": "火山、冰川与旷野",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-cn:MY",
+    "destinationId": "MY",
+    "documentTypeIds": [
+      "ordinary"
+    ],
+    "category": "popular",
+    "weight": 62,
+    "description": "雨林、海岛与多元城市",
+    "sourceTitle": "Dragon Trail · 2025春季中国出境旅客调查（居民样本，非护照持有人全量统计）",
+    "sourceUrl": "https://www.dragontrail.com/wp-content/uploads/sites/6/2025/04/Dragon-Trail-Chinese-Traveler-Sentiment-Report-Spring-2025.pdf",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "scenic:SI",
+    "destinationId": "SI",
+    "documentTypeIds": [],
+    "category": "scenic",
+    "weight": 80,
+    "description": "布莱德湖与阿尔卑斯山间的湖光",
+    "sourceTitle": "Bled · 官方目的地指南",
+    "sourceUrl": "https://www.bled.si/en/what-to-see-do/attractions/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "scenic:FO",
+    "destinationId": "FO",
+    "documentTypeIds": [],
+    "category": "scenic",
+    "weight": 80,
+    "description": "北大西洋的海崖、峡湾与草顶村落",
+    "sourceTitle": "Visit Faroe Islands · 官方观景指南",
+    "sourceUrl": "https://visitfaroeislands.com/en/see-do/activities/sights-attractions/sightseeing-in-the-faroe-islands",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "scenic:GE",
+    "destinationId": "GE",
+    "documentTypeIds": [],
+    "category": "scenic",
+    "weight": 80,
+    "description": "卡兹别克雪峰与高加索山间村落",
+    "sourceTitle": "Georgia Travel · 卡兹别克官方指南",
+    "sourceUrl": "https://georgia.travel/cities-towns/stepantsminda",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "scenic:ME",
+    "destinationId": "ME",
+    "documentTypeIds": [],
+    "category": "scenic",
+    "weight": 75,
+    "description": "科托尔湾与杜米托尔山间的全景公路",
+    "sourceTitle": "Montenegro · 官方旅游指南",
+    "sourceUrl": "https://www.montenegro.travel/en/explore-montenegro/nature-and-adventure/panoramic-roads-of-montenegro",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:JP",
+    "destinationId": "JP",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 100,
+    "description": "四季风物与城市漫游",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:TW",
+    "destinationId": "TW",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 96,
+    "description": "城市文化与当地风景",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:TH",
+    "destinationId": "TH",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 92,
+    "description": "海岛与历史古城",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:CN",
+    "destinationId": "CN",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 88,
+    "description": "城市文化与当地风景",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:KR",
+    "destinationId": "KR",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 84,
+    "description": "都市文化与海岸风景",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:AU",
+    "destinationId": "AU",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 80,
+    "description": "海岸公路与辽阔自然",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:GB",
+    "destinationId": "GB",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 76,
+    "description": "城市文化与当地风景",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:IT",
+    "destinationId": "IT",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 72,
+    "description": "城市文化与当地风景",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:FR",
+    "destinationId": "FR",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 68,
+    "description": "艺术、城市与乡野",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  },
+  {
+    "id": "popular-hksar:DE",
+    "destinationId": "DE",
+    "documentTypeIds": [
+      "hksar"
+    ],
+    "category": "popular",
+    "weight": 64,
+    "description": "城市文化与当地风景",
+    "sourceTitle": "Trip.com · 2025香港旅客外游数据与2026预订趋势（平台样本）",
+    "sourceUrl": "https://tw.trip.com/newsroom/2025-wrap-up/",
+    "reviewedOn": "2026-10-05"
+  }
+]

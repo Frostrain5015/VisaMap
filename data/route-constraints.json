@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "routes": {
+    "ordinary:MY": {
+      "quota": {
+        "setId": "MY",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:TH": {
+      "quota": {
+        "setId": "TH",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:TR": {
+      "quota": {
+        "setId": "TR",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:AM": {
+      "quota": {
+        "setId": "AM",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:AZ": {
+      "quota": {
+        "setId": "AZ",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:KZ": {
+      "quota": {
+        "setId": "KZ",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:UZ": {
+      "quota": {
+        "setId": "UZ",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:GE": {
+      "quota": {
+        "setId": "GE",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      },
+      "facts": [
+        {
+          "code": "insurance.ge",
+          "message": "须持覆盖完整旅行的医疗及意外保险，保额至少30000格鲁吉亚拉里，并携带英文或格鲁吉亚文保单。"
+        }
+      ]
+    },
+    "ordinary:BR": {
+      "quota": {
+        "setId": "BR",
+        "maxDays": 30,
+        "window": {
+          "kind": "anchored",
+          "months": 12
+        }
+      }
+    },
+    "ordinary:AE": {
+      "quota": {
+        "setId": "AE",
+        "maxDays": 90,
+        "window": {
+          "kind": "anchored",
+          "months": 6
+        }
+      }
+    },
+    "ordinary:HK": {
+      "facts": [
+        {
+          "code": "journey.hk-transit",
+          "message": "须符合中国护照真实过境条件：7天内前往第三地且有已确认续程及入境资格，或属于境外经香港返回大陆／澳门的适用过境行程。"
+        }
+      ]
+    },
+    "ordinary:MO": {
+      "passportDaysAfterExit": 90,
+      "exclusive": true,
+      "facts": [
+        {
+          "code": "journey.mo-transit",
+          "message": "须持7天内经澳门机场前往外国或由外国经澳门返回的确认机票及适用入境资格，并符合此前过境记录限制。"
+        }
+      ]
+    },
+    "ordinary:TW": {
+      "facts": [
+        {
+          "code": "journey.tw-overseas-departure",
+          "message": "必须从中国大陆境外飞往台湾，并符合旅居境外大陆居民观光许可资格。"
+        }
+      ]
+    },
+    "ordinary:KR-49": {
+      "facts": [
+        {
+          "code": "journey.jeju-direct",
+          "message": "须境外直达济州；前往韩国其他地区须另具入境资格。"
+        }
+      ]
+    },
+    "ordinary:VN-PQ": {
+      "facts": [
+        {
+          "code": "journey.phu-quoc",
+          "message": "须符合富国岛专属入境行程及停留区域要求；前往越南其他地区须另具入境资格。"
+        }
+      ]
+    },
+    "ordinary:PH": {
+      "facts": [
+        {
+          "code": "journey.ph-airport",
+          "message": "须经马尼拉NAIA或宿务MCIA入境，并无适用政策所排除的移民不良记录。"
+        }
+      ]
+    },
+    "ordinary:IR": {
+      "facts": [
+        {
+          "code": "document.no-israel-record",
+          "message": "护照须无以色列签证或出入境记录。"
+        }
+      ]
+    },
+    "ordinary:LB": {
+      "facts": [
+        {
+          "code": "document.no-israel-record",
+          "message": "护照须无以色列签证或出入境记录。"
+        }
+      ]
+    },
+    "hksar:MO": {
+      "facts": [
+        {
+          "code": "journey.mo-hksar-transit",
+          "message": "仅凭香港特区护照须符合前往第三国家或地区的过境行程及适用签证资格；身份证／回港证路径应单独录入。"
+        }
+      ]
+    },
+    "hksar:AO": {
+      "quota": {
+        "setId": "AO",
+        "maxDays": 90,
+        "window": {
+          "kind": "calendar-year"
+        }
+      }
+    },
+    "hksar:ZM": {
+      "quota": {
+        "setId": "ZM",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling-months",
+          "months": 12
+        }
+      }
+    }
+  },
+  "destinations": {
+    "GL": {
+      "issuedWithinYears": 10,
+      "quota": {
+        "setId": "DK-GL-FO",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      },
+      "facts": [
+        {
+          "code": "journey.schengen-return",
+          "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+        }
+      ]
+    }
+  },
+  "authorizations": {
+    "SCH:C": {
+      "maxStayDays": 90,
+      "passportMonthsAfterExit": 3,
+      "issuedWithinYears": 10,
+      "quota": {
+        "setId": "SCHENGEN",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "SCH:C-LTV": {
+      "maxStayDays": 90,
+      "passportMonthsAfterExit": 3,
+      "issuedWithinYears": 10,
+      "explicitScope": true,
+      "quota": {
+        "setId": "SCHENGEN",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "HK:G": {
+      "maxStayDays": 7,
+      "documentTypeIds": [
+        "hkmo"
+      ]
+    },
+    "HK:L": {
+      "maxStayDays": 7,
+      "documentTypeIds": [
+        "hkmo"
+      ]
+    },
+    "HK:S": {
+      "maxStayDays": 7,
+      "documentTypeIds": [
+        "hkmo"
+      ]
+    },
+    "HK:T": {
+      "documentTypeIds": [
+        "hkmo"
+      ]
+    },
+    "MO:G": {
+      "maxStayDays": 7,
+      "documentTypeIds": [
+        "hkmo"
+      ]
+    },
+    "MO:L": {
+      "maxStayDays": 7,
+      "documentTypeIds": [
+        "hkmo"
+      ]
+    },
+    "MO:S": {
+      "maxStayDays": 7,
+      "documentTypeIds": [
+        "hkmo"
+      ]
+    },
+    "MO:T": {
+      "documentTypeIds": [
+        "hkmo"
+      ]
+    }
+  },
+  "sharedSchengenExemption": {
+    "issuedWithinYears": 10,
+    "quota": {
+      "setId": "SCHENGEN",
+      "maxDays": 90,
+      "window": {
+        "kind": "rolling",
+        "days": 180
+      }
+    }
+  }
+}

@@ -1,0 +1,655 @@
+.mobile-conditions-toggle {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --header-height: calc(60px + env(safe-area-inset-top));
+    --mobile-nav-height: calc(64px + env(safe-area-inset-bottom));
+  }
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app-header {
+    height: var(--header-height);
+    padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0
+      max(16px, env(safe-area-inset-left));
+  }
+  .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .explorer,
+  .explorer.with-detail {
+    height: auto;
+    min-height: calc(100dvh - var(--header-height));
+    padding-bottom: var(--mobile-nav-height);
+    overflow: visible;
+  }
+  .explore-sidebar {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow-y: visible;
+    overscroll-behavior: contain;
+    padding: 8px 16px 10px;
+    gap: 8px;
+  }
+  .mobile-conditions-toggle {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    text-align: left;
+    color: var(--ink);
+  }
+  .mobile-conditions-toggle > span:first-child {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .mobile-conditions-toggle small {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .mobile-conditions-toggle > span:last-child {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 12px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .conditions-expanded .mobile-conditions-toggle svg {
+    transform: rotate(90deg);
+  }
+  .explore-sidebar:not(.conditions-expanded) .purpose-filter,
+  .explore-sidebar:not(.conditions-expanded) .basis-controls,
+  .explore-sidebar:not(.conditions-expanded) .travel-fields,
+  .explore-sidebar:not(.conditions-expanded) .non-tourism-key {
+    display: none;
+  }
+  .purpose-filter {
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: 14px;
+    margin: 0;
+  }
+  .purpose-filter select {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 16px;
+  }
+  .passport-select {
+    min-height: 48px;
+    padding: 10px 12px;
+    flex-shrink: 0;
+  }
+  .passport-select select {
+    font-size: 16px;
+    min-height: 28px;
+    cursor: pointer;
+  }
+  .search-box {
+    min-height: 44px;
+    height: 44px;
+  }
+  .search-box input {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .search-box button {
+    min-width: 36px;
+    min-height: 40px;
+  }
+  .basis-controls {
+    margin: 0;
+    padding: 0 12px;
+  }
+  .checkbox-row {
+    min-height: 44px;
+    font-size: 14px;
+    white-space: normal;
+  }
+  .checkbox-row input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .travel-fields {
+    display: block;
+  }
+  .travel-fields .section-label {
+    flex-direction: row;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .date-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .date-pair label {
+    min-width: 0;
+    font-size: 12px;
+  }
+  .date-pair input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+    padding: 8px;
+  }
+  .travel-fields > p {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .non-tourism-key {
+    padding: 8px 0;
+    font-size: 13px;
+    gap: 12px;
+  }
+  .map-stage {
+    flex: 0 0 auto;
+    height: clamp(300px, 44dvh, 430px);
+    min-height: 300px;
+  }
+  .map-tools {
+    top: 12px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: auto;
+  }
+  .map-tools button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .map-credit {
+    font-size: 9px;
+  }
+  .destination-detail {
+    z-index: 30;
+    bottom: var(--mobile-nav-height);
+    max-height: min(72dvh, calc(100dvh - var(--header-height) - var(--mobile-nav-height) - 24px));
+    padding: 16px 20px 24px;
+    overscroll-behavior: contain;
+    scroll-padding: 60px 0 24px;
+  }
+  .detail-topline {
+    position: sticky;
+    top: 0;
+    margin: -2px -4px 12px;
+    padding: 4px;
+    background: #fff;
+    z-index: 3;
+    min-height: 44px;
+    font-size: 10px;
+  }
+  .detail-heading {
+    gap: 12px;
+  }
+  .detail-heading > div {
+    min-width: 0;
+  }
+  .detail-heading h2 {
+    font-size: 30px;
+    overflow-wrap: anywhere;
+  }
+  .detail-heading h2.sar-title {
+    font-size: clamp(20px, 6vw, 25px);
+  }
+  .detail-heading div > span {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+  }
+  .status-badge {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .credential-policy-row {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .credential-policy-text {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .credential-policy-text strong {
+    overflow-wrap: anywhere;
+  }
+  .credential-policy-text > span {
+    font-size: 12px;
+  }
+  .credential-check {
+    font-size: 13px;
+    line-height: 1.65;
+    margin-left: 38px;
+  }
+  .credential-check svg {
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+  .credential-visa-row {
+    min-height: 44px;
+  }
+  .credential-placeholder,
+  .credential-document-block,
+  .credential-visa-block {
+    padding: 12px;
+  }
+  .alternative-visa-action {
+    min-height: 44px;
+    margin-left: 38px;
+    margin-top: 2px;
+    font-size: 13px;
+  }
+  .detail-checks h3 {
+    font-size: 17px;
+  }
+  .detail-checks p {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .region-options button {
+    min-height: 48px;
+    font-size: 13px;
+  }
+  .policy-provenance {
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .policy-provenance a {
+    min-height: 44px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .detail-action {
+    min-height: 48px;
+    font-size: 14px;
+  }
+  .content-page {
+    padding: 24px 16px calc(var(--mobile-nav-height) + 24px);
+  }
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 24px;
+    gap: 16px;
+  }
+  .page-heading p {
+    font-size: 13px;
+    max-width: none;
+  }
+  .page-heading h1 {
+    font-size: 28px;
+  }
+  .document-page-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: 10px;
+  }
+  .page-heading .button,
+  .button {
+    min-height: 44px;
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+  .segmented-tabs {
+    margin-bottom: 24px;
+  }
+  .segmented-tabs button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .folder-header {
+    padding: 16px 12px;
+    gap: 6px;
+  }
+  .folder-toggle {
+    min-width: 0;
+    flex: 1;
+  }
+  .folder-toggle > span:nth-child(2) {
+    min-width: 0;
+  }
+  .folder-toggle strong {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .folder-toggle .passport-meta {
+    flex-wrap: wrap;
+    font-size: 11px;
+    row-gap: 4px;
+  }
+  .folder-toggle > svg {
+    flex-shrink: 0;
+  }
+  .passport-edit {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    margin-left: 0;
+  }
+  .folder-contents {
+    padding: 16px 12px 16px 16px;
+  }
+  .folder-content-heading {
+    padding-left: 12px;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .folder-content-heading button {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .visa-tree {
+    padding-left: 12px;
+  }
+  .visa-card {
+    padding: 14px;
+  }
+  .visa-card::before {
+    width: 12px;
+    left: -13px;
+  }
+  .visa-card::after {
+    left: -16px;
+  }
+  .visa-card-heading {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .visa-card-heading h3 {
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .visa-card-actions {
+    grid-column: 2;
+    justify-content: flex-end;
+    margin-top: -2px;
+  }
+  .visa-card-actions button {
+    width: 44px;
+    height: 44px;
+  }
+  .visa-card-actions button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .visa-kind,
+  .visa-dates {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .progress-heading strong {
+    font-size: 21px;
+  }
+  .progress-caption {
+    font-size: 11px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .visa-card-footer {
+    font-size: 12px;
+    gap: 6px;
+    align-items: center;
+  }
+  .visa-card-footer button {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .passport-default {
+    min-height: 44px;
+  }
+  .empty-state {
+    padding: 24px 12px;
+  }
+  .empty-state h3 {
+    font-size: 16px;
+  }
+  .empty-state p {
+    font-size: 13px;
+  }
+  .settings-card {
+    padding: 20px 16px;
+  }
+  .settings-title h2 {
+    font-size: 17px;
+  }
+  .settings-title .switch {
+    padding: 8px 0;
+  }
+  .reminder-options {
+    gap: 8px;
+  }
+  .reminder-options label {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .reminder-scope p,
+  .settings-card > p,
+  .settings-card > small {
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .timeline-heading h2 {
+    font-size: 17px;
+  }
+  .timeline-card {
+    padding: 16px 12px;
+  }
+  .timeline-card-top {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .timeline-card-top > div {
+    min-width: 0;
+  }
+  .timeline-card-top h3 {
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .timeline-card-top div > span {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .timeline-card-top > b {
+    margin-left: 40px;
+    font-size: 12px;
+  }
+  .timeline-date {
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+  .reminder-date-chips > span {
+    font-size: 12px;
+  }
+  .reminder-date-chips small {
+    font-size: 11px;
+  }
+  .timeline-footer {
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .timeline-footer button {
+    min-height: 44px;
+    margin-left: auto;
+    font-size: 13px;
+  }
+  .modal,
+  .modal-wide {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 80px;
+    scroll-padding-bottom: 90px;
+  }
+  .modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: white;
+    padding: 12px 16px;
+  }
+  .modal-header h2 {
+    font-size: 20px;
+  }
+  .document-form {
+    padding: 16px;
+  }
+  .form-passport {
+    min-height: 52px;
+    margin-bottom: 20px;
+  }
+  .document-form .form-passport .document-type-select {
+    font-size: 16px;
+    min-height: 28px;
+  }
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .form-grid .full-width {
+    grid-column: auto;
+  }
+  .schengen-country-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .schengen-country-picker label {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .form-grid > label,
+  .standalone-label {
+    font-size: 14px;
+    gap: 7px;
+    min-width: 0;
+  }
+  .document-form input:not([type='checkbox']),
+  .document-form select,
+  .document-form textarea {
+    min-height: 46px;
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .document-form textarea {
+    min-height: 96px;
+  }
+  .document-form .residence-entry-choice {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .form-footer {
+    position: sticky;
+    bottom: -16px;
+    z-index: 2;
+    background: white;
+    margin-left: -16px;
+    margin-right: -16px;
+    margin-bottom: -16px;
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .form-footer .button {
+    flex: 1;
+    min-height: 48px;
+  }
+  .form-footer > span {
+    font-size: 11px;
+  }
+  .inline-error {
+    font-size: 13px;
+  }
+  .toast {
+    bottom: calc(var(--mobile-nav-height) + 12px);
+    max-width: calc(100vw - 32px);
+    font-size: 13px;
+    padding: 12px 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .explore-sidebar {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .mobile-conditions-toggle small {
+    font-size: 11px;
+    margin-left: 4px;
+  }
+  .destination-detail {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .credential-policy-text {
+    display: block;
+  }
+  .credential-policy-text > span {
+    display: block;
+    margin-top: 3px;
+  }
+  .folder-toggle .passport-meta-divider {
+    display: none;
+  }
+  .folder-toggle .passport-meta > span {
+    width: 100%;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 760px) {
+  .explore-sidebar {
+    max-height: 55%;
+  }
+  .destination-detail {
+    max-height: calc(100dvh - var(--mobile-nav-height) - 8px);
+  }
+  .modal,
+  .modal-wide {
+    max-height: calc(100dvh - 12px);
+  }
+}
+
+@media (max-width: 760px) {
+  .explore-sidebar:not(.conditions-expanded) .query-document-picker {
+    display: none;
+  }
+  .query-document-choice {
+    min-height: 56px;
+  }
+  .query-document-choice strong {
+    font-size: 14px;
+  }
+  .query-document-choice small {
+    font-size: 12px;
+  }
+  .query-document-choice input {
+    width: 20px;
+    height: 20px;
+  }
+  .query-document-picker > select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .document-policy-folder {
+    padding-top: 18px;
+    margin-top: 18px;
+  }
+  .document-policy-folder .detail-action {
+    min-height: 48px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --mobile-nav-height: env(safe-area-inset-bottom, 0px);
+  }
+}

@@ -1,0 +1,623 @@
+:root {
+  --motion-duration: 220ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.content-transition {
+  min-width: 0;
+  overflow: clip;
+  outline: none;
+}
+.content-transition-inner[data-phase='enter'] {
+  animation: content-enter var(--motion-duration) var(--motion-ease) both;
+}
+.content-transition-inner[data-phase='exit'] {
+  animation: content-exit 110ms ease both;
+  pointer-events: none;
+}
+.motion-list-frame {
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+[data-motion-list] {
+  position: relative;
+}
+.motion-item {
+  animation: none;
+}
+.journey-stamp.motion-item {
+  animation: stamp-reveal 0.4s both;
+}
+.motion-item[data-exiting='true'] {
+  animation: list-exit var(--motion-duration) ease both !important;
+  animation-delay: 0s !important;
+  pointer-events: none;
+}
+.motion-presence[data-phase='enter'] > .empty-state,
+.motion-presence[data-phase='enter'] > .journey-empty,
+.motion-presence[data-phase='enter'] > .journey-empty-line {
+  animation: content-enter var(--motion-duration) var(--motion-ease) both;
+}
+.motion-presence[data-phase='exit'] > .empty-state,
+.motion-presence[data-phase='exit'] > .journey-empty,
+.motion-presence[data-phase='exit'] > .journey-empty-line {
+  animation: list-exit var(--motion-duration) ease both;
+}
+.credential-document-block,
+.credential-visa-block {
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease;
+}
+.status-badge,
+.discovery-entry-status i {
+  transition:
+    background-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+.status-label {
+  animation: content-enter var(--motion-duration) var(--motion-ease) both;
+}
+.credential-check {
+  transition: color var(--motion-duration) ease;
+}
+.motion-presence[data-phase='enter'] > .discovery-empty {
+  animation: content-enter var(--motion-duration) var(--motion-ease) both;
+}
+.motion-presence[data-phase='exit'] > .discovery-empty {
+  animation: list-exit var(--motion-duration) ease both;
+}
+.my-tabs button,
+.discovery-tabs button,
+.segmented-tabs button {
+  transition:
+    background-color var(--motion-duration) ease,
+    color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease;
+}
+.document-policy-sections > div + div .document-policy-section {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 22px;
+}
+.discovery-list[aria-busy='true'] {
+  cursor: progress;
+}
+.motion-tab-rail {
+  position: relative;
+  isolation: isolate;
+}
+.tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: 9px;
+  background: #e8f4f1;
+  pointer-events: none;
+  transition:
+    transform var(--motion-duration) var(--motion-ease),
+    width var(--motion-duration) var(--motion-ease),
+    height var(--motion-duration) var(--motion-ease);
+}
+.motion-tab-rail[data-tab-variant='line'] .tab-indicator {
+  border-radius: 0;
+  background: var(--accent);
+}
+.my-tabs.motion-tab-rail button[aria-selected='true'],
+.segmented-tabs.motion-tab-rail button[aria-pressed='true'] {
+  background: transparent;
+}
+.discovery-tabs.motion-tab-rail button[aria-selected='true'] {
+  border-color: transparent;
+}
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes content-exit {
+  to {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+}
+@keyframes list-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes list-exit {
+  to {
+    opacity: 0;
+  }
+}
+.motion-presence {
+  display: contents;
+}
+.motion-presence[data-phase='enter'] > .toast,
+.motion-presence[data-phase='enter'] > .account-sync-banner {
+  animation: feedback-enter var(--motion-duration) var(--motion-ease) both;
+}
+.motion-presence[data-phase='exit'] > .toast,
+.motion-presence[data-phase='exit'] > .account-sync-banner {
+  animation: feedback-exit var(--motion-duration) ease both;
+}
+.modal[data-phase='enter'] {
+  pointer-events: auto;
+  animation: surface-enter var(--motion-duration) var(--motion-ease) both;
+}
+.segmented-tabs .tab-indicator {
+  background: white;
+}
+.modal[data-phase='exit'] {
+  animation: surface-exit var(--motion-duration) ease both;
+  pointer-events: none;
+}
+.modal[data-phase='enter']::backdrop {
+  animation: backdrop-enter var(--motion-duration) ease both;
+}
+.modal[data-phase='exit']::backdrop {
+  animation: backdrop-exit var(--motion-duration) ease both;
+}
+.persistent-map-surface {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  transition:
+    opacity var(--motion-duration) ease,
+    visibility 0s;
+}
+.persistent-map-surface[data-hidden='true'] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration) ease,
+    visibility 0s var(--motion-duration);
+}
+.map-view {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition:
+    opacity var(--motion-duration) ease,
+    visibility 0s;
+}
+.map-view[data-active='false'] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-duration) ease,
+    visibility 0s var(--motion-duration);
+}
+.map-page .map-view .explorer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  height: 100dvh;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.map-view .map-stage {
+  pointer-events: none;
+  background: transparent;
+}
+.map-view .map-mode-switch,
+.map-view .policy-service-state {
+  pointer-events: auto;
+}
+.account-view {
+  position: relative;
+  z-index: 1;
+  animation: surface-enter var(--motion-duration) var(--motion-ease) both;
+}
+.busy-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #f3f8f9aa;
+  backdrop-filter: blur(3px);
+  animation: backdrop-enter var(--motion-duration) ease both;
+}
+.loading-state {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  color: #63818b;
+  padding: 32px;
+  font-size: 14px;
+}
+.loading-state.compact {
+  padding: 18px 24px;
+  gap: 12px;
+}
+.loading-orbit {
+  width: 28px;
+  height: 28px;
+  border: 2px solid #bddadd;
+  border-top-color: #009b9f;
+  border-radius: 50%;
+  animation: loading-spin 900ms linear infinite;
+}
+.loading-skeleton {
+  display: grid;
+  gap: 10px;
+  width: min(280px, 65vw);
+}
+.loading-skeleton i {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #e4eef0, #f7fbfc, #e4eef0);
+  background-size: 200% 100%;
+  animation: loading-shimmer 1.5s ease infinite;
+}
+.loading-skeleton i:last-child {
+  width: 65%;
+}
+.page-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #f5f9fa;
+}
+.map-loading {
+  transition: opacity var(--motion-duration) ease;
+}
+.motion-presence[data-phase='exit'] > .map-loading {
+  opacity: 0;
+  pointer-events: none;
+}
+.motion-presence[data-phase='exit'] > .page-loading,
+.motion-presence[data-phase='exit'] > .busy-shield,
+.motion-presence[data-phase='exit'] > .account-view {
+  animation: backdrop-exit var(--motion-duration) ease both;
+}
+.account-view {
+  background: var(--background, #f5f8f9);
+  min-height: calc(100dvh - 84px);
+}
+.policy-service-state {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.policy-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+}
+.policy-service-state button {
+  color: #008d95;
+  font: inherit;
+}
+.map-error {
+  flex-direction: column;
+  gap: 16px;
+  animation: surface-enter var(--motion-duration) var(--motion-ease) both;
+}
+.country-marker[data-visible] {
+  opacity: 1 !important;
+  transition:
+    opacity var(--motion-duration) ease,
+    visibility 0s;
+}
+.country-marker[data-visible='false'] {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration) ease,
+    visibility 0s var(--motion-duration);
+}
+.country-marker[data-flag-ready='loading'] img {
+  opacity: 0;
+}
+.country-marker[data-flag-ready='true'] img {
+  opacity: 1;
+  transition: opacity var(--motion-duration) ease;
+  animation: flag-image-in var(--motion-duration) ease both;
+}
+.country-marker[data-flag-ready='loading']::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #e7eff1 25%, #f7fafb 50%, #e7eff1 75%);
+  background-size: 200% 100%;
+  animation: loading-shimmer 1500ms linear infinite;
+}
+@keyframes flag-image-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.country-marker[data-flag-ready='failed'] img {
+  display: none;
+}
+.flag-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #77949c;
+  font-size: 18px;
+}
+.flag-frame[data-flag-state] {
+  position: relative;
+}
+.flag-image-placeholder {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: #86a4aa;
+  transition: opacity var(--motion-duration) ease;
+}
+.flag-frame[data-flag-state] img {
+  opacity: 0;
+  transition: opacity var(--motion-duration) ease;
+}
+.flag-frame[data-flag-state='ready'] img {
+  opacity: 1;
+}
+.flag-frame[data-flag-state='ready'] .flag-image-placeholder {
+  opacity: 0;
+}
+@keyframes surface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes surface-exit {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+}
+@keyframes feedback-enter {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes feedback-exit {
+  to {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes backdrop-exit {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes loading-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+.content-transition-inner {
+  display: flow-root;
+}
+.windowed-list {
+  display: flow-root;
+  overflow-anchor: none;
+}
+.map-panel-card-body {
+  overflow-anchor: none;
+}
+.motion-list-frame {
+  display: flow-root;
+}
+.motion-reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: reveal-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.motion-reveal-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.motion-reveal[data-phase='exit'] {
+  animation: reveal-out 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes reveal-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+@keyframes reveal-out {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-reveal {
+    animation: none !important;
+  }
+}
+.reminder-options label {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease;
+}
+.reminder-options svg {
+  transition: opacity 220ms ease;
+}
+.reminder-options svg[data-checked='false'] {
+  opacity: 0;
+}
+.workspace-module,
+.map-module {
+  display: contents;
+}
+.workspace-module > .loading-state,
+.map-module > .loading-state,
+.module-feedback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: #f5f9faf2;
+  z-index: 5;
+  pointer-events: auto;
+}
+.module-feedback {
+  animation: feedback-enter var(--motion-duration) ease both;
+  text-align: center;
+}
+.capsule-content {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  white-space: nowrap;
+  animation: content-enter var(--motion-duration) ease both;
+}
+.brand,
+.my-capsule {
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease,
+    box-shadow var(--motion-duration) ease;
+}
+.notification-count {
+  animation: content-enter var(--motion-duration) ease both;
+}
+.motion-presence[data-phase='exit'] > .notification-count {
+  animation: list-exit var(--motion-duration) ease both;
+}
+.busy-shield[data-indicator='false'] {
+  background: transparent;
+  backdrop-filter: none;
+  animation: none;
+}
+.busy-shield[data-indicator='false'] .loading-state {
+  opacity: 0;
+  visibility: hidden;
+}
+.busy-shield .loading-state {
+  transition: opacity var(--motion-duration) ease;
+}
+.storage-feedback {
+  position: relative;
+  z-index: 30;
+}
+.map-page .storage-feedback {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(18px, env(safe-area-inset-left));
+  right: max(18px, env(safe-area-inset-right));
+  border-radius: 10px;
+  overflow: hidden;
+}
+.my-capsule {
+  gap: 0;
+}
+.notification-slot {
+  display: inline-block;
+  flex: 0 0 auto;
+  min-width: 0;
+  width: 0;
+  margin-left: 0;
+  overflow: clip;
+  transition:
+    width var(--motion-duration) ease,
+    margin-left var(--motion-duration) ease;
+}
+.notification-slot[data-visible='true'] {
+  width: 17px;
+  margin-left: 7px;
+}
+.map-page .account-sync-banner {
+  position: fixed;
+  top: 84px;
+  left: max(18px, env(safe-area-inset-left));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 30;
+  border-radius: 10px;
+}
+.visa-marker-dot {
+  display: block;
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity var(--motion-duration) ease,
+    scale var(--motion-duration) ease;
+}
+.has-visa .visa-marker-dot {
+  opacity: 1;
+  scale: 1;
+}
+.policy-spinner-slot {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+  opacity: 1;
+  transition: opacity var(--motion-duration) ease;
+}
+.policy-spinner-slot[data-visible='false'] {
+  opacity: 0;
+}

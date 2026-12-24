@@ -1,0 +1,2792 @@
+{
+  "source": "https://github.com/mledoze/countries",
+  "commit": "c2ac0049c14edcf2436c7aa1b2493222a020b462",
+  "license": "ODbL 1.0",
+  "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "Country/territory catalog derived from mledoze/countries (ODbL 1.0). Coordinates supplemented by Natural Earth (public domain); Chinese labels generated with Intl.DisplayNames. Policy records are a separate CC BY 4.0 database.",
+  "destinations": [
+    {
+      "code": "AW",
+      "name": "阿鲁巴",
+      "english": "Aruba",
+      "region": "美洲",
+      "center": [
+        -69.972795,
+        12.5174
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AF",
+      "name": "阿富汗",
+      "english": "Afghanistan",
+      "region": "亚洲",
+      "center": [
+        66.496586,
+        34.164262
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "AO",
+      "name": "安哥拉",
+      "english": "Angola",
+      "region": "非洲",
+      "center": [
+        17.984249,
+        -12.182762
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "AI",
+      "name": "安圭拉",
+      "english": "Anguilla",
+      "region": "美洲",
+      "center": [
+        -63.026361,
+        18.242979
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AX",
+      "name": "奥兰群岛",
+      "english": "Åland Islands",
+      "region": "欧洲",
+      "center": [
+        19.869671,
+        60.156467
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AL",
+      "name": "阿尔巴尼亚",
+      "english": "Albania",
+      "region": "欧洲",
+      "center": [
+        20.11384,
+        40.654855
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AD",
+      "name": "安道尔",
+      "english": "Andorra",
+      "region": "欧洲",
+      "center": [
+        1.539409,
+        42.547643
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AE",
+      "name": "阿拉伯联合酋长国",
+      "english": "United Arab Emirates",
+      "region": "亚洲",
+      "center": [
+        54.547256,
+        23.466285
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "AR",
+      "name": "阿根廷",
+      "english": "Argentina",
+      "region": "美洲",
+      "center": [
+        -64.173331,
+        -33.501159
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "AM",
+      "name": "亚美尼亚",
+      "english": "Armenia",
+      "region": "亚洲",
+      "center": [
+        44.800564,
+        40.459077
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AS",
+      "name": "美属萨摩亚",
+      "english": "American Samoa",
+      "region": "大洋洲",
+      "center": [
+        -170.747153,
+        -14.32671
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AQ",
+      "name": "南极洲",
+      "english": "Antarctica",
+      "region": "南极洲",
+      "center": [
+        35.885455,
+        -79.843222
+      ],
+      "zoom": 2.8
+    },
+    {
+      "code": "TF",
+      "name": "法属南部领地",
+      "english": "French Southern and Antarctic Lands",
+      "region": "南极洲",
+      "center": [
+        69.122136,
+        -49.303721
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AG",
+      "name": "安提瓜和巴布达",
+      "english": "Antigua and Barbuda",
+      "region": "美洲",
+      "center": [
+        -61.790612,
+        17.352249
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "AU",
+      "name": "澳大利亚",
+      "english": "Australia",
+      "region": "大洋洲",
+      "center": [
+        123.586368,
+        -12.432571
+      ],
+      "zoom": 2.8
+    },
+    {
+      "code": "AT",
+      "name": "奥地利",
+      "english": "Austria",
+      "region": "欧洲",
+      "center": [
+        14.130515,
+        47.518859
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "AZ",
+      "name": "阿塞拜疆",
+      "english": "Azerbaijan",
+      "region": "亚洲",
+      "center": [
+        47.210994,
+        40.402387
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "BI",
+      "name": "布隆迪",
+      "english": "Burundi",
+      "region": "非洲",
+      "center": [
+        29.917086,
+        -3.332836
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BE",
+      "name": "比利时",
+      "english": "Belgium",
+      "region": "欧洲",
+      "center": [
+        4.800448,
+        50.785392
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BJ",
+      "name": "贝宁",
+      "english": "Benin",
+      "region": "非洲",
+      "center": [
+        2.352018,
+        10.324775
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "BF",
+      "name": "布基纳法索",
+      "english": "Burkina Faso",
+      "region": "非洲",
+      "center": [
+        -1.36388,
+        12.673048
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "BD",
+      "name": "孟加拉国",
+      "english": "Bangladesh",
+      "region": "亚洲",
+      "center": [
+        89.684963,
+        24.214956
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "BG",
+      "name": "保加利亚",
+      "english": "Bulgaria",
+      "region": "欧洲",
+      "center": [
+        25.15709,
+        42.508785
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "BH",
+      "name": "巴林",
+      "english": "Bahrain",
+      "region": "亚洲",
+      "center": [
+        50.554816,
+        26.055972
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BS",
+      "name": "巴哈马",
+      "english": "Bahamas",
+      "region": "美洲",
+      "center": [
+        -77.146688,
+        26.401789
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BA",
+      "name": "波斯尼亚和黑塞哥维那",
+      "english": "Bosnia and Herzegovina",
+      "region": "欧洲",
+      "center": [
+        18.06841,
+        44.091051
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "BL",
+      "name": "圣巴泰勒米",
+      "english": "Saint Barthélemy",
+      "region": "美洲",
+      "center": [
+        -62.833193,
+        17.901987
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SH",
+      "name": "圣赫勒拿",
+      "english": "Saint Helena, Ascension and Tristan da Cunha",
+      "region": "非洲",
+      "center": [
+        -5.71262,
+        -15.950487
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BY",
+      "name": "白俄罗斯",
+      "english": "Belarus",
+      "region": "欧洲",
+      "center": [
+        28.417701,
+        53.821888
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "BZ",
+      "name": "伯利兹",
+      "english": "Belize",
+      "region": "美洲",
+      "center": [
+        -88.712962,
+        17.202068
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BM",
+      "name": "百慕大",
+      "english": "Bermuda",
+      "region": "美洲",
+      "center": [
+        -64.763573,
+        32.296592
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BO",
+      "name": "玻利维亚",
+      "english": "Bolivia",
+      "region": "美洲",
+      "center": [
+        -64.593433,
+        -16.666015
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "BQ",
+      "name": "荷属加勒比区",
+      "english": "Caribbean Netherlands",
+      "region": "美洲",
+      "center": [
+        -68.25,
+        12.18
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BR",
+      "name": "巴西",
+      "english": "Brazil",
+      "region": "美洲",
+      "center": [
+        -49.55945,
+        -12.098687
+      ],
+      "zoom": 2.8
+    },
+    {
+      "code": "BB",
+      "name": "巴巴多斯",
+      "english": "Barbados",
+      "region": "美洲",
+      "center": [
+        -59.568966,
+        13.163709
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BN",
+      "name": "文莱",
+      "english": "Brunei",
+      "region": "亚洲",
+      "center": [
+        114.551943,
+        4.448298
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BT",
+      "name": "不丹",
+      "english": "Bhutan",
+      "region": "亚洲",
+      "center": [
+        90.040294,
+        27.536685
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BV",
+      "name": "布韦岛",
+      "english": "Bouvet Island",
+      "region": "南极洲",
+      "center": [
+        3.4,
+        -54.43333333
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "BW",
+      "name": "博茨瓦纳",
+      "english": "Botswana",
+      "region": "非洲",
+      "center": [
+        24.179216,
+        -22.102634
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "CF",
+      "name": "中非共和国",
+      "english": "Central African Republic",
+      "region": "非洲",
+      "center": [
+        20.906897,
+        6.989681
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "CA",
+      "name": "加拿大",
+      "english": "Canada",
+      "region": "美洲",
+      "center": [
+        -101.9107,
+        60.324287
+      ],
+      "zoom": 2.8
+    },
+    {
+      "code": "CC",
+      "name": "科科斯（基林）群岛",
+      "english": "Cocos (Keeling) Islands",
+      "region": "大洋洲",
+      "center": [
+        96.83333333,
+        -12.5
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "CH",
+      "name": "瑞士",
+      "english": "Switzerland",
+      "region": "欧洲",
+      "center": [
+        7.463965,
+        46.719114
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "CL",
+      "name": "智利",
+      "english": "Chile",
+      "region": "美洲",
+      "center": [
+        -72.318871,
+        -38.151771
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "CN",
+      "name": "中国大陆",
+      "english": "China",
+      "region": "亚洲",
+      "center": [
+        106.337289,
+        32.498178
+      ],
+      "zoom": 2.8
+    },
+    {
+      "code": "CI",
+      "name": "科特迪瓦",
+      "english": "Ivory Coast",
+      "region": "非洲",
+      "center": [
+        -5.568618,
+        7.49139
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "CM",
+      "name": "喀麦隆",
+      "english": "Cameroon",
+      "region": "非洲",
+      "center": [
+        12.473488,
+        4.585041
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "CD",
+      "name": "刚果（金）",
+      "english": "DR Congo",
+      "region": "非洲",
+      "center": [
+        23.458829,
+        -1.858167
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "CG",
+      "name": "刚果（布）",
+      "english": "Congo",
+      "region": "非洲",
+      "center": [
+        15.9005,
+        0.142331
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "CK",
+      "name": "库克群岛",
+      "english": "Cook Islands",
+      "region": "大洋洲",
+      "center": [
+        -159.785675,
+        -21.215993
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "CO",
+      "name": "哥伦比亚",
+      "english": "Colombia",
+      "region": "美洲",
+      "center": [
+        -73.174347,
+        3.373111
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "KM",
+      "name": "科摩罗",
+      "english": "Comoros",
+      "region": "非洲",
+      "center": [
+        43.318094,
+        -11.727683
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "CV",
+      "name": "佛得角",
+      "english": "Cape Verde",
+      "region": "非洲",
+      "center": [
+        -23.639434,
+        15.074761
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "CR",
+      "name": "哥斯达黎加",
+      "english": "Costa Rica",
+      "region": "美洲",
+      "center": [
+        -84.077922,
+        10.0651
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "CU",
+      "name": "古巴",
+      "english": "Cuba",
+      "region": "美洲",
+      "center": [
+        -77.975855,
+        21.334024
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "CW",
+      "name": "库拉索",
+      "english": "Curaçao",
+      "region": "美洲",
+      "center": [
+        -68.920578,
+        12.145039
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "CX",
+      "name": "圣诞岛",
+      "english": "Christmas Island",
+      "region": "大洋洲",
+      "center": [
+        105.66666666,
+        -10.5
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "KY",
+      "name": "开曼群岛",
+      "english": "Cayman Islands",
+      "region": "美洲",
+      "center": [
+        -81.24055,
+        19.319862
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "CY",
+      "name": "塞浦路斯",
+      "english": "Cyprus",
+      "region": "欧洲",
+      "center": [
+        33.084182,
+        34.913329
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "CZ",
+      "name": "捷克",
+      "english": "Czechia",
+      "region": "欧洲",
+      "center": [
+        15.377555,
+        49.882364
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "DE",
+      "name": "德国",
+      "english": "Germany",
+      "region": "欧洲",
+      "center": [
+        9.678348,
+        50.961733
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "DJ",
+      "name": "吉布提",
+      "english": "Djibouti",
+      "region": "非洲",
+      "center": [
+        42.498825,
+        11.976343
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "DM",
+      "name": "多米尼克",
+      "english": "Dominica",
+      "region": "美洲",
+      "center": [
+        -61.344958,
+        15.458829
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "DK",
+      "name": "丹麦",
+      "english": "Denmark",
+      "region": "欧洲",
+      "center": [
+        9.018163,
+        55.966965
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "DO",
+      "name": "多米尼加共和国",
+      "english": "Dominican Republic",
+      "region": "美洲",
+      "center": [
+        -70.653998,
+        19.104137
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "DZ",
+      "name": "阿尔及利亚",
+      "english": "Algeria",
+      "region": "非洲",
+      "center": [
+        2.808241,
+        27.397406
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "EC",
+      "name": "厄瓜多尔",
+      "english": "Ecuador",
+      "region": "美洲",
+      "center": [
+        -78.188375,
+        -1.259076
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "EG",
+      "name": "埃及",
+      "english": "Egypt",
+      "region": "非洲",
+      "center": [
+        29.445837,
+        26.186173
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "ER",
+      "name": "厄立特里亚",
+      "english": "Eritrea",
+      "region": "非洲",
+      "center": [
+        38.285566,
+        15.787401
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "EH",
+      "name": "西撒哈拉",
+      "english": "Western Sahara",
+      "region": "非洲",
+      "center": [
+        -12.630304,
+        23.967592
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "ES",
+      "name": "西班牙",
+      "english": "Spain",
+      "region": "欧洲",
+      "center": [
+        -3.464718,
+        40.090953
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "EE",
+      "name": "爱沙尼亚",
+      "english": "Estonia",
+      "region": "欧洲",
+      "center": [
+        25.867126,
+        58.724865
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "ET",
+      "name": "埃塞俄比亚",
+      "english": "Ethiopia",
+      "region": "非洲",
+      "center": [
+        39.0886,
+        8.032795
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "FI",
+      "name": "芬兰",
+      "english": "Finland",
+      "region": "欧洲",
+      "center": [
+        27.276449,
+        63.252361
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "FJ",
+      "name": "斐济",
+      "english": "Fiji",
+      "region": "大洋洲",
+      "center": [
+        177.975427,
+        -17.826099
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "FK",
+      "name": "福克兰群岛",
+      "english": "Falkland Islands",
+      "region": "美洲",
+      "center": [
+        -58.738602,
+        -51.608913
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "FR",
+      "name": "法国",
+      "english": "France",
+      "region": "欧洲",
+      "center": [
+        2.552275,
+        46.696113
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "FO",
+      "name": "法罗群岛",
+      "english": "Faroe Islands",
+      "region": "欧洲",
+      "center": [
+        -7.058429,
+        62.185604
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "FM",
+      "name": "密克罗尼西亚",
+      "english": "Micronesia",
+      "region": "大洋洲",
+      "center": [
+        158.234019,
+        6.887553
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GA",
+      "name": "加蓬",
+      "english": "Gabon",
+      "region": "非洲",
+      "center": [
+        11.835939,
+        -0.437739
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "GB",
+      "name": "英国",
+      "english": "United Kingdom",
+      "region": "欧洲",
+      "center": [
+        -2.116346,
+        54.402739
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "GE",
+      "name": "格鲁吉亚",
+      "english": "Georgia",
+      "region": "亚洲",
+      "center": [
+        43.735724,
+        41.870087
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "GG",
+      "name": "根西岛",
+      "english": "Guernsey",
+      "region": "欧洲",
+      "center": [
+        -2.561736,
+        49.463533
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GH",
+      "name": "加纳",
+      "english": "Ghana",
+      "region": "非洲",
+      "center": [
+        -1.036941,
+        7.717639
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "GI",
+      "name": "直布罗陀",
+      "english": "Gibraltar",
+      "region": "欧洲",
+      "center": [
+        -5.35,
+        36.13333333
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GN",
+      "name": "几内亚",
+      "english": "Guinea",
+      "region": "非洲",
+      "center": [
+        -10.016402,
+        10.618516
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "GP",
+      "name": "瓜德罗普",
+      "english": "Guadeloupe",
+      "region": "美洲",
+      "center": [
+        -61.583333,
+        16.25
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GM",
+      "name": "冈比亚",
+      "english": "Gambia",
+      "region": "非洲",
+      "center": [
+        -14.998318,
+        13.641721
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GW",
+      "name": "几内亚比绍",
+      "english": "Guinea-Bissau",
+      "region": "非洲",
+      "center": [
+        -14.52413,
+        12.163712
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GQ",
+      "name": "赤道几内亚",
+      "english": "Equatorial Guinea",
+      "region": "非洲",
+      "center": [
+        8.9902,
+        2.333
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GR",
+      "name": "希腊",
+      "english": "Greece",
+      "region": "欧洲",
+      "center": [
+        21.72568,
+        39.492763
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "GD",
+      "name": "格林纳达",
+      "english": "Grenada",
+      "region": "美洲",
+      "center": [
+        -61.680461,
+        12.113156
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GL",
+      "name": "格陵兰",
+      "english": "Greenland",
+      "region": "美洲",
+      "center": [
+        -39.335251,
+        74.319387
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "GT",
+      "name": "危地马拉",
+      "english": "Guatemala",
+      "region": "美洲",
+      "center": [
+        -90.497134,
+        14.982133
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "GF",
+      "name": "法属圭亚那",
+      "english": "French Guiana",
+      "region": "美洲",
+      "center": [
+        -53,
+        4
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "GU",
+      "name": "关岛",
+      "english": "Guam",
+      "region": "大洋洲",
+      "center": [
+        144.703614,
+        13.354173
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GY",
+      "name": "圭亚那",
+      "english": "Guyana",
+      "region": "美洲",
+      "center": [
+        -58.942643,
+        5.124317
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "HK",
+      "name": "中国香港特别行政区",
+      "english": "Hong Kong",
+      "region": "亚洲",
+      "center": [
+        114.097769,
+        22.448829
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "HM",
+      "name": "赫德岛和麦克唐纳群岛",
+      "english": "Heard Island and McDonald Islands",
+      "region": "南极洲",
+      "center": [
+        73.50521,
+        -53.103462
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "HN",
+      "name": "洪都拉斯",
+      "english": "Honduras",
+      "region": "美洲",
+      "center": [
+        -86.887604,
+        14.794801
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "HR",
+      "name": "克罗地亚",
+      "english": "Croatia",
+      "region": "欧洲",
+      "center": [
+        16.37241,
+        45.805799
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "HT",
+      "name": "海地",
+      "english": "Haiti",
+      "region": "美洲",
+      "center": [
+        -72.224051,
+        19.263784
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "HU",
+      "name": "匈牙利",
+      "english": "Hungary",
+      "region": "欧洲",
+      "center": [
+        19.447867,
+        47.086841
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "ID",
+      "name": "印度尼西亚",
+      "english": "Indonesia",
+      "region": "亚洲",
+      "center": [
+        101.892949,
+        -0.954404
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "IM",
+      "name": "马恩岛",
+      "english": "Isle of Man",
+      "region": "欧洲",
+      "center": [
+        -4.530069,
+        54.220833
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "IN",
+      "name": "印度",
+      "english": "India",
+      "region": "亚洲",
+      "center": [
+        79.358105,
+        22.686852
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "IO",
+      "name": "英属印度洋领地",
+      "english": "British Indian Ocean Territory",
+      "region": "非洲",
+      "center": [
+        71.348349,
+        -6.190826
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "IE",
+      "name": "爱尔兰",
+      "english": "Ireland",
+      "region": "欧洲",
+      "center": [
+        -7.798588,
+        53.078726
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "IR",
+      "name": "伊朗",
+      "english": "Iran",
+      "region": "亚洲",
+      "center": [
+        54.931495,
+        32.166225
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "IQ",
+      "name": "伊拉克",
+      "english": "Iraq",
+      "region": "亚洲",
+      "center": [
+        43.26181,
+        33.09403
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "IS",
+      "name": "冰岛",
+      "english": "Iceland",
+      "region": "欧洲",
+      "center": [
+        -18.673711,
+        64.779286
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "IL",
+      "name": "以色列",
+      "english": "Israel",
+      "region": "亚洲",
+      "center": [
+        34.847915,
+        30.911148
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "IT",
+      "name": "意大利",
+      "english": "Italy",
+      "region": "欧洲",
+      "center": [
+        11.076907,
+        44.732482
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "JM",
+      "name": "牙买加",
+      "english": "Jamaica",
+      "region": "美洲",
+      "center": [
+        -77.318767,
+        18.137124
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "JE",
+      "name": "泽西岛",
+      "english": "Jersey",
+      "region": "欧洲",
+      "center": [
+        -2.090146,
+        49.220808
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "JO",
+      "name": "约旦",
+      "english": "Jordan",
+      "region": "亚洲",
+      "center": [
+        36.375991,
+        30.805025
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "JP",
+      "name": "日本",
+      "english": "Japan",
+      "region": "亚洲",
+      "center": [
+        138.44217,
+        36.142538
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "KZ",
+      "name": "哈萨克斯坦",
+      "english": "Kazakhstan",
+      "region": "亚洲",
+      "center": [
+        68.685548,
+        49.054149
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "KE",
+      "name": "肯尼亚",
+      "english": "Kenya",
+      "region": "非洲",
+      "center": [
+        37.907632,
+        0.549043
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "KG",
+      "name": "吉尔吉斯斯坦",
+      "english": "Kyrgyzstan",
+      "region": "亚洲",
+      "center": [
+        74.532637,
+        41.66854
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "KH",
+      "name": "柬埔寨",
+      "english": "Cambodia",
+      "region": "亚洲",
+      "center": [
+        104.50487,
+        12.647584
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "KI",
+      "name": "基里巴斯",
+      "english": "Kiribati",
+      "region": "大洋洲",
+      "center": [
+        -157.384577,
+        1.820437
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "KN",
+      "name": "圣基茨和尼维斯",
+      "english": "Saint Kitts and Nevis",
+      "region": "美洲",
+      "center": [
+        -62.757975,
+        17.336558
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "KR",
+      "name": "韩国",
+      "english": "South Korea",
+      "region": "亚洲",
+      "center": [
+        128.129504,
+        36.384924
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "XK",
+      "name": "科索沃",
+      "english": "Kosovo",
+      "region": "欧洲",
+      "center": [
+        20.860719,
+        42.593587
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "KW",
+      "name": "科威特",
+      "english": "Kuwait",
+      "region": "亚洲",
+      "center": [
+        47.313999,
+        29.413628
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "LA",
+      "name": "老挝",
+      "english": "Laos",
+      "region": "亚洲",
+      "center": [
+        102.533912,
+        19.431821
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "LB",
+      "name": "黎巴嫩",
+      "english": "Lebanon",
+      "region": "亚洲",
+      "center": [
+        35.992892,
+        34.133368
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "LR",
+      "name": "利比里亚",
+      "english": "Liberia",
+      "region": "非洲",
+      "center": [
+        -9.460379,
+        6.447177
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "LY",
+      "name": "利比亚",
+      "english": "Libya",
+      "region": "非洲",
+      "center": [
+        18.011015,
+        26.638944
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "LC",
+      "name": "圣卢西亚",
+      "english": "Saint Lucia",
+      "region": "美洲",
+      "center": [
+        -60.980094,
+        13.892371
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "LI",
+      "name": "列支敦士登",
+      "english": "Liechtenstein",
+      "region": "欧洲",
+      "center": [
+        9.559439,
+        47.111405
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "LK",
+      "name": "斯里兰卡",
+      "english": "Sri Lanka",
+      "region": "亚洲",
+      "center": [
+        80.704823,
+        7.581097
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "LS",
+      "name": "莱索托",
+      "english": "Lesotho",
+      "region": "非洲",
+      "center": [
+        28.246639,
+        -29.480158
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "LT",
+      "name": "立陶宛",
+      "english": "Lithuania",
+      "region": "欧洲",
+      "center": [
+        24.089932,
+        55.103703
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "LU",
+      "name": "卢森堡",
+      "english": "Luxembourg",
+      "region": "欧洲",
+      "center": [
+        6.07762,
+        49.733732
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "LV",
+      "name": "拉脱维亚",
+      "english": "Latvia",
+      "region": "欧洲",
+      "center": [
+        25.458723,
+        57.066872
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "MO",
+      "name": "中国澳门特别行政区",
+      "english": "Macau",
+      "region": "亚洲",
+      "center": [
+        113.556038,
+        22.129735
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MF",
+      "name": "法属圣马丁",
+      "english": "Saint Martin",
+      "region": "美洲",
+      "center": [
+        -63.049399,
+        18.081302
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MA",
+      "name": "摩洛哥",
+      "english": "Morocco",
+      "region": "非洲",
+      "center": [
+        -7.187296,
+        31.650723
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "MC",
+      "name": "摩纳哥",
+      "english": "Monaco",
+      "region": "欧洲",
+      "center": [
+        7.398291,
+        43.739652
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MD",
+      "name": "摩尔多瓦",
+      "english": "Moldova",
+      "region": "欧洲",
+      "center": [
+        28.487904,
+        47.434999
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MG",
+      "name": "马达加斯加",
+      "english": "Madagascar",
+      "region": "非洲",
+      "center": [
+        46.704241,
+        -18.628288
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "MV",
+      "name": "马尔代夫",
+      "english": "Maldives",
+      "region": "亚洲",
+      "center": [
+        73.507554,
+        4.174441
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MX",
+      "name": "墨西哥",
+      "english": "Mexico",
+      "region": "美洲",
+      "center": [
+        -102.289448,
+        23.919988
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "MH",
+      "name": "马绍尔群岛",
+      "english": "Marshall Islands",
+      "region": "大洋洲",
+      "center": [
+        171.193609,
+        7.082568
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MK",
+      "name": "北马其顿",
+      "english": "North Macedonia",
+      "region": "欧洲",
+      "center": [
+        21.555839,
+        41.558223
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "ML",
+      "name": "马里",
+      "english": "Mali",
+      "region": "非洲",
+      "center": [
+        -2.038455,
+        18.692713
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "MT",
+      "name": "马耳他",
+      "english": "Malta",
+      "region": "欧洲",
+      "center": [
+        14.433005,
+        35.892886
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MM",
+      "name": "缅甸",
+      "english": "Myanmar",
+      "region": "亚洲",
+      "center": [
+        95.804497,
+        21.573855
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "ME",
+      "name": "黑山",
+      "english": "Montenegro",
+      "region": "欧洲",
+      "center": [
+        19.143727,
+        42.803101
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MN",
+      "name": "蒙古",
+      "english": "Mongolia",
+      "region": "亚洲",
+      "center": [
+        104.150405,
+        45.997488
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "MP",
+      "name": "北马里亚纳群岛",
+      "english": "Northern Mariana Islands",
+      "region": "大洋洲",
+      "center": [
+        145.734397,
+        15.188188
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MZ",
+      "name": "莫桑比克",
+      "english": "Mozambique",
+      "region": "非洲",
+      "center": [
+        37.83789,
+        -13.94323
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "MR",
+      "name": "毛里塔尼亚",
+      "english": "Mauritania",
+      "region": "非洲",
+      "center": [
+        -9.740299,
+        19.587062
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "MS",
+      "name": "蒙特塞拉特",
+      "english": "Montserrat",
+      "region": "美洲",
+      "center": [
+        -62.188252,
+        16.73717
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MQ",
+      "name": "马提尼克",
+      "english": "Martinique",
+      "region": "美洲",
+      "center": [
+        -61,
+        14.666667
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MU",
+      "name": "毛里求斯",
+      "english": "Mauritius",
+      "region": "非洲",
+      "center": [
+        57.565848,
+        -20.299506
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "MW",
+      "name": "马拉维",
+      "english": "Malawi",
+      "region": "非洲",
+      "center": [
+        33.608082,
+        -13.386737
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "MY",
+      "name": "马来西亚",
+      "english": "Malaysia",
+      "region": "亚洲",
+      "center": [
+        113.83708,
+        2.528667
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "YT",
+      "name": "马约特",
+      "english": "Mayotte",
+      "region": "非洲",
+      "center": [
+        45.16666666,
+        -12.83333333
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "NA",
+      "name": "纳米比亚",
+      "english": "Namibia",
+      "region": "非洲",
+      "center": [
+        17.108166,
+        -20.575298
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "NC",
+      "name": "新喀里多尼亚",
+      "english": "New Caledonia",
+      "region": "大洋洲",
+      "center": [
+        165.084004,
+        -21.064697
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "NE",
+      "name": "尼日尔",
+      "english": "Niger",
+      "region": "非洲",
+      "center": [
+        9.504356,
+        17.446195
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "NF",
+      "name": "诺福克岛",
+      "english": "Norfolk Island",
+      "region": "大洋洲",
+      "center": [
+        167.954531,
+        -29.033042
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "NG",
+      "name": "尼日利亚",
+      "english": "Nigeria",
+      "region": "非洲",
+      "center": [
+        7.50322,
+        9.439799
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "NI",
+      "name": "尼加拉瓜",
+      "english": "Nicaragua",
+      "region": "美洲",
+      "center": [
+        -85.069347,
+        12.670697
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "NU",
+      "name": "纽埃",
+      "english": "Niue",
+      "region": "大洋洲",
+      "center": [
+        -169.862565,
+        -19.045956
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "NL",
+      "name": "荷兰",
+      "english": "Netherlands",
+      "region": "欧洲",
+      "center": [
+        5.61144,
+        52.422211
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "NO",
+      "name": "挪威",
+      "english": "Norway",
+      "region": "欧洲",
+      "center": [
+        9.679975,
+        61.357092
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "NP",
+      "name": "尼泊尔",
+      "english": "Nepal",
+      "region": "亚洲",
+      "center": [
+        83.639914,
+        28.297925
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "NR",
+      "name": "瑙鲁",
+      "english": "Nauru",
+      "region": "大洋洲",
+      "center": [
+        166.932644,
+        -0.520261
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "NZ",
+      "name": "新西兰",
+      "english": "New Zealand",
+      "region": "大洋洲",
+      "center": [
+        172.787,
+        -39.759
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "OM",
+      "name": "阿曼",
+      "english": "Oman",
+      "region": "亚洲",
+      "center": [
+        57.336553,
+        22.120427
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "PK",
+      "name": "巴基斯坦",
+      "english": "Pakistan",
+      "region": "亚洲",
+      "center": [
+        68.545632,
+        29.328389
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "PA",
+      "name": "巴拿马",
+      "english": "Panama",
+      "region": "美洲",
+      "center": [
+        -80.352106,
+        8.72198
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "PN",
+      "name": "皮特凯恩群岛",
+      "english": "Pitcairn Islands",
+      "region": "大洋洲",
+      "center": [
+        -128.317536,
+        -24.364576
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "PE",
+      "name": "秘鲁",
+      "english": "Peru",
+      "region": "美洲",
+      "center": [
+        -72.90016,
+        -12.976679
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "PH",
+      "name": "菲律宾",
+      "english": "Philippines",
+      "region": "亚洲",
+      "center": [
+        122.465,
+        11.198
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "PW",
+      "name": "帕劳",
+      "english": "Palau",
+      "region": "大洋洲",
+      "center": [
+        134.580157,
+        7.518252
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "PG",
+      "name": "巴布亚新几内亚",
+      "english": "Papua New Guinea",
+      "region": "大洋洲",
+      "center": [
+        143.910216,
+        -5.695285
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "PL",
+      "name": "波兰",
+      "english": "Poland",
+      "region": "欧洲",
+      "center": [
+        19.490468,
+        51.990316
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "PR",
+      "name": "波多黎各",
+      "english": "Puerto Rico",
+      "region": "美洲",
+      "center": [
+        -66.481065,
+        18.234668
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "KP",
+      "name": "朝鲜",
+      "english": "North Korea",
+      "region": "亚洲",
+      "center": [
+        126.444516,
+        39.885252
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "PT",
+      "name": "葡萄牙",
+      "english": "Portugal",
+      "region": "欧洲",
+      "center": [
+        -8.271754,
+        39.606675
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "PY",
+      "name": "巴拉圭",
+      "english": "Paraguay",
+      "region": "美洲",
+      "center": [
+        -60.146394,
+        -21.674509
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "PS",
+      "name": "巴勒斯坦领土",
+      "english": "Palestine",
+      "region": "亚洲",
+      "center": [
+        35.291341,
+        32.047431
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "PF",
+      "name": "法属波利尼西亚",
+      "english": "French Polynesia",
+      "region": "大洋洲",
+      "center": [
+        -149.46157,
+        -17.628081
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "QA",
+      "name": "卡塔尔",
+      "english": "Qatar",
+      "region": "亚洲",
+      "center": [
+        51.143509,
+        25.237383
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "RE",
+      "name": "留尼汪",
+      "english": "Réunion",
+      "region": "非洲",
+      "center": [
+        55.5,
+        -21.15
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "RO",
+      "name": "罗马尼亚",
+      "english": "Romania",
+      "region": "欧洲",
+      "center": [
+        24.972624,
+        45.733237
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "RU",
+      "name": "俄罗斯",
+      "english": "Russia",
+      "region": "欧洲",
+      "center": [
+        44.686469,
+        58.249357
+      ],
+      "zoom": 2.8
+    },
+    {
+      "code": "RW",
+      "name": "卢旺达",
+      "english": "Rwanda",
+      "region": "非洲",
+      "center": [
+        30.103894,
+        -1.897196
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SA",
+      "name": "沙特阿拉伯",
+      "english": "Saudi Arabia",
+      "region": "亚洲",
+      "center": [
+        44.6996,
+        23.806908
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "SD",
+      "name": "苏丹",
+      "english": "Sudan",
+      "region": "非洲",
+      "center": [
+        29.260657,
+        16.330746
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "SN",
+      "name": "塞内加尔",
+      "english": "Senegal",
+      "region": "非洲",
+      "center": [
+        -14.778586,
+        15.138125
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "SG",
+      "name": "新加坡",
+      "english": "Singapore",
+      "region": "亚洲",
+      "center": [
+        103.816925,
+        1.366587
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "GS",
+      "name": "南乔治亚和南桑威奇群岛",
+      "english": "South Georgia",
+      "region": "南极洲",
+      "center": [
+        -31.063179,
+        -55.683402
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SJ",
+      "name": "斯瓦尔巴和扬马延",
+      "english": "Svalbard and Jan Mayen",
+      "region": "欧洲",
+      "center": [
+        20,
+        78
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SB",
+      "name": "所罗门群岛",
+      "english": "Solomon Islands",
+      "region": "大洋洲",
+      "center": [
+        159.170468,
+        -8.029548
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SL",
+      "name": "塞拉利昂",
+      "english": "Sierra Leone",
+      "region": "非洲",
+      "center": [
+        -11.763677,
+        8.617449
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "SV",
+      "name": "萨尔瓦多",
+      "english": "El Salvador",
+      "region": "美洲",
+      "center": [
+        -88.890124,
+        13.685371
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SM",
+      "name": "圣马力诺",
+      "english": "San Marino",
+      "region": "欧洲",
+      "center": [
+        12.441206,
+        43.933916
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SO",
+      "name": "索马里",
+      "english": "Somalia",
+      "region": "非洲",
+      "center": [
+        45.19238,
+        3.568925
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "PM",
+      "name": "圣皮埃尔和密克隆群岛",
+      "english": "Saint Pierre and Miquelon",
+      "region": "美洲",
+      "center": [
+        -56.332352,
+        47.040344
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "RS",
+      "name": "塞尔维亚",
+      "english": "Serbia",
+      "region": "欧洲",
+      "center": [
+        20.787989,
+        44.189919
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "SS",
+      "name": "南苏丹",
+      "english": "South Sudan",
+      "region": "非洲",
+      "center": [
+        30.390151,
+        7.230477
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "ST",
+      "name": "圣多美和普林西比",
+      "english": "São Tomé and Príncipe",
+      "region": "非洲",
+      "center": [
+        7.021,
+        0.9709
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SR",
+      "name": "苏里南",
+      "english": "Suriname",
+      "region": "美洲",
+      "center": [
+        -55.91094,
+        4.143987
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "SK",
+      "name": "斯洛伐克",
+      "english": "Slovakia",
+      "region": "欧洲",
+      "center": [
+        19.049868,
+        48.734044
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SI",
+      "name": "斯洛文尼亚",
+      "english": "Slovenia",
+      "region": "欧洲",
+      "center": [
+        14.915312,
+        46.06076
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SE",
+      "name": "瑞典",
+      "english": "Sweden",
+      "region": "欧洲",
+      "center": [
+        19.01705,
+        65.85918
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "SZ",
+      "name": "斯威士兰",
+      "english": "Eswatini",
+      "region": "非洲",
+      "center": [
+        31.467264,
+        -26.533676
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SX",
+      "name": "荷属圣马丁",
+      "english": "Sint Maarten",
+      "region": "美洲",
+      "center": [
+        -63.070133,
+        18.04088
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SC",
+      "name": "塞舌尔",
+      "english": "Seychelles",
+      "region": "非洲",
+      "center": [
+        55.480175,
+        -4.676659
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "SY",
+      "name": "叙利亚",
+      "english": "Syria",
+      "region": "亚洲",
+      "center": [
+        38.277783,
+        35.006636
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "TC",
+      "name": "特克斯和凯科斯群岛",
+      "english": "Turks and Caicos Islands",
+      "region": "美洲",
+      "center": [
+        -71.752704,
+        21.81663
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "TD",
+      "name": "乍得",
+      "english": "Chad",
+      "region": "非洲",
+      "center": [
+        18.645041,
+        15.142959
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "TG",
+      "name": "多哥",
+      "english": "Togo",
+      "region": "非洲",
+      "center": [
+        1.058113,
+        8.80722
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "TH",
+      "name": "泰国",
+      "english": "Thailand",
+      "region": "亚洲",
+      "center": [
+        101.073198,
+        15.45974
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "TJ",
+      "name": "塔吉克斯坦",
+      "english": "Tajikistan",
+      "region": "亚洲",
+      "center": [
+        72.587276,
+        38.199835
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "TK",
+      "name": "托克劳",
+      "english": "Tokelau",
+      "region": "大洋洲",
+      "center": [
+        -172,
+        -9
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "TM",
+      "name": "土库曼斯坦",
+      "english": "Turkmenistan",
+      "region": "亚洲",
+      "center": [
+        58.676647,
+        39.855246
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "TL",
+      "name": "东帝汶",
+      "english": "Timor-Leste",
+      "region": "亚洲",
+      "center": [
+        125.854679,
+        -8.803705
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "TO",
+      "name": "汤加",
+      "english": "Tonga",
+      "region": "大洋洲",
+      "center": [
+        -175.163014,
+        -21.210026
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "TT",
+      "name": "特立尼达和多巴哥",
+      "english": "Trinidad and Tobago",
+      "region": "美洲",
+      "center": [
+        -60.9184,
+        10.9989
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "TN",
+      "name": "突尼斯",
+      "english": "Tunisia",
+      "region": "非洲",
+      "center": [
+        9.007881,
+        33.687263
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "TR",
+      "name": "土耳其",
+      "english": "Türkiye",
+      "region": "亚洲",
+      "center": [
+        34.508268,
+        39.345388
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "TV",
+      "name": "图瓦卢",
+      "english": "Tuvalu",
+      "region": "大洋洲",
+      "center": [
+        179.209587,
+        -8.513717
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "TW",
+      "name": "台湾",
+      "english": "Taiwan",
+      "region": "亚洲",
+      "center": [
+        120.868204,
+        23.652408
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "TZ",
+      "name": "坦桑尼亚",
+      "english": "Tanzania",
+      "region": "非洲",
+      "center": [
+        34.959183,
+        -6.051866
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "UG",
+      "name": "乌干达",
+      "english": "Uganda",
+      "region": "非洲",
+      "center": [
+        32.948555,
+        1.972589
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "UA",
+      "name": "乌克兰",
+      "english": "Ukraine",
+      "region": "欧洲",
+      "center": [
+        32.140865,
+        49.724739
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "UM",
+      "name": "美国本土外小岛屿",
+      "english": "United States Minor Outlying Islands",
+      "region": "美洲",
+      "center": [
+        166.633333,
+        19.3
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "UY",
+      "name": "乌拉圭",
+      "english": "Uruguay",
+      "region": "美洲",
+      "center": [
+        -55.966942,
+        -32.961127
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "US",
+      "name": "美国",
+      "english": "United States",
+      "region": "美洲",
+      "center": [
+        -97.482602,
+        39.538479
+      ],
+      "zoom": 2.8
+    },
+    {
+      "code": "UZ",
+      "name": "乌兹别克斯坦",
+      "english": "Uzbekistan",
+      "region": "亚洲",
+      "center": [
+        64.005429,
+        41.693603
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "VA",
+      "name": "梵蒂冈",
+      "english": "Vatican City",
+      "region": "欧洲",
+      "center": [
+        12.453418,
+        41.903323
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "VC",
+      "name": "圣文森特和格林纳丁斯",
+      "english": "Saint Vincent and the Grenadines",
+      "region": "美洲",
+      "center": [
+        -61.3359,
+        13.0879
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "VE",
+      "name": "委内瑞拉",
+      "english": "Venezuela",
+      "region": "美洲",
+      "center": [
+        -64.599381,
+        7.182476
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "VG",
+      "name": "英属维尔京群岛",
+      "english": "British Virgin Islands",
+      "region": "美洲",
+      "center": [
+        -64.63661,
+        18.426606
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "VI",
+      "name": "美属维尔京群岛",
+      "english": "United States Virgin Islands",
+      "region": "美洲",
+      "center": [
+        -64.779172,
+        17.746706
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "VN",
+      "name": "越南",
+      "english": "Vietnam",
+      "region": "亚洲",
+      "center": [
+        105.387292,
+        21.715416
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "VU",
+      "name": "瓦努阿图",
+      "english": "Vanuatu",
+      "region": "大洋洲",
+      "center": [
+        166.908762,
+        -15.37153
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "WF",
+      "name": "瓦利斯和富图纳",
+      "english": "Wallis and Futuna",
+      "region": "大洋洲",
+      "center": [
+        -178.137436,
+        -14.286415
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "WS",
+      "name": "萨摩亚",
+      "english": "Samoa",
+      "region": "大洋洲",
+      "center": [
+        -172.438241,
+        -13.639139
+      ],
+      "zoom": 5.8
+    },
+    {
+      "code": "YE",
+      "name": "也门",
+      "english": "Yemen",
+      "region": "亚洲",
+      "center": [
+        45.874383,
+        15.328226
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "ZA",
+      "name": "南非",
+      "english": "South Africa",
+      "region": "非洲",
+      "center": [
+        23.665734,
+        -29.708776
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "ZM",
+      "name": "赞比亚",
+      "english": "Zambia",
+      "region": "非洲",
+      "center": [
+        26.395298,
+        -14.660804
+      ],
+      "zoom": 3.8
+    },
+    {
+      "code": "ZW",
+      "name": "津巴布韦",
+      "english": "Zimbabwe",
+      "region": "非洲",
+      "center": [
+        29.925444,
+        -18.91164
+      ],
+      "zoom": 4.6
+    },
+    {
+      "code": "SOL",
+      "name": "索马里兰",
+      "english": "Somaliland",
+      "region": "特殊地图区域",
+      "center": [
+        46.731595,
+        9.443889
+      ],
+      "zoom": 5
+    },
+    {
+      "code": "CYN",
+      "name": "塞浦路斯北部",
+      "english": "Northern Cyprus",
+      "region": "特殊地图区域",
+      "center": [
+        33.692434,
+        35.216071
+      ],
+      "zoom": 5
+    },
+    {
+      "code": "KAS",
+      "name": "锡亚琴地区",
+      "english": "Siachen Glacier",
+      "region": "特殊地图区域",
+      "center": [
+        77.129553,
+        35.340606
+      ],
+      "zoom": 5
+    }
+  ]
+}

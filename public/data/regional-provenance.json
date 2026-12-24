@@ -1,0 +1,39 @@
+{
+  "sourceUrl": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/KOR/ADM1/geoBoundaries-KOR-ADM1.geojson",
+  "sourceCommit": "9469f09",
+  "sourceSha256": "6683cd1ad991676d96493fd0aae068215426497ccf82c8b0eb5683cad341cddc",
+  "baseMapSha256": "69c1aaaad6795865319471e8dfafcbaeb2f98984cb938862bf83921c1b9ce2fa",
+  "boundarySource": "Natural Earth via geoBoundaries gbOpen KOR ADM1",
+  "boundaryYear": 2021,
+  "license": "Public Domain",
+  "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "extraction": "Administrative or reviewed island extents identify disconnected polygons in the existing Natural Earth 1:50m country coastline; display geometry is partitioned without duplication. Small islands absent from the base map are not invented.",
+  "regions": [
+    {
+      "code": "KR-49",
+      "parentCode": "KR",
+      "selectedPolygons": 1,
+      "remainingPolygons": 10,
+      "selectionBounds": [
+        126.16114342462936,
+        33.19757721591583,
+        126.95362389372781,
+        33.56379690470345
+      ],
+      "selectionBasis": "geoBoundaries administrative extent"
+    },
+    {
+      "code": "VN-PQ",
+      "parentCode": "VN",
+      "selectedPolygons": 1,
+      "remainingPolygons": 7,
+      "selectionBounds": [
+        103.8,
+        10,
+        104.12,
+        10.46
+      ],
+      "selectionBasis": "Reviewed island extent in the original Natural Earth coastline"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "reviewedOn": "2026-10-04",
+  "sources": [
+    {
+      "title": "不丹旅游部门 · 官方签证与旅行FAQ",
+      "url": "https://bhutan.travel/faqs",
+      "kind": "official"
+    },
+    {
+      "title": "不丹移民局 · 入境及护照要求",
+      "url": "https://www.doi.gov.bt/wp-content/uploads/2025/04/GENERAL-INFORMATION.pdf",
+      "kind": "official"
+    },
+    {
+      "title": "不丹官方电子签申请方式",
+      "url": "https://bhutan.travel/visa",
+      "kind": "official"
+    },
+    {
+      "title": "2026 international student guidelines",
+      "url": "https://www.doi.gov.bt/wp-content/uploads/2026/05/VisaEntry-Permit-Guideline-for-International-Students-2026.pdf",
+      "kind": "official"
+    }
+  ],
+  "facts": {
+    "touristAdvanceApprovalRequiredForChinesePassport": true,
+    "touristMaximumStayDays": 90,
+    "passportMinimumMonthsAfterPlannedDeparture": 6,
+    "tourOperatorMandatory": false,
+    "certifiedGuideMandatory": true,
+    "studentGuidelinesEffectiveFrom": "2026-05-01",
+    "courseStudentVisa": "Recognised institution submits the application for credit-bearing short or long-term courses.",
+    "studentCard": {
+      "studyLongerThanDays": 30,
+      "schoolCompletesWithinDaysOfArrival": 7
+    }
+  },
+  "publication": [
+    "No automatic fixed expiry or actual stay day default: approved dates must cover trip.",
+    "Guide condition is displayed against the tourist visa, not marked automatically checked.",
+    "No arrival visa benefit for China inferred from Bangladeshi/Maldivian or official-passport provisions.",
+    "Six months from departure is verified by immigration authority, not replaced with arrival-based wording from foreign travel advisories."
+  ],
+  "pending": [
+    "Exchange-student route: conversion to short/long-term course requires at least 15 days outside Bhutan; historical departure information not modeled.",
+    "Employment, personal guest and resident permits need complete scope/entry validation.",
+    "Immigration Rules and Regulations 2023 PDF produced one indexed text response but repeated direct reads timed out; not relied on for unseen provisions.",
+    "Travel-specific third-country visa exemptions not established.",
+    "Approved tourist extensions beyond initial 90-day allowance require separate extension scope; no automatic extension benefit is granted."
+  ]
+}

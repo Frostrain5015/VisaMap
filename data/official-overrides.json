@@ -1,0 +1,1665 @@
+{
+  "SG": {
+    "tourismReminders": [
+      "入境前3天内提交 SG Arrival Card（含入境日）。"
+    ],
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2024-02-09",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国普通护照持有人短期入境新加坡可免签，通常最多30天；实际获准停留以入境电子访问准证为准。",
+    "conditions": [
+      "入境前3天内（含入境日）提交 SG Arrival Card；它不是签证。",
+      "护照至少剩余6个月有效期，并准备续程/返程安排。",
+      "工作、学习等目的不适用本条短期旅游判断。"
+    ],
+    "sources": [
+      {
+        "title": "新加坡 ICA · 中新30天互免签证",
+        "url": "https://www.ica.gov.sg/news-and-publications/newsroom/media-release/mutual-30-day-visa-exemption-arrangement-between-singapore-and-the-people-s-republic-of-china",
+        "kind": "official"
+      },
+      {
+        "title": "新加坡 ICA · 入境条件与 SGAC",
+        "url": "https://www.ica.gov.sg/enter-transit-depart/entering-singapore",
+        "kind": "official"
+      }
+    ]
+  },
+  "MY": {
+    "tourismReminders": [
+      "180天内累计停留不超过90天，需核对既往记录。",
+      "提交 MDAC 入境申报。"
+    ],
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2025-07-17",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "minPassportMonths": 6,
+    "description": "中马互免签证安排适用于中国普通护照：每次最多30天，任意180天累计不超过90天。",
+    "conditions": [
+      "需核对过去180天的入境记录；本版尚未自动计算累计停留。",
+      "护照剩余有效期至少6个月；按移民局要求提交 MDAC。",
+      "旅游、短期商务等适用，工作或长期学习需办理相应许可。"
+    ],
+    "sources": [
+      {
+        "title": "马来西亚移民局 · 中国公民免签 FAQ",
+        "url": "https://malaysiavisa.imi.gov.my/faq/",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "180天内累计停留不超过90天，需核对既往记录。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ]
+  },
+  "TH": {
+    "tourismReminders": [
+      "180天内累计停留不超过90天，需核对既往记录。",
+      "提交 TDAC 入境申报。"
+    ],
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2024-03-01",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "description": "中国普通护照适用中泰双边互免签证协定，每次最多30天；不直接套用面向其他国籍的通用免签天数。",
+    "conditions": [
+      "任意180天累计停留不超过90天；需核对既往入境记录。",
+      "工作、学习、媒体等需事先批准的活动不在本条判断内。",
+      "另需核对 TDAC、护照有效期和入境材料要求。"
+    ],
+    "sources": [
+      {
+        "title": "泰国驻胡志明市总领馆 · 中泰双边互免签证协定",
+        "url": "https://hochiminh.thaiembassy.org/th/content/agreement-between-the-government-of-the-kingdom-of?menu=5d80ab3215e39c2fe800a730&page=5d80ab3215e39c2fe800a72f",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "180天内累计停留不超过90天，需核对既往记录。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ]
+  },
+  "TR": {
+    "tourismReminders": [
+      "180天内累计停留不超过90天，需核对既往记录。",
+      "入境时护照须至少剩余150天有效期（90天免签停留额度加60天）；土方另建议至少6个月。"
+    ],
+    "base": "free",
+    "stay": 90,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": "2026-01-02",
+    "purposes": [
+      "tourism",
+      "transit"
+    ],
+    "description": "土耳其外交部列明：中国普通护照自2026年1月2日起可免签，任意180天内最多停留90天。",
+    "conditions": [
+      "任意180天内累计最多90天；历史停留需另行核对。",
+      "90天免签对应入境时护照至少剩余150天有效期；土方另建议至少6个月。",
+      "免签适用旅游、过境；不授予工作或学习资格。"
+    ],
+    "sources": [
+      {
+        "title": "土耳其外交部 · 按国籍签证信息（China）",
+        "url": "https://www.mfa.gov.tr/visa-information-for-foreigners.en.mfa",
+        "kind": "official"
+      },
+      {
+        "title": "土耳其外交部 · 护照有效期法律要求",
+        "url": "https://www.mfa.gov.tr/passport-validity-requirements-while-entering-turkey-in-accordance-with-law-on-foreigners-and-international-protection.en.mfa",
+        "kind": "official"
+      },
+      {
+        "title": "中国驻土耳其使馆 · 2026年旅游与过境免签通知",
+        "url": "https://tr.china-embassy.gov.cn/sgxw/202601/t20260112_11811289.htm",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "180天内累计停留不超过90天，需核对既往记录。",
+        "target": "passport",
+        "stage": "all"
+      },
+      {
+        "text": "入境时护照须至少剩余150天有效期（90天免签停留额度加60天）；土方另建议至少6个月。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "minPassportDays": 150,
+    "passportValidityFrom": "entry"
+  },
+  "PH": {
+    "tourismReminders": [
+      "仅限马尼拉 NAIA 或宿务 MCIA 入境。",
+      "免签措施至2027年1月15日；有移民不良记录不适用。"
+    ],
+    "base": "free",
+    "stay": 14,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2026-01-16",
+    "validUntil": "2027-01-15",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "minPassportMonths": 6,
+    "passportValidityFrom": "exit",
+    "description": "中国公民可按临时政策旅游/商务免签14天，仅限经马尼拉 NAIA 或宿务 MCIA 入境；不能延期或转换居留类型。",
+    "conditions": [
+      "入境机场必须为马尼拉 NAIA 或宿务 MCIA；其他口岸不能直接套用本条免签。",
+      "需已确认住宿和返程/续程票；护照须在计划停留结束后仍有效至少6个月。",
+      "经菲律宾转机前往第三国需提前申请过境签证；本版只判断直接到访。",
+      "临时措施至2027年1月15日；有移民不良记录不适用。"
+    ],
+    "sources": [
+      {
+        "title": "菲律宾外交部 eVisa · 中国公民14天免签政策",
+        "url": "https://evisa.gov.ph/page/policy?l1=Non-Immigrant+Visas&l2=Free+to+enter+the+Philippines+without+Visa",
+        "kind": "official"
+      },
+      {
+        "title": "中国驻菲律宾使馆 · 临时政策期限及口岸提醒",
+        "url": "https://ph.china-embassy.gov.cn/lsfw/202601/t20260122_11843596.htm",
+        "kind": "official"
+      }
+    ]
+  },
+  "OM": {
+    "tourismReminders": [],
+    "base": "free",
+    "stay": 14,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "阿曼外交部将中国列入第一组14天免签名单；满足材料条件时适用，不能延长或转换为居留签证。",
+    "conditions": [
+      "需返程票、已确认酒店、健康保险和足够旅行资金。",
+      "护照至少剩余6个月有效期。",
+      "超过14天或非本条旅游场景应使用适当签证。"
+    ],
+    "sources": [
+      {
+        "title": "阿曼外交部 · Entry visas（更新2026-09-22）",
+        "url": "https://www.fm.gov.om/en/visitors/entry-visas/",
+        "kind": "official"
+      },
+      {
+        "title": "阿曼外交部 · 2026新增免费14天旅游签（与免签有区别）",
+        "url": "https://www.fm.gov.om/ar/52255/",
+        "kind": "official"
+      }
+    ]
+  },
+  "BR": {
+    "tourismReminders": [
+      "自首次入境起12个月累计不超过30天，不能延期；需核对历史行程。"
+    ],
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2026-05-11",
+    "validUntil": "2026-12-31",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "description": "巴西对中国普通护照实行临时短期免签，2026年5月11日至12月31日有效；每个移民年度总计最多30天。",
+    "conditions": [
+      "移民年度是自首次入境日起的12个月；多次入境累计不超过30天，不能延期。",
+      "本版尚未记录首次入境日及年度累计天数，需自行核对。",
+      "短期旅游、商务等适用；其他目的或超额停留需签证。"
+    ],
+    "sources": [
+      {
+        "title": "巴西驻广州总领馆 · 中国普通护照免签与累计停留",
+        "url": "https://www.gov.br/mre/pt-br/consulado-cantao/EN/visas/info",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "自首次入境起12个月累计不超过30天，不能延期；需核对历史行程。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ]
+  },
+  "RU": {
+    "tourismReminders": [
+      "核对住宿登记及电子入境申报要求。"
+    ],
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2025-12-01",
+    "validUntil": "2027-12-31",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "description": "俄罗斯对中国普通护照的短期免签政策已延长至2027年12月31日，通常单次最多30天。",
+    "conditions": [
+      "旅游、短期商务等适用；工作、留学、居住等应提前办妥对应签证。",
+      "需核对入出境手续、住宿登记及电子入境申报要求。"
+    ],
+    "sources": [
+      {
+        "title": "中国驻俄罗斯使馆 · 2026年7月免签延期公告",
+        "url": "https://ru.china-embassy.gov.cn/lsfw/zytz_142816/202607/t20260721_11989093.htm",
+        "kind": "official"
+      },
+      {
+        "title": "中国驻俄罗斯使馆 · 普通护照30天及适用目的",
+        "url": "https://ru.china-embassy.gov.cn/lsfw/zytz_142816/202512/t20251211_11771222.htm",
+        "kind": "official"
+      }
+    ]
+  },
+  "JP": {
+    "tourismReminders": [
+      "中国境内居民的旅游 eVISA 通常经认可旅行社申请，适用15天或30天停留。"
+    ],
+    "base": "required",
+    "stay": null,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "description": "中国大陆普通护照短期到访日本需事先取得签证。eVISA 是部分申请人的渠道，不代表所有中国护照都能自行在线申请。",
+    "conditions": [
+      "中国境内居住的中国公民旅游 eVISA 通常经认可旅行社申请，适用15天或30天停留；资格取决于居住地等条件。",
+      "商务签证与旅游 eVISA 的申请路径不同。",
+      "已有签证的停留条件、次数和入境期限以证件及获准入境结果为准。"
+    ],
+    "sources": [
+      {
+        "title": "日本外务省 · JAPAN eVISA 资格与申请渠道",
+        "url": "https://www.mofa.go.jp/j_info/visit/visa/visaonline.html",
+        "kind": "official"
+      },
+      {
+        "title": "日本外务省 · 短期免签名单",
+        "url": "https://www.mofa.go.jp/j_info/visit/visa/short/novisa.html",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "中国境内居民的旅游 eVISA 通常经认可旅行社申请，适用15天或30天停留。",
+        "target": "visa",
+        "stage": "requirement"
+      }
+    ]
+  },
+  "AE": {
+    "base": "free",
+    "stay": 90,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "passportValidityFrom": "entry",
+    "description": "中国普通护照现行免签每180天累计最多90天；护照须至少仍有效6个月。",
+    "conditions": [
+      "免签自首次入境日起计算180天，期间累计最多90天；累计用满后须等该180天周期结束才可再次使用，需扣除既往停留天数。",
+      "工作、学习、定居须取得相应入境资格。"
+    ],
+    "tourismReminders": [
+      "免签自首次入境日起计算180天，期间累计最多90天；累计用满后须等该180天周期结束才可再次使用，需扣除既往停留天数。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "免签自首次入境日起计算180天，期间累计最多90天；累计用满后须等该180天周期结束才可再次使用，需扣除既往停留天数。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "中国驻阿联酋使馆 · 现行免签停留期限调整",
+        "url": "https://ae.china-embassy.gov.cn/chn/lsyw/zytz/202504/t20250414_11594207.htm",
+        "kind": "official"
+      },
+      {
+        "title": "阿联酋外交部 · 中国普通护照免签名单",
+        "url": "https://www.mofa.gov.ae/en/visa-exemptions-for-non-citizen",
+        "kind": "official"
+      }
+    ]
+  },
+  "KR": {
+    "tourismReminders": [],
+    "base": "required",
+    "stay": null,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "description": "中国大陆普通护照一般个人旅游赴韩国其他地区需事先办理签证；济州独立采用地区例外。团体、过境及其他特定豁免不在本条默认判断内。",
+    "conditions": [
+      "一般个人旅游应按韩国驻华使领馆的短期访问签证要求申请；商务另选相应类别。",
+      "济州免签不自动适用于首尔、釜山等其他地区；地图可单独查看济州规则。",
+      "电子申请表不等于签证；团体及第三国过境豁免须另核资格，本版不自动适用。"
+    ],
+    "sources": [
+      {
+        "title": "韩国驻华使馆 · 签证种类及所需材料",
+        "url": "https://chn.mofa.go.kr/cn-zh/brd/m_1201/view.do?page=1&seq=695439",
+        "kind": "official"
+      },
+      {
+        "title": "韩国驻新加坡使馆 · 济州与其他地区转机的签证要求",
+        "url": "https://www.mofa.go.kr/sg-en/brd/m_2435/view.do?seq=761394",
+        "kind": "official"
+      },
+      {
+        "title": "韩国签证门户 · e-Form 与申请流程",
+        "url": "https://www.visa.go.kr/openPage.do?LLANG=EN&MENU_ID=10204",
+        "kind": "official"
+      },
+      {
+        "title": "中国外交部 · 赴济州领事提醒",
+        "url": "https://www.mfa.gov.cn/wjbzwfwpt/kzx/tzgg/202303/t20230329_11050798.html",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": []
+  },
+  "HK": {
+    "tourismReminders": [
+      "需要港澳通行证及有效香港签注。"
+    ],
+    "base": "permit",
+    "stay": null,
+    "quality": "special",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "description": "内地居民直接赴香港通常使用往来港澳通行证及相应有效签注，不能仅依据普通护照判断免签旅游。",
+    "conditions": [
+      "此版未管理港澳通行证与签注，请核对实际所持证件。",
+      "海外居住或经香港前往第三地的普通护照安排另有条件，本版不自动适用。"
+    ],
+    "sources": [
+      {
+        "title": "国家移民管理局 · 港澳通行证和签注服务指南",
+        "url": "https://www.nia.gov.cn/n741445/n741604/n1787214/c1790954/content.html",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "需要港澳通行证及有效香港签注。",
+        "target": "visa",
+        "stage": "requirement"
+      }
+    ]
+  },
+  "MO": {
+    "tourismReminders": [
+      "需要港澳通行证及有效澳门签注。"
+    ],
+    "base": "permit",
+    "stay": null,
+    "quality": "special",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "description": "内地居民直接赴澳门通常使用往来港澳通行证及有效签注；普通护照不是本版直接到访澳门的判断依据。",
+    "conditions": [
+      "此版未管理港澳通行证与签注，请核对实际所持证件。",
+      "海外居住、过境等特殊情况另按当地规则核对。"
+    ],
+    "sources": [
+      {
+        "title": "国家移民管理局 · 港澳通行证和签注服务指南",
+        "url": "https://www.nia.gov.cn/n741445/n741604/n1787214/c1790954/content.html",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "需要港澳通行证及有效澳门签注。",
+        "target": "visa",
+        "stage": "requirement"
+      }
+    ]
+  },
+  "TW": {
+    "tourismReminders": [
+      "需要台湾通行证、签注及当地入境许可。",
+      "核对当前个人或团体旅游申请资格。"
+    ],
+    "base": "permit",
+    "stay": null,
+    "quality": "special",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "description": "大陆居民赴台湾涉及往来台湾通行证、签注及当地入境许可，不能套用普通护照签证分类。",
+    "conditions": [
+      "请分别核对大陆出境证件、签注和当地入境许可。",
+      "个人/团体旅游开放范围与申请资格需另外核对，本版未计算这些条件。"
+    ],
+    "sources": [
+      {
+        "title": "国家移民管理局 · 内地居民出入境证件指南",
+        "url": "https://www.nia.gov.cn/n741445/n741604/index.html",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "需要台湾通行证、签注及当地入境许可。",
+        "target": "visa",
+        "stage": "requirement"
+      },
+      {
+        "text": "核对当前个人或团体旅游申请资格。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ]
+  },
+  "ID": {
+    "base": "arrival",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国护照可申请B1旅游落地签或提前办理e-VOA，首次停留最多30天。",
+    "conditions": [
+      "B1首次停留最多30天，可申请延期一次至累计60天；未获批延期不直接取得60天停留。",
+      "护照在入境时至少剩余6个月有效期。",
+      "C1旅游访问签证通常首次停留60天，须出发前取得；停留期和可入境有效期分别核对。"
+    ],
+    "tourismReminders": [],
+    "tourismCredentialNotes": [],
+    "sources": [
+      {
+        "title": "印度尼西亚移民局：B1、C1签证及延期",
+        "url": "https://bontang.imigrasi.go.id/layanan-publik/kategori/wna/sub/informasi-visa-republik-indonesia",
+        "kind": "official"
+      },
+      {
+        "title": "印尼巴厘岛移民局：中国列入落地签国籍名单",
+        "url": "https://ngurahrai.imigrasi.go.id/web/wp-content/uploads/2024/05/Immigration-Clearance-Information-for-WWF_final.pdf",
+        "kind": "official"
+      }
+    ],
+    "arrivalNotes": [
+      "B1可申请延期一次至累计60天，需在原停留期届满前获批。"
+    ]
+  },
+  "NP": {
+    "base": "arrival",
+    "stay": 90,
+    "arrivalStayOptions": [
+      15,
+      30,
+      90
+    ],
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国护照可办理免费旅游落地签，选择15、30或90天停留档位；免签证费不等于免办签证。",
+    "conditions": [
+      "中国公民免旅游签证费，但仍须申请并取得签证。",
+      "首次签发按15、30或90天档位，延长停留须另行申请。",
+      "每个公历年旅游累计停留最多150天；须核对既往行程。"
+    ],
+    "tourismReminders": [
+      "中国公民免旅游签证费，仍须办理签证。",
+      "每个公历年旅游累计停留最多150天，需扣除既往停留。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "中国公民免旅游签证费，仍须办理签证。",
+        "target": "passport",
+        "stage": "all"
+      },
+      {
+        "text": "每个公历年旅游累计停留最多150天，需扣除既往停留。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "尼泊尔驻华使馆：落地签、时长与中国公民费用豁免",
+        "url": "https://cn.nepalembassy.gov.np/pages/visa/",
+        "kind": "official"
+      },
+      {
+        "title": "尼泊尔移民局：旅游签证与护照有效期",
+        "url": "https://immigration.gov.np/eta-visa-nepal",
+        "kind": "official"
+      }
+    ]
+  },
+  "LK": {
+    "base": "eta",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2026-05-25",
+    "purposes": [
+      "tourism"
+    ],
+    "description": "中国护照旅游ETA免费，须抵达前取得；自首次入境起30天内允许两次入境。",
+    "conditions": [
+      "2026年5月25日起中国列入40国免费旅游ETA范围，仍须抵达前获得ETA。",
+      "首次入境起30天内两次入境，第二次入境不重新获得30天。",
+      "超过30天须申请并支付延期费用。"
+    ],
+    "tourismReminders": [
+      "抵达前须取得旅游ETA；中国公民申请免费。",
+      "首次入境起30天内允许两次入境，第二次入境不重新计算30天。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "抵达前须取得旅游ETA；中国公民申请免费。",
+        "target": "visa",
+        "stage": "requirement"
+      },
+      {
+        "text": "首次入境起30天内允许两次入境，第二次入境不重新计算30天。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "斯里兰卡移民局：40国免费旅游ETA及入境次数",
+        "url": "https://www.immigration.gov.lk/content/files/visa/Free%20Tourist%20Visas%20for%20Nationals%20of%2040%20Selected%20Countries.pdf",
+        "kind": "official"
+      }
+    ]
+  },
+  "KH": {
+    "base": "arrival",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国护照通常须办理T类旅游签证，可提前电子申请或在支持口岸办理落地签，首次停留30天。",
+    "conditions": [
+      "T类旅游签证单次入境，可入境使用窗口为签发后3个月，停留30天分别计算。",
+      "2026年6月15日至10月15日入境的中国游客，可适用14天免签；超过14天应取得签证。",
+      "填写Cambodia e-Arrival。"
+    ],
+    "entryVisaFreeWindows": [
+      {
+        "startsOn": "2026-06-15",
+        "endsOn": "2026-10-15",
+        "stay": 14,
+        "note": "本次适用2026年6月15日至10月15日入境的临时免签，最多停留14天。"
+      }
+    ],
+    "tourismReminders": [
+      "入境前填写Cambodia e-Arrival。"
+    ],
+    "sources": [
+      {
+        "title": "柬埔寨官方电子签证：T类有效期和停留时长",
+        "url": "https://www.evisa.gov.kh/information/visa_type/4?vcode=134",
+        "kind": "official"
+      },
+      {
+        "title": "柬埔寨国家通讯社：2026年中国游客临时免签",
+        "url": "https://www.akp.gov.kh/index.php/post/detail/359142",
+        "kind": "official"
+      }
+    ]
+  },
+  "LA": {
+    "base": "arrival",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国护照可办理B3旅游落地签，首次停留30天；旅游电子签证单次入境、获批后60天内使用。",
+    "conditions": [
+      "磨丁铁路口岸暂不可办理落地签，可使用提前取得的电子签证。",
+      "落地签与电子签支持的口岸不同，不能混用口岸名单。",
+      "旅游电子签证入境窗口为获批后60天；入境后30天停留不受该窗口截止日截短。"
+    ],
+    "arrivalNotes": [
+      "磨丁铁路口岸暂不可办理落地签，应提前取得电子签证或适用签证。"
+    ],
+    "tourismReminders": [],
+    "sources": [
+      {
+        "title": "中国驻琅勃拉邦总领馆：2026年签证与口岸规则",
+        "url": "https://luangprabang.china-consulate.gov.cn/chn/lsfw/flwxz/202601/t20260107_11807949.htm",
+        "kind": "official"
+      },
+      {
+        "title": "老挝官方电子签证：60天入境窗口和30天停留",
+        "url": "https://www.laoevisa.gov.la/faq",
+        "kind": "official"
+      }
+    ]
+  },
+  "MV": {
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2023-02-17",
+    "purposes": [
+      "tourism",
+      "business",
+      "family",
+      "transit"
+    ],
+    "minPassportMonths": 1,
+    "description": "中国护照按中马互免协定，旅游、商务、探亲和过境等短期入境30天免签。",
+    "conditions": [
+      "中国护照适用双边免签协定，不套用其他国籍的旅游落地签分类。",
+      "入境时可机读护照至少剩余1个月有效期。",
+      "外国旅客抵达前96小时内免费提交IMUGA Traveller Declaration。"
+    ],
+    "tourismReminders": [
+      "抵达前96小时内提交IMUGA Traveller Declaration（免费）。"
+    ],
+    "sources": [
+      {
+        "title": "中国驻马尔代夫使馆：30天互免签证协定生效",
+        "url": "https://mv.china-embassy.gov.cn/lsfw/lszj/202302/t20230217_11026655.htm",
+        "kind": "official"
+      },
+      {
+        "title": "马尔代夫移民局：护照与Traveller Declaration",
+        "url": "https://www.immigration.gov.mv/visa/tourist-visa",
+        "kind": "official"
+      }
+    ]
+  },
+  "TL": {
+    "base": "arrival",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国护照可在帝力国际机场或帝力海港办理首次30天旅游/商务落地签；陆路须事先取得签证申请授权。",
+    "conditions": [
+      "落地签仅在帝力国际机场或海港办理；中国公民经陆路入境须事先取得Visa Application Authorization。",
+      "护照至少剩余6个月有效期。",
+      "首次落地签30天；延期须获批，不自动取得90天。"
+    ],
+    "arrivalNotes": [
+      "仅限帝力国际机场或帝力海港；陆路入境须事先取得签证申请授权。"
+    ],
+    "tourismReminders": [],
+    "sources": [
+      {
+        "title": "东帝汶海关：落地签与陆路签证授权",
+        "url": "https://customs.gov.tl/travelers/obtaining-a-visa/",
+        "kind": "official"
+      },
+      {
+        "title": "英国政府：帝力机场及海港30天签证",
+        "url": "https://www.gov.uk/foreign-travel-advice/timor-leste/entry-requirements",
+        "kind": "official"
+      }
+    ]
+  },
+  "SA": {
+    "base": "arrival",
+    "stay": 90,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国属于沙特旅游电子签证及落地签资格国；旅游签证通常一年多次，允许累计停留最多90天。",
+    "conditions": [
+      "中国护照已可直接申请旅游签证，无须用美国或申根签证取得此资格。",
+      "旅游签证允许一年有效期内多次入境、合计最多90天；不能每次重新得到90天。",
+      "旅游签证不用于工作、留学或Hajj朝觐。"
+    ],
+    "arrivalNotes": [
+      "多次旅游签证通常一年有效，90天为签证有效期内累计上限，需扣除此前停留。"
+    ],
+    "tourismReminders": [
+      "90天为旅游签证有效期内累计停留上限，需扣除此前停留。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "90天为旅游签证有效期内累计停留上限，需扣除此前停留。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "沙特官方旅游签证门户：资格国及一年多次90天",
+        "url": "https://visa.visitsaudi.com/Home",
+        "kind": "official"
+      },
+      {
+        "title": "沙特通讯社：落地旅游签证及护照6个月要求",
+        "url": "https://www.spa.gov.sa/1975470",
+        "kind": "official"
+      },
+      {
+        "kind": "official",
+        "url": "https://www.norway.no/en/saudi-arabia/norway-sa/news/saudi-e-visa-rules/",
+        "title": "挪威驻沙特使馆：一年内累计90天，不因再次入境重置"
+      }
+    ]
+  },
+  "BD": {
+    "base": "arrival",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国公民以旅游或商务目的抵达孟加拉国国际机场或陆路口岸，可申请最多30天落地签。",
+    "conditions": [
+      "落地签最多30天、单次入境；延期须另行获批。",
+      "须持有至少500美元或等值外币的资金，可为现金或信用卡；须能说明访问目的。",
+      "工作、留学不适用此落地签路径。"
+    ],
+    "arrivalNotes": [
+      "须持有至少500美元或等值外币的资金（现金或信用卡）；延期须另行获批。"
+    ],
+    "tourismReminders": [],
+    "sources": [
+      {
+        "title": "孟加拉国驻华使馆：落地签资格及30天停留",
+        "url": "https://beijing.mofa.gov.bd/pages/static-pages/6952668b35ce18e1c05a9eb1",
+        "kind": "official"
+      },
+      {
+        "title": "孟加拉国外交部：签证类型及护照6个月要求",
+        "url": "https://file.mofa.gov.bd/uploads/4180d7e6-3969-48b6-bd1d-3964d0067f44/690/8a9/587/6908a958764ac064882480.pdf",
+        "kind": "official"
+      },
+      {
+        "title": "孟加拉国外交部：落地签单次入境规则",
+        "url": "https://file.mofa.gov.bd/uploads/86ccd7b0-d83f-4dd8-8386-a9729243913e/627/d8d/6de/627d8d6de1b36331217122.pdf",
+        "kind": "official"
+      }
+    ]
+  },
+  "BH": {
+    "base": "arrival",
+    "stay": 30,
+    "arrivalStayOptions": [
+      14,
+      30
+    ],
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism"
+    ],
+    "description": "中国公民经巴林国际机场可申请14天或30天落地签，延期须另行申请获批。",
+    "conditions": [
+      "本条落地签限经巴林国际机场入境。",
+      "可申请14天或30天，不自动取得延期后的3个月停留。",
+      "工作和留学应事先办理相应签证。"
+    ],
+    "arrivalNotes": [
+      "本条落地签限经巴林国际机场入境；延期须另行获批。"
+    ],
+    "tourismReminders": [],
+    "sources": [
+      {
+        "title": "中国领事服务网：巴林14/30天落地签",
+        "url": "https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/bl_646082/rjjl_646092/",
+        "kind": "official"
+      }
+    ]
+  },
+  "JO": {
+    "base": "arrival",
+    "stay": null,
+    "arrivalStayMonths": 3,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": "2026-01-08",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国护照可办理约旦落地签或电子签；内政部新规为非工作签证旅客在入境口岸签发3个月临时居留。",
+    "conditions": [
+      "非工作签证旅客入境时临时居留由1个月改为3个月，以护照上实际签注为准。",
+      "侯赛因国王大桥（艾伦比）不能办理落地签，须提前取得签证。",
+      "本条不用于工作；电子签证入境使用期限与入境后临时居留期限分别计算。"
+    ],
+    "arrivalNotes": [
+      "侯赛因国王大桥（艾伦比）不能办理落地签，须提前取得签证；以护照上实际签发的临时居留期限为准。"
+    ],
+    "tourismReminders": [
+      "电子签可在有效期内入境，不要求在签发后两个月内首次使用；入境后按边检签发的临时居留期限停留。"
+    ],
+    "sources": [
+      {
+        "title": "约旦内政部：入境临时居留改为3个月（工作签证除外）",
+        "url": "https://moi.gov.jo/AR//NewsDetails/%D9%88%D8%B2%D8%A7%D8%B1%D8%A9_%D8%A7%D9%84%D8%AF%D8%A7%D8%AE%D9%84%D9%8A%D8%A9_%D8%AA%D9%82%D8%B1%D8%B1_%D9%85%D9%86%D8%AD_%D8%A7%D9%84%D8%A3%D8%AC%D8%A7%D9%86%D8%A8_%D8%A7%D9%84%D9%82%D8%A7%D8%AF%D9%85%D9%8A%D9%86_%D8%A5%D9%84%D9%89_%D8%A7%D9%84%D9%85%D9%85%D9%84%D9%83%D8%A9_%D8%A5%D9%82%D8%A7%D9%85%D8%A9_%D9%84%D9%85%D8%AF%D8%A9_%D8%AB%D9%84%D8%A7%D8%AB%D8%A9_%D8%A3%D8%B4%D9%87%D8%B1_%D8%A8%D8%AF%D9%84%D8%A7_%D9%85%D9%86_%D8%B4%D9%87%D8%B1_%D9%88%D8%A7%D8%AD%D8%AF",
+        "kind": "official"
+      },
+      {
+        "title": "中国领事服务网：约旦签证资格及类型",
+        "url": "https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/yd_648438/rjjl_648448/",
+        "kind": "official"
+      },
+      {
+        "title": "约旦旅游局：侯赛因国王大桥口岸不签发落地签",
+        "url": "https://www.visitjordancn.com/border",
+        "kind": "official"
+      },
+      {
+        "title": "美国国务院：约旦护照6个月有效期要求",
+        "url": "https://travel.state.gov/en/international-travel/travel-advisories/jordan.html",
+        "kind": "official"
+      },
+      {
+        "title": "约旦内政部：电子签类别和有效期",
+        "url": "https://www.moi.gov.jo/AR/Pages/التأشيرة_الالكترونية?View=3329",
+        "kind": "official"
+      },
+      {
+        "title": "约旦内政部：取消前两个月首次使用限制",
+        "url": "https://www.moi.gov.jo/AR//NewsDetails/تغيير_في_سياسة_التأشيرة_الإلكترونية_للدخول_إلى_البلاد_لم_تعد_محددة_المدة_الزمنية_للاستخدام_خلال_الشهرين_الأولى_من_الإصدار",
+        "kind": "official"
+      }
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "电子签可在有效期内入境，不要求在签发后两个月内首次使用；入境后按边检签发的临时居留期限停留。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ]
+  },
+  "IR": {
+    "base": "free",
+    "stay": 21,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "validFrom": "2019-07-16",
+    "purposes": [
+      "tourism",
+      "business"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国普通护照赴伊朗旅游或商务可免签停留21天，护照需至少6个月有效。",
+    "conditions": [
+      "21天免签适用于旅游和商务，不用于留学或工作。",
+      "护照上有以色列签证或出入境记录将被拒绝入境。",
+      "延期须在届满前申请；工作和学习签证持有人离境须办理离境签证。"
+    ],
+    "tourismReminders": [
+      "护照上有以色列签证或出入境记录将被拒绝入境。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "护照上有以色列签证或出入境记录将被拒绝入境。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "中国领事服务网：伊朗21天免签及用途、护照限制",
+        "url": "https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/yl_648190/rjjl_648200/",
+        "kind": "official"
+      },
+      {
+        "title": "伊朗外交部：签证类型目录",
+        "url": "https://evisatraveller.mfa.ir/en/request/visa_types/",
+        "kind": "official"
+      }
+    ]
+  },
+  "LB": {
+    "base": "arrival",
+    "stay": null,
+    "arrivalStayMonths": 1,
+    "arrivalExtensionMonths": 3,
+    "quality": "official",
+    "reviewedOn": "2026-10-03",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "description": "中国普通护照可免费办理黎巴嫩落地签，首次签注明确为1个月；延长至3个月的具体适用条件须按实际签发确认。",
+    "conditions": [
+      "落地签免费，首次签注1个月。",
+      "黎方公安总局称可延至3个月，中方页面称入境后自动延长2个月；未确认前不把3个月当作已获得。",
+      "护照上有以色列签证或出入境记录将被拒绝入境。",
+      "工作、留学、商务、探亲需相应类别签证。"
+    ],
+    "arrivalNotes": [
+      "落地签免费；超过首次1个月的行程须确认延长至3个月的适用条件与获准离境日。"
+    ],
+    "tourismReminders": [
+      "护照上有以色列签证或出入境记录将被拒绝入境。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "护照上有以色列签证或出入境记录将被拒绝入境。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "黎巴嫩公安总局：免费1个月落地签及延长",
+        "url": "https://www.general-security.gov.lb/en/posts/38",
+        "kind": "official"
+      },
+      {
+        "title": "中国领事服务网：黎巴嫩自动延长表述及护照限制",
+        "url": "https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/lbn_646888/rjjl_646898/",
+        "kind": "official"
+      },
+      {
+        "title": "黎巴嫩公安总局：具体签证类型及护照要求",
+        "url": "https://www.general-security.gov.lb/ar/posts/159",
+        "kind": "official"
+      }
+    ]
+  },
+  "KZ": {
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": "2023-11-10",
+    "purposes": [
+      "tourism",
+      "business",
+      "family",
+      "transit"
+    ],
+    "minPassportMonths": null,
+    "description": "中国普通护照短期访问哈萨克斯坦可免签：单次不超过30天，每180天累计不超过90天。",
+    "conditions": [
+      "每180天累计停留不超过90天，需扣除既往停留天数。",
+      "单次超过30天、工作、学习或定居等须事先取得相应签证或许可。"
+    ],
+    "tourismReminders": [
+      "每180天累计停留不超过90天，需扣除既往停留天数。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "每180天累计停留不超过90天，需扣除既往停留天数。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "哈萨克斯坦外交部 · 中哈互免签证协定生效",
+        "url": "https://www.gov.kz/memleket/entities/mfa/press/news/details/650585?lang=ru",
+        "kind": "official"
+      }
+    ]
+  },
+  "UZ": {
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": "2025-06-01",
+    "purposes": [
+      "tourism",
+      "business",
+      "family",
+      "transit"
+    ],
+    "minPassportMonths": null,
+    "description": "中国普通护照短期访问乌兹别克斯坦可免签：单次不超过30天，每180天累计不超过90天。",
+    "conditions": [
+      "每180天累计停留不超过90天，需扣除既往停留天数。",
+      "单次超过30天、工作、学习或定居等须事先取得相应签证或许可。"
+    ],
+    "tourismReminders": [
+      "每180天累计停留不超过90天，需扣除既往停留天数。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "每180天累计停留不超过90天，需扣除既往停留天数。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "中国驻乌兹别克斯坦使馆 · 中乌互免签证协定",
+        "url": "https://uz.china-embassy.gov.cn/chn/lsfw/lstz/202505/t20250523_11631123.htm",
+        "kind": "official"
+      }
+    ]
+  },
+  "AZ": {
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": "2025-07-16",
+    "purposes": [
+      "tourism",
+      "business",
+      "family",
+      "transit"
+    ],
+    "minPassportMonths": null,
+    "description": "中国普通护照短期访问阿塞拜疆可免签：单次不超过30天，每180天累计不超过90天。",
+    "conditions": [
+      "每180天累计停留不超过90天，需扣除既往停留天数。",
+      "单次超过30天、工作、学习或定居等须事先取得相应签证或许可。",
+      "在阿塞拜疆停留超过15天，须办理停留住址登记。"
+    ],
+    "tourismReminders": [
+      "每180天累计停留不超过90天，需扣除既往停留天数。",
+      "在阿塞拜疆停留超过15天，须办理停留住址登记。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "每180天累计停留不超过90天，需扣除既往停留天数。",
+        "target": "passport",
+        "stage": "all"
+      },
+      {
+        "text": "在阿塞拜疆停留超过15天，须办理停留住址登记。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "阿塞拜疆国家移民局 · 中国普通护照互免签证",
+        "url": "https://www.migration.gov.az/az/news_detail/16611",
+        "kind": "official"
+      }
+    ]
+  },
+  "GE": {
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": "2024-05-28",
+    "purposes": [
+      "tourism",
+      "business",
+      "family",
+      "transit"
+    ],
+    "minPassportMonths": null,
+    "description": "中国普通护照基础免签每次最多30天、每180天累计90天；符合第三国签证或居留许可规则时另可按每180天90天的路径访问。",
+    "conditions": [
+      "中国护照基础免签每180天累计不超过90天，需扣除既往停留天数。",
+      "自2026年1月1日起，游客须持覆盖完整停留的医疗及意外保险，保额至少30000格鲁吉亚拉里，并携带英文或格鲁吉亚文保单。",
+      "工作、学习、定居等需事先取得相应签证；第三国短期免签不授予这些活动的资格。"
+    ],
+    "tourismReminders": [
+      "中国护照基础免签每180天累计不超过90天，需扣除既往停留天数。",
+      "自2026年1月1日起，游客须持覆盖完整停留的医疗及意外保险，保额至少30000格鲁吉亚拉里，并携带英文或格鲁吉亚文保单。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "中国护照基础免签每180天累计不超过90天，需扣除既往停留天数。",
+        "target": "passport",
+        "stage": "all"
+      },
+      {
+        "text": "自2026年1月1日起，游客须持覆盖完整停留的医疗及意外保险，保额至少30000格鲁吉亚拉里，并携带英文或格鲁吉亚文保单。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "中国驻格鲁吉亚使馆 · 普通护照互免签证协定",
+        "url": "https://ge.china-embassy.gov.cn/eng/xwdt/202405/t20240527_11312569.htm",
+        "kind": "official"
+      },
+      {
+        "title": "中国驻格鲁吉亚使馆 · 2026年强制旅游保险",
+        "url": "https://ge.china-embassy.gov.cn/xwdt/202512/t20251229_11789771.htm",
+        "kind": "official"
+      },
+      {
+        "title": "格鲁吉亚政府 · 第256号法令",
+        "url": "https://matsne.gov.ge/en/document/view/2867377",
+        "kind": "official"
+      },
+      {
+        "title": "格鲁吉亚政府 · 2025年第122号修订",
+        "url": "https://matsne.gov.ge/ka/document/view/6478000",
+        "kind": "official"
+      },
+      {
+        "title": "格鲁吉亚电子签 · 护照期限与停留期定义",
+        "url": "https://www.evisa.gov.ge/GeoVisa/en/Home/FAQ",
+        "kind": "official"
+      }
+    ]
+  },
+  "KG": {
+    "base": "evisa",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": null,
+    "description": "中国普通护照可通过官方电子签门户申请TS类旅游签证，现行类别最多30天；符合长期第三国签证条件时另有7天免签路径。",
+    "conditions": [
+      "TS类仅适用于旅游，最多30天；计划停留须在签证有效期内。",
+      "申请吉尔吉斯斯坦签证时，护照须在该签证到期后至少仍有效6个月。",
+      "长期美国、英国、申根签证的7天豁免须另外核对原始签发期限、玛纳斯机场及再次入境间隔。"
+    ],
+    "tourismReminders": [],
+    "sources": [
+      {
+        "title": "吉尔吉斯斯坦官方电子签 · 现行类型与护照要求",
+        "url": "https://www.evisa.e-gov.kg/get_information.php?lng=en&n=1",
+        "kind": "official"
+      },
+      {
+        "title": "中国驻吉尔吉斯斯坦使馆 · 中国旅客入境指南",
+        "url": "https://kg.china-embassy.gov.cn/lsqws/lsbhhxz/202501/P020250108412403655165.pdf",
+        "kind": "official"
+      },
+      {
+        "title": "吉尔吉斯斯坦内阁 · 外国公民停留规则",
+        "url": "https://www.gov.kg/ru/npa/s/4495",
+        "kind": "official"
+      }
+    ]
+  },
+  "AM": {
+    "base": "free",
+    "stay": 90,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": "2020-01-19",
+    "purposes": [
+      "tourism",
+      "business",
+      "family",
+      "transit"
+    ],
+    "minPassportMonths": 6,
+    "passportValidityFrom": "entry",
+    "description": "中国普通护照按双边协定免签，每180天累计不超过90天；不适用于工作、留学、定居或新闻采访等活动。",
+    "conditions": [
+      "每180天累计停留不超过90天，需扣除既往停留天数。",
+      "护照须在入境时至少仍有效6个月。",
+      "工作、学习、定居、新闻采访等活动须事先取得适用的签证或许可。"
+    ],
+    "tourismReminders": [
+      "每180天累计停留不超过90天，需扣除既往停留天数。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "每180天累计停留不超过90天，需扣除既往停留天数。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "亚美尼亚驻华使馆 · 普通护照免签协定生效与期限",
+        "url": "https://china.mfa.am/hy/news/2020/01/15/visa2020/7341",
+        "kind": "official"
+      },
+      {
+        "title": "亚美尼亚外交部 · 双边免签名单",
+        "url": "https://www.mfa.am/en/whoneedvisa",
+        "kind": "official"
+      },
+      {
+        "title": "亚美尼亚外交部 · 签证与协定优先规则",
+        "url": "https://www.mfa.am/en/visa",
+        "kind": "official"
+      },
+      {
+        "title": "亚美尼亚外交部 · 180天单方面免签名单（不含中国）",
+        "url": "https://www.mfa.am/en/visafreelist",
+        "kind": "official"
+      }
+    ]
+  },
+  "TJ": {
+    "base": "evisa",
+    "stay": 60,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "passportValidityFrom": "entry",
+    "ageVisaFree": {
+      "minAge": 55,
+      "stay": 14,
+      "validFrom": "2024-05-01",
+      "note": "入境时年满55周岁的中国普通护照持有人可免签停留最多14天。 前往GBAO / 帕米尔地区仍须另取得地区许可。"
+    },
+    "description": "普通护照旅游可申请电子签证，有效期90天、最多停留60天；55周岁及以上另有14天免签路径。",
+    "conditions": [
+      "入境时年满55周岁的中国普通护照持有人可免签停留最多14天；填写持有人出生日期后可匹配该路径。",
+      "电子签证有效期90天，允许停留最多60天，停留须在签证有效期内。",
+      "前往GBAO / 帕米尔地区须另取得地区许可。"
+    ],
+    "tourismReminders": [
+      "入境时年满55周岁的中国普通护照持有人可免签停留最多14天；填写持有人出生日期后可匹配该路径。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "入境时年满55周岁的中国普通护照持有人可免签停留最多14天；填写持有人出生日期后可匹配该路径。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "塔吉克斯坦领事总局 · 电子签证与GBAO许可",
+        "url": "https://consular.tj/en/pages/e-visa/",
+        "kind": "official"
+      },
+      {
+        "title": "中国领事服务网 · 55岁以上普通护照14天免签",
+        "url": "https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/tjkst_647508/rjjl_647518/",
+        "kind": "official"
+      },
+      {
+        "title": "塔吉克斯坦驻土库曼斯坦使馆 · 现行电子签与有效期定义",
+        "url": "https://www.mfa.tj/en/ashgabat/masalahoi-konsuli/khizmatrasonihoi-konsuli/standard-visa",
+        "kind": "official"
+      }
+    ]
+  },
+  "QA": {
+    "base": "free",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": "2018-12-21",
+    "purposes": [
+      "tourism",
+      "business",
+      "family",
+      "transit"
+    ],
+    "minPassportMonths": 3,
+    "passportValidityFrom": "entry",
+    "description": "中国普通护照按双边协定旅游、商务、探亲或过境不超过30天免签；工作、定居、新闻报道须事先获批。",
+    "conditions": [
+      "短期免签不授予工作、定居、新闻报道等活动资格。",
+      "须持卡塔尔认可保险机构提供的有效健康保险。"
+    ],
+    "tourismReminders": [
+      "须持卡塔尔认可保险机构提供的有效健康保险。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "须持卡塔尔认可保险机构提供的有效健康保险。",
+        "target": "passport",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "中国驻卡塔尔使馆 · 双边30天免签协定",
+        "url": "https://qa.china-embassy.gov.cn/chn/zkgx/zkgxyw/201812/t20181213_1650609.htm",
+        "kind": "official"
+      },
+      {
+        "title": "卡塔尔内政部 · 中国所在30天组与当前护照/保险要求",
+        "url": "https://portal.moi.gov.qa/wps/portal/MOIInternet/departmentcommittees/ganationalborderexpatriateaffairs/!ut/p/z0/fY5BS8QwEEZ_TY8hsXZrcyyyKLtghSquuSzTZrLM2ky66aDrv7eIZ2_fg4_H004ftGP4pBMIJYZp5XdXH5-saW9sZ_bdvd2us92_dI_PZd-Wukc-vvZ6p93_v1VE58vFtdqNiQWvog9fY5xoULRiZhQFuTALKI8zZInIMqYYSQSxMCdkzDCBj8S0SP4NTIH_Qkm-h5Q95gXY43UGyQSCEAJQXgqDY4l3zYDK4m2jKrPxqhmroAJ6X29sWdWh0fPHw9sP3WGTsQ!!/",
+        "kind": "official"
+      },
+      {
+        "title": "中国领事服务网 · 当前卡塔尔入境居留",
+        "url": "https://cs.mfa.gov.cn/zggmcg/ljmdd/yz_645708/kte_646702/rjjl_646712/",
+        "kind": "official"
+      }
+    ]
+  },
+  "PK": {
+    "base": "evisa",
+    "stay": null,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "purposes": [
+      "tourism"
+    ],
+    "description": "中国普通护照在巴基斯坦电子签申请适用名单内，出发前须取得适用的签证。",
+    "conditions": [
+      "允许停留时长和入境次数以实际获批签证为准。"
+    ],
+    "tourismReminders": [],
+    "tourismCredentialNotes": [],
+    "sources": [
+      {
+        "title": "巴基斯坦移民与护照总局 · 签证类别及电子签适用名单",
+        "url": "https://dgip.gov.pk/visa/categories.php",
+        "kind": "official"
+      },
+      {
+        "title": "巴基斯坦官方在线签证系统",
+        "url": "https://visa.nadra.gov.pk/",
+        "kind": "official"
+      }
+    ]
+  },
+  "BT": {
+    "base": "evisa",
+    "stay": 90,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": 6,
+    "passportValidityFrom": "exit",
+    "description": "中国普通护照须在出发前取得不丹旅游电子签，最长停留90天；批准期限及旅游导游要求适用。",
+    "conditions": [
+      "计划离境后护照须至少仍有效6个月。",
+      "签证须提前获批，实际批准期限不自动等于90天。",
+      "旅游期间须由认证导游陪同。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "护照须在计划离境不丹后至少仍有效6个月。",
+        "target": "passport",
+        "stage": "all"
+      },
+      {
+        "text": "旅游期间须由不丹旅游部门认证的导游陪同；可自行在线申请签证，无须强制通过旅行社。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ],
+    "tourismReminders": [
+      "护照须在计划离境不丹后至少仍有效6个月。",
+      "旅游期间须由不丹旅游部门认证的导游陪同；可自行在线申请签证，无须强制通过旅行社。"
+    ],
+    "sources": [
+      {
+        "title": "不丹旅游部门 · 官方签证与旅行FAQ",
+        "url": "https://bhutan.travel/faqs",
+        "kind": "official"
+      },
+      {
+        "title": "不丹移民局 · 入境及护照要求",
+        "url": "https://www.doi.gov.bt/wp-content/uploads/2025/04/GENERAL-INFORMATION.pdf",
+        "kind": "official"
+      },
+      {
+        "title": "不丹官方电子签申请方式",
+        "url": "https://bhutan.travel/visa",
+        "kind": "official"
+      }
+    ]
+  },
+  "MN": {
+    "base": "evisa",
+    "stay": 30,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportDays": 180,
+    "passportValidityFrom": "entry",
+    "description": "中国普通护照可提前在线申请蒙古K2旅游电子签，停留最多30天；签证使用窗口与停留期限分开。",
+    "conditions": [
+      "护照在计划入境时至少剩余180天有效期。",
+      "150天签证有效期是允许入境窗口，并非停留天数。"
+    ],
+    "tourismReminders": [
+      "提供住宿的个人或机构须在入境后48小时内办理外国人登记。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "提供住宿的个人或机构须在入境后48小时内办理外国人登记。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "蒙古移民局 · 中国列入电子签适用名单及K2/K4/K6停留期限",
+        "url": "https://www.immigration.gov.mn/en/articles/264/",
+        "kind": "official"
+      },
+      {
+        "title": "蒙古移民局 · K2申请与180天护照要求",
+        "url": "https://immigration.gov.mn/en/k2-visa-permit/",
+        "kind": "official"
+      },
+      {
+        "title": "蒙古移民局 · 签证入境窗口与48小时登记",
+        "url": "https://immigration.gov.mn/en/faq/",
+        "kind": "official"
+      }
+    ]
+  },
+  "SC": {
+    "base": "eta",
+    "stay": null,
+    "stayMonths": 3,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": null,
+    "validUntil": null,
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": null,
+    "passportValidityFrom": "entry",
+    "conditions": [
+      "出发前须取得旅行授权，抵达后办理访客许可；首次停留最多3个日历月。"
+    ],
+    "tourismReminders": [
+      "出发前须取得旅行授权，抵达后办理访客许可；首次停留最多3个日历月。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "出发前须取得旅行授权，抵达后办理访客许可；首次停留最多3个日历月。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ],
+    "description": "按已核对的旅行授权或电子签证路径办理。",
+    "sources": [
+      {
+        "title": "塞舌尔移民及民事局：旅行授权及访客许可",
+        "url": "https://ics.gov.sc/permits/visitors-permit",
+        "kind": "official"
+      }
+    ]
+  },
+  "CI": {
+    "base": "evisa",
+    "stay": null,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": null,
+    "validUntil": null,
+    "purposes": [
+      "tourism"
+    ],
+    "minPassportMonths": null,
+    "passportValidityFrom": "entry",
+    "conditions": [
+      "须在线预登记并获批准，到阿比让机场完成生物识别及签证签发；预登记批准不等于正式签证。"
+    ],
+    "tourismReminders": [
+      "须在线预登记并获批准，到阿比让机场完成生物识别及签证签发；预登记批准不等于正式签证。"
+    ],
+    "tourismCredentialNotes": [
+      {
+        "text": "须在线预登记并获批准，到阿比让机场完成生物识别及签证签发；预登记批准不等于正式签证。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ],
+    "description": "按已核对的旅行授权或电子签证路径办理。",
+    "sources": [
+      {
+        "title": "科特迪瓦指定签证受理机构SNEDAI：电子签证预登记",
+        "url": "https://snedai.com/e-visa/",
+        "kind": "official"
+      }
+    ]
+  },
+  "GL": {
+    "base": "required",
+    "stay": null,
+    "quality": "official",
+    "reviewedOn": "2026-10-04",
+    "validFrom": null,
+    "validUntil": null,
+    "purposes": [
+      "tourism",
+      "business",
+      "family"
+    ],
+    "minPassportMonths": null,
+    "passportValidityFrom": "exit",
+    "description": "中国大陆普通护照短期前往格陵兰须持明确适用于格陵兰的签证或获批入境许可；符合条件的有效实体居留卡另有豁免。格陵兰不属于申根区。",
+    "conditions": [
+      "普通丹麦或申根C类签证本身不适用于格陵兰。",
+      "签证申请应注明格陵兰行程，通过丹麦使领馆或签证受理渠道办理；与申根签证同次申请可使用一份申请表。",
+      "2026-03-20起，允许进入丹麦的有效申根国家实体居留卡，或欧盟自由流动规则下的有效公民家属居留卡，可作为短访入境资格；须携带有效护照。",
+      "丹麦D类签证但尚未取得实体居留卡时通常须等待；紧急情形可申请入境许可。其他申根国家D类签证不能直接替代格陵兰签证。",
+      "护照须在过去10年内签发；申请签证须有至少两页空白页。",
+      "格陵兰、法罗群岛与申根区的短期停留每180天合计最多90天；须扣除既往停留，实际允许天数按所持签证或许可。",
+      "若经丹麦或冰岛等申根国家往返，须另有适用的申根入境资格；从格陵兰返回申根区属于再次入境，所持申根签证须有足够可用入境次数。"
+    ],
+    "tourismReminders": [
+      "护照须在过去10年内签发；申请签证须有至少两页空白页。",
+      "格陵兰、法罗群岛与申根区的短期停留每180天合计最多90天；须扣除既往停留，实际允许天数按所持签证或许可。",
+      "若经丹麦或冰岛等申根国家往返，须另有适用的申根入境资格；从格陵兰返回申根区属于再次入境，所持申根签证须有足够可用入境次数。"
+    ],
+    "tourismCredentialRequirement": {
+      "name": "格陵兰短期访问签证",
+      "flagCode": "DK",
+      "description": "需取得明确注明适用于格陵兰、且适用于旅游目的的签证。",
+      "applicationMethod": "通过丹麦使领馆或签证受理渠道申请，并注明格陵兰行程；可与申根签证一并申请。已在丹麦且符合条件时，可向丹麦移民局申请格陵兰入境许可。"
+    },
+    "tourismCredentialNotes": [
+      {
+        "text": "护照须在过去10年内签发；申请签证须有至少两页空白页。",
+        "target": "passport",
+        "stage": "all"
+      },
+      {
+        "text": "格陵兰、法罗群岛与申根区的短期停留每180天合计最多90天；须扣除既往停留，实际允许天数按所持签证或许可。",
+        "target": "visa",
+        "stage": "all"
+      },
+      {
+        "text": "若经丹麦或冰岛等申根国家往返，须另有适用的申根入境资格；从格陵兰返回申根区属于再次入境，所持申根签证须有足够可用入境次数。",
+        "target": "visa",
+        "stage": "all"
+      }
+    ],
+    "sources": [
+      {
+        "title": "丹麦移民局：格陵兰及法罗群岛入境规则",
+        "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Short-stay-visa/Visa-to-the-Faroe-Island-or-Greenland/",
+        "kind": "official"
+      },
+      {
+        "title": "丹麦移民局：2026年实体居留卡豁免更新",
+        "url": "https://www.nyidanmark.dk/en-GB/News-Front-Page/2026/03/New-access-to-entry-to-the-Faroe-Islands-and-Greenland-for-third-country-nationals",
+        "kind": "official"
+      },
+      {
+        "title": "丹麦移民局：90/180天累计停留",
+        "url": "https://www.nyidanmark.dk/en-GB/Words%20and%20Concepts%20Front%20Page/US/Visum/How_long_may_you_stay_in_denmark_and_other_schengen_countries",
+        "kind": "official"
+      },
+      {
+        "title": "丹麦使馆：格陵兰签证申请材料",
+        "url": "https://um.dk/media/2jcm0uv2/only-greenland-faroe-islands-uk-checklist-june-2025.pdf",
+        "kind": "official"
+      },
+      {
+        "title": "Guide to Iceland：格陵兰签证攻略（居留卡部分以2026年丹麦官方更新为准）",
+        "url": "https://cn.guidetoiceland.is/travel-info/greenland-visa-requirements-and-application",
+        "kind": "upstream"
+      }
+    ]
+  }
+}
