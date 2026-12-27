@@ -315,6 +315,70 @@ test('Greenland accepts qualifying physical residence cards, not a generic Schen
     false,
   );
 });
+test('Schengen residence card short visits enforce 90/180 and avoid the Greenland-only confirmation copy', () => {
+  const a = fixture();
+  a.authorizations = [
+    {
+      id: 'card',
+      travelerId: 'person',
+      boundDocumentId: 'p1',
+      typeId: 'SCH:RESIDENCE-CARD',
+      issuerId: 'FR',
+      destinationId: 'SCH',
+      label: 'card',
+      issuedOn: '2024-01-01',
+      validFrom: '2024-01-01',
+      validUntil: '2030-01-01',
+      entryAllowance: 'multiple',
+      usageState: 'available',
+      perEntryStayDays: 90,
+      purposeIds: ['tourism'],
+      scopeIds: null,
+      initialEntryDeadlineOn: null,
+      firstEnteredOn: null,
+      state: 'active',
+      rowVersion: 1,
+      notes: '',
+      legacy: null,
+    },
+  ];
+  const route = bundle.routes.find(
+    (r) => r.id === 'ordinary:FR:authorization:SCH:RESIDENCE-CARD',
+  )!;
+  assert.ok(route);
+  const expression = JSON.stringify(route.expression);
+  assert.ok(!expression.includes('丹麦'));
+  assert.ok(expression.includes('当前目的地'));
+  const greenland = bundle.routes.find(
+    (r) => r.id === 'ordinary:GL:third:SCH:RESIDENCE-CARD',
+  );
+  assert.ok(JSON.stringify(greenland?.expression).includes('允许进入丹麦'));
+  a.facts.push({
+    id: 'qualifier',
+    code: 'authorization.qualifier:SCH:RESIDENCE-CARD',
+    travelerId: 'person',
+    documentId: 'p1',
+    authorizationId: 'card',
+    routeId: route.id,
+    entryOn: '2026-11-01',
+    exitOn: '2026-11-07',
+    value: true,
+  });
+  a.stays = [
+    {
+      id: 'prior',
+      travelerId: 'person',
+      jurisdictionId: 'FR',
+      entryOn: '2026-05-10',
+      exitOn: '2026-08-07',
+      status: 'actual',
+      kind: 'visit',
+    },
+  ];
+  const result = evaluateRoutes(bundle, a, ['FR'], ['p1']).find((p) => p.authorizationId === 'card');
+  assert.equal(result?.state, 'not_applicable');
+  assert.equal(result?.conditions.find((c) => c.code === 'stay.quota')?.state, 'fail');
+});
 test('migration preserves old IDs, consumed single entries, unknown types, dates and normalized future records', () => {
   const old = seedData('2026-10-04');
   old.visas[0].entries = 'used';

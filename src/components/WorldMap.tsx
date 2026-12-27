@@ -10,10 +10,10 @@ import { isPersistentFlag } from '../mapPresentation';
 import { flagAnchor } from '../mapGeometry';
 import { residenceViewport } from '../mapViewport';
 import { constrainMapCamera, nearestWorldLongitude } from '../mapCamera';
-import { journeyCountryColor, journeyRoutes, journeyCityRoutes } from '../journeyMap';
+import { journeyCountryColor, journeyRoutes, journeyCityRoutes, tourRoutes } from '../journeyMap';
 import { MapColorMotion } from '../mapColorMotion';
 import type { CityLocation } from '../model/v2';
-import type { JourneyMapPresentation } from '../journeyMap';
+import type { JourneyMapPresentation, TourPoint } from '../journeyMap';
 import { STATUS } from '../domain';
 import type { AccessStatus, Destination } from '../domain';
 
@@ -33,6 +33,7 @@ type WorldData = FeatureCollection<Polygon | MultiPolygon, CountryProperties>;
 export interface WorldMapProps {
   initialRegionId: string | null;
   journey?: JourneyMapPresentation;
+  tour?: readonly TourPoint[];
   highlightedIds?: readonly string[];
   selectedCity?: CityLocation | null;
   onSelectCity?: (city: CityLocation) => void;
@@ -119,6 +120,7 @@ export default function WorldMap({
   flagScope,
   initialRegionId,
   journey,
+  tour,
   highlightedIds = [],
   selectedCity,
   onSelectCity,
@@ -134,6 +136,9 @@ export default function WorldMap({
   const mapRef = useRef<LibreMap | null>(null);
   const worldRef = useRef<WorldData | null>(null);
   const markersRef = useRef<Map<string, Marker>>(new Map());
+  const tourMarkersRef = useRef<Marker[]>([]);
+  const tourRef = useRef(tour);
+  tourRef.current = tour;
   const anchorsRef = useRef<Map<string, [number, number]>>(new Map());
   const hoverMarkerRef = useRef<Marker | null>(null);
   const hoveredCodeRef = useRef('');
@@ -458,6 +463,22 @@ export default function WorldMap({
               'circle-stroke-width': 2,
             },
           });
+          map.addSource('planner-tour', {
+            type: 'geojson',
+            data: tourRoutes(tourRef.current),
+          });
+          map.addLayer({
+            id: 'planner-tour',
+            type: 'line',
+            source: 'planner-tour',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#1f6b73',
+              'line-width': 2.4,
+              'line-opacity': 0.82,
+              'line-dasharray': [0.8, 1.6],
+            },
+          });
           map.setLayerZoomRange('journey-routes', 0, 4);
           for (const props of labelPoints) {
             const flagCode = flagCodeFor(props.code);
@@ -685,6 +706,7 @@ export default function WorldMap({
       marker.getElement().classList.toggle('mobility-added', highlightedIds.includes(code));
       marker.getElement().dataset.status = statuses[code] ?? 'unknown';
     });
+    (map.getSource('planner-tour') as GeoJSONSource | undefined)?.setData(tourRoutes(tour));
     (map.getSource('journey-routes') as GeoJSONSource | undefined)?.setData(
       journeyRoutes(journey, anchorsRef.current),
     );
@@ -708,7 +730,31 @@ export default function WorldMap({
     map.setPaintProperty('country-border', 'line-color', journey ? '#bba983' : '#aac6ce');
     visibilityRef.current?.();
     if (hoverMarkerRef.current) hoverMarkerRef.current.getElement().dataset.visible = 'false';
-  }, [statuses, ready, tourism, flagScope, journey, reduced, highlightedIds]);
+  }, [statuses, ready, tourism, flagScope, journey, tour, reduced, highlightedIds]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    tourMarkersRef.current.forEach((marker) => marker.remove());
+    let stopNumber = 0;
+    tourMarkersRef.current = (tour ?? []).flatMap((point, index) => {
+      if (!point.coordinates.every(Number.isFinite)) return [];
+      const isOrigin = point.kind === 'origin' || (point.kind === undefined && index === 0);
+      if (!isOrigin) stopNumber += 1;
+      const element = document.createElement('div');
+      element.className = `planner-tour-marker${isOrigin ? ' is-origin' : ''}`;
+      element.textContent = isOrigin ? '起' : String(stopNumber);
+      element.title = point.label ?? point.id;
+      element.setAttribute('aria-hidden', 'true');
+      return [
+        new LibreMarker({ element, anchor: 'center' }).setLngLat(point.coordinates).addTo(map),
+      ];
+    });
+    return () => {
+      tourMarkersRef.current.forEach((marker) => marker.remove());
+      tourMarkersRef.current = [];
+    };
+  }, [tour, ready]);
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !selectedCity) return;

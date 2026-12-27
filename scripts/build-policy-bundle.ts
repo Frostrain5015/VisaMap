@@ -94,6 +94,13 @@ function extra(value: Constraints | undefined): Rule[] {
       : []),
   ];
 }
+const GREENLAND_RESIDENCE_CONFIRMATION =
+  '已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）';
+function qualifierMessage(type: VisaType, destinationCode: string): string | undefined {
+  if (type.id === 'SCH:RESIDENCE-CARD' && destinationCode === 'GL')
+    return GREENLAND_RESIDENCE_CONFIRMATION;
+  return type.requiresEntryConfirmation;
+}
 function typeDestinations(type: VisaType): string[] {
   return [
     ...new Set([
@@ -269,7 +276,7 @@ for (const documentType of bundle.documentTypes) {
             type.requiresEntryConfirmation || type.kind === 'residence'
               ? `authorization.qualifier:${type.id}`
               : undefined,
-          qualifierMessage: type.requiresEntryConfirmation,
+          qualifierMessage: qualifierMessage(type, d.code),
         },
         {
           op: 'authorization.entries',
@@ -376,7 +383,7 @@ for (const documentType of bundle.documentTypes) {
                         third.requireEntryConfirmation || type.kind === 'residence'
                           ? `authorization.qualifier:${typeId}`
                           : undefined,
-                      qualifierMessage: type.requiresEntryConfirmation,
+                      qualifierMessage: qualifierMessage(type, d.code),
                     }
                   : rule.op === 'authorization.entries'
                     ? { ...rule, ignoreExhaustion: type.kind === 'residence' }

@@ -17,6 +17,7 @@ import {
   RotateCcw,
   ArrowLeft,
   Upload,
+  Route,
 } from 'lucide-react';
 import type { AppData, Destination, Passport, Visa } from './domain';
 import { parseAppData, seedData, todayInShanghai } from './domain';
@@ -31,6 +32,7 @@ import { reminderCalendar, pendingReminderEvents } from './reminderEvents';
 import { queryForAuthorization } from './queryNavigation';
 import { listRecoveryCopies } from './archiveStorage';
 import type { RecoveryCopy } from './archiveStorage';
+import { addStopToTripPlan, removeStopFromTripPlan } from './tripPlanStorage';
 
 const MapExplorer = recoverableModule(
   () => import('./components/MapExplorer'),
@@ -42,7 +44,13 @@ const Journeys = recoverableModule(
   '旅迹地图',
   'workspace-module',
 );
-type Page = 'map' | 'account' | 'journeys';
+const TripPlanner = recoverableModule(
+  () => import('./components/TripPlanner'),
+  '行程规划',
+  'workspace-module',
+);
+type Page = 'map' | 'account' | 'journeys' | 'planner';
+type MapMode = 'map' | 'journeys' | 'planner';
 type Modal =
   | { type: 'history'; stay?: Stay; destinationId?: string; documentId?: string }
   | { type: 'visa'; visa?: Visa; passportId: string; destination?: string; authorization?: boolean }
@@ -64,7 +72,7 @@ function currentPage(): Page {
   const page = window.location.hash.slice(1);
   if (page === 'reminders' || page === 'documents') return 'account';
   if (page.startsWith('account/')) return 'account';
-  return page === 'account' || page === 'journeys' ? page : 'map';
+  return page === 'account' || page === 'journeys' || page === 'planner' ? page : 'map';
 }
 
 function currentMyTab(): 'documents' | 'reminders' | 'settings' {
@@ -107,9 +115,13 @@ export default function App() {
     recoveryMessage,
   } = useAppData(today);
   const [page, setPage] = useState<Page>(currentPage);
-  const [mapMode, setMapMode] = useState<'map' | 'journeys'>(() =>
-    currentPage() === 'journeys' ? 'journeys' : 'map',
-  );
+  const [mapMode, setMapMode] = useState<MapMode>(() => {
+    const initial = currentPage();
+    return initial === 'journeys' || initial === 'planner' ? initial : 'map';
+  });
+  const [plannerRevision, setPlannerRevision] = useState(0);
+  const [journeyPlanRequest, setJourneyPlanRequest] = useState(0);
+  const [externalPlanRevision, setExternalPlanRevision] = useState(0);
   const [initialMyTab, setInitialMyTab] = useState(currentMyTab);
   const [selected, setSelected] = useState<Destination | null>(null);
   const [focusVersion, setFocusVersion] = useState(0);
@@ -167,6 +179,10 @@ export default function App() {
     else setInitialMyTab('documents');
     window.location.hash = next;
   };
+  const openPlannerFromJourney = () => {
+    setJourneyPlanRequest((request) => request + 1);
+    navigate('planner');
+  };
   const select = (destination: Destination) => {
     setSelected(destination);
     setFocusVersion((version) => version + 1);
@@ -220,6 +236,9 @@ export default function App() {
       </button>
       <button aria-pressed={page === 'journeys'} onClick={() => navigate('journeys')}>
         <Compass size={16} /> 我的旅迹
+      </button>
+      <button aria-pressed={page === 'planner'} onClick={() => navigate('planner')}>
+        <Route size={16} /> 行程规划
       </button>
     </div>
   );
@@ -411,6 +430,12 @@ export default function App() {
                 setModal({ type: 'passport', initialType, selectOnSave: true })
               }
               onDataInfo={() => setModal({ type: 'data' })}
+              onPlanDestination={(code) => {
+                addStopToTripPlan(code);
+                setPlannerRevision((revision) => revision + 1);
+                navigate('planner');
+                setToast('已加入行程规划，可以继续添加站点');
+              }}
             />
           </div>
           <div
@@ -424,14 +449,93 @@ export default function App() {
               today={today}
               controls={mapControls}
               onManageDocuments={() => navigate('account')}
+              onOpenPlanner={openPlannerFromJourney}
               onAdd={() => setModal({ type: 'history' })}
               onEdit={(stay) => setModal({ type: 'history', stay })}
               onDelete={(id) => {
                 const archive = migrateArchiveV1(data);
+                const target = archive.stays.find((stay) => stay.id === id);
+                if (target?.status === 'planned') {
+                  const destination = findDestination(target.jurisdictionId);
+                  const code = (destination?.parentCode ?? target.jurisdictionId).toUpperCase();
+                  if (code) {
+                    removeStopFromTripPlan(code);
+                    setExternalPlanRevision((revision) => revision + 1);
+                  }
+                }
                 update({
                   normalized: { ...archive, stays: archive.stays.filter((s) => s.id !== id) },
                 });
-                setToast('旅行记录已删除');
+                setToast(
+                  target?.status === 'planned' ? '计划已从旅迹和行程规划中移除' : '旅行记录已删除',
+                );
+              }}
+            />
+          </div>
+          <div
+            className="map-view"
+            data-active={page === 'planner'}
+            inert={page !== 'planner' || busy || readingBackup}
+            aria-hidden={page !== 'planner' || undefined}
+          >
+            <TripPlanner
+              key={plannerRevision}
+              controls={mapControls}
+              data={data}
+              passports={queryPassports}
+              today={today}
+              journeyPlanRequest={journeyPlanRequest}
+              externalPlanRevision={externalPlanRevision}
+              account={{
+                active: cloudActive,
+                ready: syncState === 'saved',
+                revision: archiveRevision,
+                csrf: session.authenticated ? session.csrfToken : '',
+              }}
+              onTripChange={(trip) => update({ trip })}
+              onArchiveChange={(normalized) => update({ normalized })}
+              onEditPassport={(passport) => setModal({ type: 'passport', passport })}
+              onEditVisa={openVisa}
+              onAddVisa={(passportId, destination, authorization) =>
+                setModal({ type: 'visa', passportId, destination, authorization })
+              }
+              onRecordTravel={(destinationId, documentId) =>
+                setModal({ type: 'history', destinationId, documentId })
+              }
+              onOpenAccount={() => navigate('account')}
+              onOpenJourneys={() => navigate('journeys')}
+              onSavePlannedStays={(planned, options) => {
+                const archive = migrateArchiveV1(data);
+                const replaced = new Set(planned.map((stay) => stay.id));
+                update({
+                  normalized: {
+                    ...archive,
+                    stays: [
+                      ...archive.stays.filter(
+                        (stay) => stay.source !== 'trip-planner' && !replaced.has(stay.id),
+                      ),
+                      ...planned,
+                    ],
+                  },
+                });
+                if (!options?.silent) {
+                  setToast(
+                    planned.length === 0
+                      ? '旅迹中的行程计划已清空'
+                      : cloudActive
+                        ? `行程计划已同步到旅迹并保存至账号（${planned.length} 站）`
+                        : `行程计划已保存到旅迹（${planned.length} 站）`,
+                  );
+                }
+              }}
+              onInspectDestination={(code) => {
+                const destination = findDestination(code);
+                if (!destination) {
+                  setToast('未找到该枢纽的政策详情');
+                  return;
+                }
+                select(destination);
+                navigate('map');
               }}
             />
           </div>

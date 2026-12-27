@@ -10,6 +10,7 @@ import { evaluateRoutes } from '../src/engine/evaluate';
 import { parsePolicyBundle } from '../src/engine/schema';
 import raw from '../data/runtime/policy-bundle.json';
 import { authorizationState } from '../src/authorizationState';
+import { authorizationMatchesJurisdiction } from '../src/model/historyUsage';
 import { planArchiveImport } from '../src/archiveImport';
 import { openDatabase } from '../apps/api/database';
 import { readConfig } from '../apps/api/config';
@@ -119,6 +120,38 @@ test('single-use authorization consumption is derived and reverses when the link
   assert.equal(paths.find((p) => p.authorizationId === 'jp-single')?.state, 'eligible');
   data.normalized.stays = [{ ...stay(), status: 'planned' }];
   assert.equal(historyConsumedVisa(data, data.visas[0], '2026-10-05'), false);
+});
+test('a history stay in an unrelated destination does not consume a single-entry authorization', () => {
+  const data = sample();
+  data.normalized = migrateArchiveV1(data);
+  data.normalized.stays = [{ ...stay(), jurisdictionId: 'FR', cities: [] }];
+  assert.equal(historyConsumedVisa(data, data.visas[0], '2026-10-05'), false);
+  assert.equal(authorizationState(data.visas[0], '2026-10-05', 30, data.normalized.stays), 'valid');
+  const bundle = parsePolicyBundle(raw)!;
+  const paths = evaluateRoutes(bundle, migrateArchiveV1(data), ['JP'], [data.passports[0].id]);
+  assert.equal(paths.find((p) => p.authorizationId === 'jp-single')?.state, 'eligible');
+  // A third-country visa route (e.g. Philippines accepting a Japanese visa) does not consume Japan entries.
+  data.normalized.stays = [{ ...stay(), jurisdictionId: 'PH', cities: [] }];
+  assert.equal(historyConsumedVisa(data, data.visas[0], '2026-10-05'), false);
+});
+test('authorization matching covers direct, Schengen and third-country routes only', () => {
+  const japan = { destinationId: 'JP', typeId: 'JP:短期滞在-观光', scopeIds: null };
+  assert.equal(authorizationMatchesJurisdiction(japan, 'JP', 'ordinary'), true);
+  assert.equal(authorizationMatchesJurisdiction(japan, 'FR', 'ordinary'), false);
+  assert.equal(authorizationMatchesJurisdiction(japan, 'KR-49', 'ordinary'), false);
+  assert.equal(authorizationMatchesJurisdiction(japan, 'PH', 'ordinary'), true);
+
+  const us = { destinationId: 'US', typeId: 'US:B1/B2', scopeIds: null };
+  assert.equal(authorizationMatchesJurisdiction(us, 'PH', 'ordinary'), true);
+  assert.equal(authorizationMatchesJurisdiction(us, 'PH', 'hksar'), false);
+  assert.equal(authorizationMatchesJurisdiction(us, 'FR', 'ordinary'), false);
+
+  const card = { destinationId: 'SCH', typeId: 'SCH:RESIDENCE-CARD', scopeIds: null };
+  assert.equal(authorizationMatchesJurisdiction(card, 'FR', 'ordinary'), true);
+  assert.equal(authorizationMatchesJurisdiction(card, 'GL', 'ordinary'), true);
+  const limited = { destinationId: 'SCH', typeId: 'SCH:C-LTV', scopeIds: ['FR'] };
+  assert.equal(authorizationMatchesJurisdiction(limited, 'FR', 'ordinary'), true);
+  assert.equal(authorizationMatchesJurisdiction(limited, 'DE', 'ordinary'), false);
 });
 test('a trip can only link an authorization to its exact travel document and traveler', () => {
   const archive = migrateArchiveV1(sample());

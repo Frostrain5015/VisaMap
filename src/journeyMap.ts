@@ -11,6 +11,13 @@ interface JourneyRouteProperties {
   originId: string;
   destinationId: string;
 }
+
+export interface TourPoint {
+  id: string;
+  label?: string;
+  kind?: 'origin' | 'stop';
+  coordinates: [number, number];
+}
 const radians = (value: number) => (value * Math.PI) / 180;
 const degrees = (value: number) => (value * 180) / Math.PI;
 
@@ -60,6 +67,29 @@ function routeSegments(from: [number, number], to: [number, number]): number[][]
     } else line.push(point);
   }
   return lines.filter((line) => line.length >= 2);
+}
+
+/** Ordered itinerary legs (origin → stop 1 → stop 2 …) for the trip planner map. */
+export function tourRoutes(
+  tour?: readonly TourPoint[],
+): FeatureCollection<MultiLineString, JourneyRouteProperties> {
+  if (!tour || tour.length < 2) {
+    return { type: 'FeatureCollection', features: [] };
+  }
+  const features: FeatureCollection<MultiLineString, JourneyRouteProperties>['features'] = [];
+  for (let index = 0; index < tour.length - 1; index += 1) {
+    const from = tour[index];
+    const to = tour[index + 1];
+    features.push({
+      type: 'Feature',
+      properties: { originId: from.id, destinationId: to.id },
+      geometry: {
+        type: 'MultiLineString',
+        coordinates: routeSegments(from.coordinates, to.coordinates),
+      },
+    });
+  }
+  return { type: 'FeatureCollection', features };
 }
 
 export function journeyRoutes(

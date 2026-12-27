@@ -492,7 +492,7 @@
           "SE",
           "CH"
         ],
-        "requiresEntryConfirmation": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）",
+        "requiresEntryConfirmation": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地",
         "notes": [
           "此目录项用于短期访问，不代表在目的地具有工作、留学或定居资格；访问其他申根国家每180天合计最多90天，须扣除既往停留。"
         ]
@@ -12433,7 +12433,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -12446,6 +12446,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -13802,7 +13811,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -13815,6 +13824,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -14306,7 +14324,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -14319,6 +14337,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -16401,7 +16428,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -16414,6 +16441,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -16859,7 +16895,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -16872,6 +16908,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -17189,7 +17234,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -17202,6 +17247,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -17559,7 +17613,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -17572,6 +17626,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -19388,7 +19451,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -19401,6 +19464,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -19718,7 +19790,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -19731,6 +19803,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -20731,7 +20812,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -20744,6 +20825,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -24069,7 +24159,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -24982,7 +25072,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -24995,6 +25085,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -27822,7 +27921,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -27835,6 +27934,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -28626,7 +28734,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -28639,6 +28747,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -29136,7 +29253,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -29149,6 +29266,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -30235,7 +30361,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -30248,6 +30374,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -30650,7 +30785,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -30663,6 +30798,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -31020,7 +31164,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -31033,6 +31177,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -31395,7 +31548,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -31408,6 +31561,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -31871,7 +32033,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -31884,6 +32046,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -35972,7 +36143,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -35985,6 +36156,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -36427,7 +36607,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -36440,6 +36620,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -36757,7 +36946,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -36770,6 +36959,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -37087,7 +37285,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -37100,6 +37298,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -38535,7 +38742,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -38548,6 +38755,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -38865,7 +39081,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -38878,6 +39094,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -40973,7 +41198,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -40986,6 +41211,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -41343,7 +41577,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -41356,6 +41590,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -41753,7 +41996,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -41766,6 +42009,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -42886,7 +43138,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -42899,6 +43151,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -47979,7 +48240,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -47992,6 +48253,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -49221,7 +49491,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -49234,6 +49504,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -49708,7 +49987,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -49721,6 +50000,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -50821,7 +51109,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -50834,6 +51122,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -51270,7 +51567,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -51283,6 +51580,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -51605,7 +51911,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -51618,6 +51924,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -51978,7 +52293,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -51991,6 +52306,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -52829,7 +53153,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -52842,6 +53166,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -53164,7 +53497,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -53177,6 +53510,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -54094,7 +54436,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -54107,6 +54449,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -55830,7 +56181,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -55843,6 +56194,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -57491,7 +57851,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -57504,6 +57864,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -58231,7 +58600,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -58244,6 +58613,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -58741,7 +59119,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -58754,6 +59132,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -59739,7 +60126,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -59752,6 +60139,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -60150,7 +60546,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -60163,6 +60559,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -60523,7 +60928,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -60536,6 +60941,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -60896,7 +61310,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -60909,6 +61323,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -61345,7 +61768,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -61358,6 +61781,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -63429,7 +63861,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -63442,6 +63874,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -63878,7 +64319,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -63891,6 +64332,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -64213,7 +64663,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -64226,6 +64676,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -64548,7 +65007,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -64561,6 +65020,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -65862,7 +66330,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -65875,6 +66343,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -66197,7 +66674,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -66210,6 +66687,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -68012,7 +68498,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -68025,6 +68511,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -68385,7 +68880,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -68398,6 +68893,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -68796,7 +69300,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -68809,6 +69313,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -69826,7 +70339,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -69839,6 +70352,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -73919,7 +74441,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -73932,6 +74454,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -75465,7 +75996,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -75478,6 +76009,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -76058,7 +76598,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -76071,6 +76611,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -77296,7 +77845,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -77309,6 +77858,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -77896,7 +78454,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -77909,6 +78467,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -78292,7 +78859,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -78305,6 +78872,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -78731,7 +79307,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -78744,6 +79320,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -79680,7 +80265,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -79693,6 +80278,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -80076,7 +80670,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -80089,6 +80683,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -81140,7 +81743,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -81153,6 +81756,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -83107,7 +83719,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -83120,6 +83732,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -84919,7 +85540,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -84932,6 +85553,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -85779,7 +86409,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -85792,6 +86422,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -86371,7 +87010,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -86384,6 +87023,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -87458,7 +88106,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -87471,6 +88119,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -87942,7 +88599,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -87955,6 +88612,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -88385,7 +89051,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -88398,6 +89064,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -88815,7 +89490,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -88828,6 +89503,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -89360,7 +90044,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -89373,6 +90057,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -91677,7 +92370,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -91690,6 +92383,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -92201,7 +92903,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -92214,6 +92916,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -92597,7 +93308,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -92610,6 +93321,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -92993,7 +93713,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -93006,6 +93726,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -94456,7 +95185,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -94469,6 +95198,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -94852,7 +95590,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -94865,6 +95603,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -96891,7 +97638,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -96904,6 +97651,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -97321,7 +98077,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -97334,6 +98090,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -97797,7 +98562,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -97810,6 +98575,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },
@@ -98984,7 +99758,7 @@
               "CH"
             ],
             "qualifierCode": "authorization.qualifier:SCH:RESIDENCE-CARD",
-            "qualifierMessage": "已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）"
+            "qualifierMessage": "已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地"
           },
           {
             "op": "authorization.entries",
@@ -98997,6 +99771,15 @@
           {
             "op": "stay.limit",
             "days": 90
+          },
+          {
+            "op": "stay.quota",
+            "setId": "SCHENGEN",
+            "maxDays": 90,
+            "window": {
+              "kind": "rolling",
+              "days": 180
+            }
           }
         ]
       },

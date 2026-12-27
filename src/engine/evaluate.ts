@@ -262,6 +262,12 @@ export function evaluateRule(
           d.id,
           new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }),
           context.entryOn,
+          {
+            destinationId: a.destinationId,
+            typeId: a.typeId,
+            scopeIds: a.scopeIds,
+            documentTypeId: d.typeId,
+          },
         );
       state = !a
         ? 'unknown'

@@ -30,8 +30,9 @@ export default function ConditionEditor({
           (f) =>
             !(
               f.code === input.code &&
-              f.routeId === path.routeId &&
+              (f.routeId ?? null) === (path.routeId ?? null) &&
               f.documentId === document.id &&
+              (f.authorizationId ?? null) === (path.authorizationId ?? null) &&
               f.entryOn === trip.entryOn &&
               f.exitOn === trip.exitOn
             ),

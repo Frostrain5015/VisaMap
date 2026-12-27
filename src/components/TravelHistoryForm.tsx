@@ -7,6 +7,7 @@ import { dateOnly } from '../model/v2';
 import CityPicker from './CityPicker';
 import { allDestinations, findDestination } from '../destinations';
 import { todayInShanghai, formatDate } from '../domain';
+import { authorizationMatchesJurisdiction } from '../model/historyUsage';
 import { Dialog } from './Dialogs';
 
 export default function TravelHistoryForm({
@@ -25,7 +26,8 @@ export default function TravelHistoryForm({
   onClose: () => void;
 }) {
   const today = todayInShanghai();
-  const [destination, setDestination] = useState(existing?.jurisdictionId ?? destinationId ?? 'JP');
+  const initialDestination = existing?.jurisdictionId ?? destinationId ?? 'JP';
+  const [destination, setDestination] = useState(initialDestination);
   const [travelerId, setTravelerId] = useState(
     existing?.travelerId ??
       archive.documents.find((d) => d.id === documentId)?.travelerId ??
@@ -40,13 +42,28 @@ export default function TravelHistoryForm({
   const [status, setStatus] = useState<'actual' | 'planned'>(existing?.status ?? 'actual');
   const [kind, setKind] = useState<'visit' | 'transit'>(existing?.kind ?? 'visit');
   const [doc, setDoc] = useState(existing?.documentId ?? documentId ?? '');
-  const [authorization, setAuthorization] = useState(existing?.authorizationId ?? '');
+  const [authorization, setAuthorization] = useState(() => {
+    const linked = archive.authorizations.find((a) => a.id === existing?.authorizationId);
+    if (!linked) return '';
+    const linkedDoc = archive.documents.find(
+      (d) => d.id === (existing?.documentId ?? documentId ?? linked.boundDocumentId),
+    );
+    return linkedDoc &&
+      authorizationMatchesJurisdiction(linked, initialDestination, linkedDoc.typeId)
+      ? linked.id
+      : '';
+  });
   const [usedEntry, setUsedEntry] = useState(existing?.usesAuthorizationEntry ?? false);
   const [cities, setCities] = useState<CityLocation[]>(existing?.cities ?? []);
   const [error, setError] = useState('');
   const documents = archive.documents.filter((d) => d.travelerId === travelerId);
+  const selectedDocument = archive.documents.find((d) => d.id === doc);
   const authorizations = archive.authorizations.filter(
-    (a) => a.boundDocumentId === doc && a.travelerId === travelerId && a.state !== 'demo',
+    (a) =>
+      a.boundDocumentId === doc &&
+      a.travelerId === travelerId &&
+      a.state !== 'demo' &&
+      authorizationMatchesJurisdiction(a, destination, selectedDocument?.typeId),
   );
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -63,7 +80,7 @@ export default function TravelHistoryForm({
       return;
     }
     if (authorization && !authorizations.some((a) => a.id === authorization)) {
-      setError('所选签证必须绑定本次使用的旅行证件。');
+      setError('所选签证 / 授权不适用于本次旅行的目的地，请重新选择。');
       return;
     }
     onSave({
@@ -74,6 +91,7 @@ export default function TravelHistoryForm({
       exitOn: exit,
       status,
       kind,
+      ...(existing?.source === 'trip-planner' ? { source: existing.source } : {}),
       documentId: doc || null,
       authorizationId: authorization || null,
       usesAuthorizationEntry: !!authorization && usedEntry,
@@ -94,6 +112,8 @@ export default function TravelHistoryForm({
               onChange={(e) => {
                 setDestination(e.target.value);
                 setCities([]);
+                setAuthorization('');
+                setUsedEntry(false);
               }}
             >
               {allDestinations.map((d) => (
@@ -216,6 +236,7 @@ export default function TravelHistoryForm({
                 </option>
               ))}
             </select>
+            <small>仅列出适用于当前目的地的签证 / 授权。</small>
           </label>
         </MotionList>
         <CityPicker

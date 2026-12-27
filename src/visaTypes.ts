@@ -130,7 +130,7 @@ export const VISA_TYPES: readonly VisaType[] = [
     issuerChoices: SCHENGEN_COUNTRIES,
     shortVisitDestinations: SCHENGEN_COUNTRIES,
     requiresEntryConfirmation:
-      '已持有有效实体居留卡，且该许可允许进入丹麦（不是D类签证或延期受理凭证）',
+      '已持有有效实体居留卡（不是D类签证或延期受理凭证），且该许可允许进入当前目的地',
     notes: [
       '此目录项用于短期访问，不代表在目的地具有工作、留学或定居资格；访问其他申根国家每180天合计最多90天，须扣除既往停留。',
     ],

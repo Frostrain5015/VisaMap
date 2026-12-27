@@ -41,11 +41,12 @@ export async function readNormalized(
     exitOn: string;
     status: string;
     kind: string;
+    source: string | null;
     usesAuthorizationEntry: boolean;
     title: string;
     notes: string;
   }>(
-    'SELECT id,traveler_id AS "travelerId",jurisdiction_id AS "jurisdictionId",document_id AS "documentId",authorization_id AS "authorizationId",entry_on::text AS "entryOn",exit_on::text AS "exitOn",status,kind,uses_authorization_entry AS "usesAuthorizationEntry",title,notes FROM vm_travel_history WHERE account_id=$1 ORDER BY entry_on,id',
+    'SELECT id,traveler_id AS "travelerId",jurisdiction_id AS "jurisdictionId",document_id AS "documentId",authorization_id AS "authorizationId",entry_on::text AS "entryOn",exit_on::text AS "exitOn",status,kind,source,uses_authorization_entry AS "usesAuthorizationEntry",title,notes FROM vm_travel_history WHERE account_id=$1 ORDER BY entry_on,id',
     [accountId],
   );
   const cityRows = await tx.query<CityLocation & { stayId: string }>(
@@ -66,9 +67,11 @@ export async function readNormalized(
     preferences: preferences.attributes,
     migration: preferences.migration,
     facts: context.filter((r) => r.kind === 'fact').map((r) => r.attributes),
-    stays: stays.map((stay) =>
-      citiesByStay.has(stay.id) ? { ...stay, cities: citiesByStay.get(stay.id) } : stay,
-    ),
+    stays: stays.map(({ source, ...stay }) => ({
+      ...stay,
+      ...(source ? { source } : {}),
+      ...(citiesByStay.has(stay.id) ? { cities: citiesByStay.get(stay.id) } : {}),
+    })),
     historyCoverage: context.filter((r) => r.kind === 'history_coverage').map((r) => r.attributes),
   });
   if (!data) throw new Error('Stored normalized archive failed validation');
@@ -156,7 +159,7 @@ export async function writeNormalized(
   await tx.query('DELETE FROM vm_travel_history WHERE account_id=$1', [accountId]);
   for (const stay of data.stays) {
     await tx.query(
-      'INSERT INTO vm_travel_history(account_id,id,traveler_id,jurisdiction_id,document_id,authorization_id,entry_on,exit_on,status,kind,uses_authorization_entry,title,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+      'INSERT INTO vm_travel_history(account_id,id,traveler_id,jurisdiction_id,document_id,authorization_id,entry_on,exit_on,status,kind,source,uses_authorization_entry,title,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
       [
         accountId,
         stay.id,
@@ -168,6 +171,7 @@ export async function writeNormalized(
         stay.exitOn,
         stay.status ?? 'actual',
         stay.kind ?? 'visit',
+        stay.source ?? null,
         stay.usesAuthorizationEntry ?? false,
         stay.title ?? '',
         stay.notes ?? '',

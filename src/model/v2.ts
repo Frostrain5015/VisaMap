@@ -73,6 +73,7 @@ export interface Stay {
   usesAuthorizationEntry?: boolean;
   status?: 'actual' | 'planned';
   kind?: 'visit' | 'transit';
+  source?: 'trip-planner';
   title?: string;
   notes?: string;
   cities?: CityLocation[];
@@ -240,6 +241,7 @@ function stay(value: unknown): value is Stay {
       typeof value.usesAuthorizationEntry === 'boolean') &&
     (value.status === undefined || ['actual', 'planned'].includes(String(value.status))) &&
     (value.kind === undefined || ['visit', 'transit'].includes(String(value.kind))) &&
+    (value.source === undefined || value.source === 'trip-planner') &&
     (value.title === undefined || text(value.title, 200)) &&
     (value.notes === undefined || text(value.notes, 3000)) &&
     (value.cities === undefined ||

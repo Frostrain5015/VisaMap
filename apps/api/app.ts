@@ -16,14 +16,20 @@ import {
   InvalidNormalizedArchive,
 } from './normalizedArchive';
 import { parseEligibilityRequest, evaluateBatch } from './eligibility';
+import { ReminderService, ReminderError } from './reminders';
 import { object, parseArchiveV2 } from '../../src/model/v2';
 
-export function createApp(db: Database, config: ApiConfig) {
+export function createApp(
+  db: Database,
+  config: ApiConfig,
+  deps: { reminders?: ReminderService } = {},
+) {
   const app = new Hono<{ Variables: { session: AuthSession } }>();
   const auth = new Authentication(db, config),
     archives = new ArchiveRepository(db);
   const policies = new PolicyRepository(db),
     normalized = new NormalizedArchiveRepository(db);
+  const reminders = deps.reminders ?? new ReminderService(db, config);
   const cookieName = config.production ? '__Host-visamap_session' : 'visamap_session';
   const browserCookie = config.production ? '__Host-visamap_login' : 'visamap_login';
   const options = {
@@ -193,6 +199,7 @@ export function createApp(db: Database, config: ApiConfig) {
     await next();
   });
   app.use('/api/*', async (c, next) => {
+    if (c.req.path.startsWith('/api/internal/')) return next();
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
       if (c.req.header('Origin') !== config.appOrigin)
         return c.json({ error: '请求来源无效' }, 403);
@@ -309,6 +316,80 @@ export function createApp(db: Database, config: ApiConfig) {
       if (error instanceof NormalizedArchiveConflict) return c.json({ error: '档案版本冲突' }, 409);
       throw error;
     }
+  });
+  app.get('/api/v1/reminders', async (c) => {
+    const session = await auth.session(getCookie(c, cookieName));
+    if (!session) return c.json({ error: '请先登录' }, 401);
+    try {
+      return c.json(await reminders.getStatus(session.user.id));
+    } catch (error: unknown) {
+      if (error instanceof ReminderError) return c.json({ error: error.message }, error.status);
+      throw error;
+    }
+  });
+  app.put('/api/v1/reminders', async (c) => {
+    const session = c.get('session') ?? (await auth.session(getCookie(c, cookieName)));
+    if (!session) return c.json({ error: '请先登录' }, 401);
+    let body: unknown;
+    try {
+      body = await c.req.json<unknown>();
+    } catch {
+      return c.json({ error: '无效的JSON' }, 400);
+    }
+    try {
+      return c.json(await reminders.updateSettings(session.user.id, body));
+    } catch (error: unknown) {
+      if (error instanceof ReminderError) return c.json({ error: error.message }, error.status);
+      throw error;
+    }
+  });
+  app.post('/api/v1/reminders/test', async (c) => {
+    const session = c.get('session') ?? (await auth.session(getCookie(c, cookieName)));
+    if (!session) return c.json({ error: '请先登录' }, 401);
+    try {
+      return c.json(await reminders.sendTest(session.user.id));
+    } catch (error: unknown) {
+      if (error instanceof ReminderError) return c.json({ error: error.message }, error.status);
+      throw error;
+    }
+  });
+  app.post('/api/v1/reminders/run', async (c) => {
+    const session = c.get('session') ?? (await auth.session(getCookie(c, cookieName)));
+    if (!session) return c.json({ error: '请先登录' }, 401);
+    const result = await reminders.sendDueForAccount(session.user.id);
+    if (result.status === 'failed')
+      return c.json({ error: `邮件发送失败：${result.error}`, result }, 502);
+    if (result.status === 'no-account') return c.json({ error: '账号不存在', result }, 404);
+    if (result.status === 'no-email')
+      return c.json({ error: '请先设置接收提醒的邮箱', result }, 400);
+    if (result.status === 'not-configured')
+      return c.json({ error: '邮件服务尚未配置', result }, 503);
+    return c.json(result);
+  });
+  app.post('/api/internal/reminders/run', async (c) => {
+    if (!config.cronSecret)
+      return c.json({ error: '未配置 REMINDER_CRON_SECRET，无法触发提醒任务' }, 503);
+    const authorization = c.req.header('Authorization') ?? '';
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? '';
+    const provided = bearer || (c.req.header('X-Reminder-Secret') ?? '').trim();
+    if (!provided || !matches(config.cronSecret, provided))
+      return c.json({ error: '无权触发提醒任务' }, 401);
+    let dryRun = false;
+    const rawBody = await c.req.text();
+    if (rawBody.trim()) {
+      let body: unknown;
+      try {
+        body = JSON.parse(rawBody) as unknown;
+      } catch {
+        return c.json({ error: '无效的JSON' }, 400);
+      }
+      if (!object(body)) return c.json({ error: '无效的任务参数' }, 400);
+      if (body.dryRun !== undefined) {
+        if (typeof body.dryRun !== 'boolean') return c.json({ error: 'dryRun 必须是布尔值' }, 400);
+        dryRun = body.dryRun;
+      }
+    }
+    return c.json(await reminders.runAllDue({ dryRun }));
   });
   app.onError((_error, c) => c.json({ error: '服务暂时不可用，请稍后重试' }, 500));
   app.notFound((c) => c.json({ error: '接口不存在' }, 404));
