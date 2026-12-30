@@ -18,7 +18,12 @@ export function authorizationState(
   if (validity.state === 'expired') return 'expired';
   if (
     visa.entries === 'used' ||
-    (visa.entries === 'single' && singleEntryUsed(stays, visa.id, visa.passportId, today))
+    (visa.entries === 'single' &&
+      singleEntryUsed(stays, visa.id, visa.passportId, today, undefined, {
+        destinationId: visa.destination,
+        typeId: resolveVisaType(visa)?.id ?? visa.typeId ?? null,
+        scopeIds: visa.schengenCountries ?? null,
+      }))
   )
     return 'used';
   if (!resolveVisaType(visa)) return 'unrecognized';

@@ -26,6 +26,7 @@ export default function EntryPolicySection({
   paths,
   passport,
   destination,
+  tripDates,
   onArchiveChange,
   onEditPassport,
   onEditVisa,
@@ -40,6 +41,7 @@ export default function EntryPolicySection({
   paths: EvaluatedPath[];
   passport: Passport;
   destination: Destination;
+  tripDates?: { entryOn: string; exitOn: string };
   onArchiveChange: (archive: ArchiveV2) => void;
   onEditPassport: (passport: Passport) => void;
   onEditVisa: (visa: Visa) => void;
@@ -432,6 +434,7 @@ export default function EntryPolicySection({
             condition={editing.condition}
             path={editing.path}
             archive={archive}
+            tripDates={tripDates}
             onChange={onArchiveChange}
             onClose={() => setEditing(null)}
           />

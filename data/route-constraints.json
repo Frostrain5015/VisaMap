@@ -248,6 +248,16 @@
         }
       }
     },
+    "SCH:RESIDENCE-CARD": {
+      "quota": {
+        "setId": "SCHENGEN",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
     "HK:G": {
       "maxStayDays": 7,
       "documentTypeIds": [

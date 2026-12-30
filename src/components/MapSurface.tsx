@@ -4,7 +4,7 @@ import { recoverableModule } from './AsyncModule';
 const WorldMap = recoverableModule(() => import('./WorldMap'), '世界地图', 'map-module');
 import type { WorldMapProps } from './WorldMap';
 
-type MapMode = 'map' | 'journeys';
+type MapMode = 'map' | 'journeys' | 'planner';
 interface SurfaceStore {
   value: WorldMapProps | null;
   listeners: Set<() => void>;

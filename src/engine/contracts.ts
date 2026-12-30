@@ -155,6 +155,8 @@ export interface EngineContext {
   entryOn: string;
   exitOn: string;
   territorySets: ReadonlyMap<string, readonly string[]>;
+  /** Other stops of the same planned trip, used for set-wide quotas (e.g. Schengen 90/180). */
+  tripSegments?: readonly { jurisdictionId: string; entryOn: string; exitOn: string }[];
 }
 export interface EligibilityV2Response {
   publicationId: string;

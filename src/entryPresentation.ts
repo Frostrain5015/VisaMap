@@ -2,6 +2,16 @@ import type { AppData, Eligibility } from './domain';
 import { STATUS } from './domain';
 import type { EvaluatedPath } from './engine/contracts';
 
+export function entryNeedsAction(status: Eligibility['status']): boolean {
+  return (
+    status === 'arrival' ||
+    status === 'required' ||
+    status === 'evisa' ||
+    status === 'eta' ||
+    status === 'permit'
+  );
+}
+
 export const pathPriority = (p: EvaluatedPath) =>
   p.state === 'eligible' && p.enabled
     ? 0

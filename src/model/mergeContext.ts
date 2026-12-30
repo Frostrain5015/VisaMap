@@ -1,7 +1,17 @@
 import type { AppData } from '../domain';
-import type { ArchiveV2 } from './v2';
+import type { ArchiveV2, Stay } from './v2';
 import { parseArchiveV2 } from './v2';
 import { migrateArchiveV1 } from './migrate';
+
+function sameStay(left: Stay, right: Stay): boolean {
+  const comparable = (stay: Stay) =>
+    JSON.stringify(
+      Object.entries(stay)
+        .filter(([key, value]) => key !== 'plannerTrip' && value !== undefined)
+        .sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey)),
+    );
+  return comparable(left) === comparable(right);
+}
 
 /** Preserve context and its exact instance links when merging a backup into an archive. */
 export function mergeArchiveContext(
@@ -102,7 +112,7 @@ export function mergeArchiveContext(
         : {}),
     };
     const previous = result.stays.find((s) => s.id === item.id);
-    if (previous && JSON.stringify(previous) === JSON.stringify(item)) continue;
+    if (previous && sameStay(previous, item)) continue;
     result.stays.push({ ...item, id: previous ? uniqueId(stayIds) : item.id });
     stayIds.add(item.id);
   }

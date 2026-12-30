@@ -21,6 +21,7 @@ export function calculateSnapshot(
   archive: ArchiveV2,
   destinationIds: string[],
   documentIds: string[],
+  tripOverrides?: Readonly<Record<string, { entryOn: string; exitOn: string }>>,
 ): EligibilityV2Response {
   const purposes =
     archive.preferences.trip.purposeId === 'other'
@@ -40,6 +41,7 @@ export function calculateSnapshot(
       },
       destinationIds,
       documentIds,
+      tripOverrides,
     ).map((p) => ({ ...p, id: p.id + ':' + purposeId, purposeId })),
   );
   return {
@@ -56,9 +58,14 @@ export function calculateSnapshot(
     }),
   };
 }
-export function useEntryPolicies(data: AppData, documentIds: string[], account: PolicyAccount) {
+export function useEntryPolicies(
+  data: AppData,
+  documentIds: string[],
+  account: PolicyAccount,
+  tripOverrides?: Readonly<Record<string, { entryOn: string; exitOn: string }>>,
+) {
   const archive = useMemo(() => migrateArchiveV1(data), [data]);
-  const queryKey = JSON.stringify({ archive, documentIds, account });
+  const queryKey = JSON.stringify({ archive, documentIds, account, tripOverrides });
   const [remote, setRemote] = useState<{
     key: string;
     response: EligibilityV2Response;
@@ -74,8 +81,9 @@ export function useEntryPolicies(data: AppData, documentIds: string[], account: 
         archive,
         seed!.destinations.map((d) => d.id),
         documentIds,
+        tripOverrides,
       ),
-    [archive, JSON.stringify(documentIds)],
+    [archive, JSON.stringify(documentIds), JSON.stringify(tripOverrides)],
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -117,6 +125,7 @@ export function useEntryPolicies(data: AppData, documentIds: string[], account: 
                   trip: archive.preferences.trip,
                   includeAuthorizations: data.trip.purpose !== 'tourism' || data.includeVisas,
                   expectedRevision: account.revision,
+                  ...(tripOverrides ? { destinationTrips: tripOverrides } : {}),
                 }
               : {
                   ...common,
@@ -128,6 +137,7 @@ export function useEntryPolicies(data: AppData, documentIds: string[], account: 
                       includeAuthorizations: data.trip.purpose !== 'tourism' || data.includeVisas,
                     },
                   },
+                  ...(tripOverrides ? { destinationTrips: tripOverrides } : {}),
                 };
             const response = await fetch('/api/v1/eligibility/map', {
               method: 'POST',

@@ -97,6 +97,10 @@ function quota(rule: Extract<Rule, { op: 'stay.quota' }>, context: EngineContext
         members.includes(s.jurisdictionId),
     )
     .map((s) => [epoch(s.entryOn), epoch(s.exitOn)] as [number, number]);
+  for (const segment of context.tripSegments ?? []) {
+    if (members.includes(segment.jurisdictionId))
+      intervals.push([epoch(segment.entryOn), epoch(segment.exitOn)]);
+  }
   intervals.push([epoch(context.entryOn), epoch(context.exitOn)]);
   intervals.sort((a, b) => a[0] - b[0]);
   const merged: [number, number][] = [];
@@ -262,6 +266,12 @@ export function evaluateRule(
           d.id,
           new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }),
           context.entryOn,
+          {
+            destinationId: a.destinationId,
+            typeId: a.typeId,
+            scopeIds: a.scopeIds,
+            documentTypeId: d.typeId,
+          },
         );
       state = !a
         ? 'unknown'
@@ -436,9 +446,17 @@ export function evaluateRoutes(
   archive: ArchiveV2,
   destinationIds: readonly string[],
   documentIds: readonly string[],
+  tripOverrides?: Readonly<Record<string, { entryOn: string; exitOn: string }>>,
 ): EvaluatedPath[] {
   const sets = new Map(bundle.territorySets.map((set) => [set.id, set.members]));
   const documentTypes = new Map(bundle.documentTypes.map((type) => [type.id, type]));
+  const tripSegments = tripOverrides
+    ? Object.entries(tripOverrides).map(([jurisdictionId, range]) => ({
+        jurisdictionId,
+        entryOn: range.entryOn,
+        exitOn: range.exitOn,
+      }))
+    : undefined;
   const routeIndex = new Map<string, typeof bundle.routes>();
   for (const route of bundle.routes) {
     const key = `${route.documentTypeId}:${route.destinationId}`;
@@ -451,6 +469,13 @@ export function evaluateRoutes(
     const traveler = archive.travelers.find((t) => t.id === document.travelerId);
     if (!traveler) continue;
     for (const destinationId of destinationIds) {
+      const override =
+        tripOverrides?.[destinationId] ??
+        (destinationId.includes('-') ? tripOverrides?.[destinationId.split('-')[0]] : undefined);
+      const trip = {
+        ...archive.preferences.trip,
+        ...(override ?? {}),
+      };
       const routes = routeIndex.get(`${document.typeId}:${destinationId}`) ?? [];
       const applicable = routes.filter(
         (route) =>
@@ -485,7 +510,6 @@ export function evaluateRoutes(
             : [null]
           : [null];
         for (const authorization of candidates) {
-          const trip = archive.preferences.trip;
           const evaluated = evaluateRule(route.expression, {
             archive,
             traveler,
@@ -496,6 +520,7 @@ export function evaluateRoutes(
             entryOn: trip.entryOn,
             exitOn: trip.exitOn,
             territorySets: sets,
+            ...(tripSegments ? { tripSegments } : {}),
           });
           if (documentTypes.get(document.typeId)?.issuerId !== document.issuerId) {
             evaluated.state = 'fail';

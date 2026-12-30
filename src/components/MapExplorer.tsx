@@ -16,6 +16,7 @@ import type { OpenMapPanel } from './MapPanelStack';
 import { MapBinding } from './MapSurface';
 import EntryPolicySection from './EntryPolicySection';
 import DestinationDiscovery from './DestinationDiscovery';
+import DestinationReference from './DestinationReference';
 import { recommendDestinations } from '../discovery';
 import { todayInShanghai } from '../domain';
 import { hasVisaFreePath, summarizePaths } from '../entryPresentation';
@@ -44,6 +45,7 @@ interface MapExplorerProps {
   onRecordTravel: (destinationId: string, documentId: string) => void;
   onArchiveChange: (archive: ArchiveV2) => void;
   onEditPassport: (passport: Passport) => void;
+  onPlanDestination?: (code: string) => void;
 }
 
 export default function MapExplorer(props: MapExplorerProps) {
@@ -319,6 +321,11 @@ export default function MapExplorer(props: MapExplorerProps) {
           </div>
         ))}
       </MotionList>
+      <DestinationReference
+        destination={selected}
+        results={results}
+        onPlanDestination={props.onPlanDestination}
+      />
     </aside>
   ) : (
     <DestinationDiscovery

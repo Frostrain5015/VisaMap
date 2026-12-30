@@ -2,11 +2,18 @@ import type { AppData, Visa } from './domain';
 import type { ArchiveV2, Stay } from './model/v2';
 import { allDestinations, findDestination } from './destinations';
 import { singleEntryUsed } from './model/historyUsage';
+import { resolveVisaType } from './visaTypes';
 export { singleEntryUsed } from './model/historyUsage';
 export function historyConsumedVisa(data: AppData, visa: Visa, today: string): boolean {
+  const passport = data.passports.find((item) => item.id === visa.passportId);
   return (
     visa.entries === 'single' &&
-    singleEntryUsed(data.normalized?.stays ?? [], visa.id, visa.passportId, today)
+    singleEntryUsed(data.normalized?.stays ?? [], visa.id, visa.passportId, today, undefined, {
+      destinationId: visa.destination,
+      typeId: resolveVisaType(visa)?.id ?? visa.typeId ?? null,
+      scopeIds: visa.schengenCountries ?? null,
+      documentTypeId: passport?.type ?? null,
+    })
   );
 }
 export function exploredCountries(

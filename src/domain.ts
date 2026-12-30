@@ -884,8 +884,9 @@ export function parseAppData(value: unknown): AppData | null {
     !isObject(value.reminders) ||
     typeof value.reminders.enabled !== 'boolean' ||
     !Array.isArray(value.reminders.days) ||
+    value.reminders.days.length > 10 ||
     !value.reminders.days.every(
-      (day: unknown) => typeof day === 'number' && [7, 14, 30, 60, 90].includes(day),
+      (day: unknown) => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 365,
     )
   )
     return null;

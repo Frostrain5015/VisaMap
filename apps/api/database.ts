@@ -74,7 +74,7 @@ export async function openDatabase(
     if (!(options.migrate ?? !config.production)) {
       const applied = await db.query<{ id: string }>('SELECT id FROM vm_migration');
       if (
-        !['001', '002', '003', '004', '005', '006', '007'].every((id) =>
+        !['001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011'].every((id) =>
           applied.some((m) => m.id === id),
         )
       )
@@ -93,6 +93,10 @@ export async function openDatabase(
         '005_travel_history',
         '006_discovery_catalog',
         '007_city_visits',
+        '008_reminders',
+        '009_reminder_claims',
+        '010_reminder_days',
+        '011_planner_trip',
       ]) {
         const migrationId = id.split('_')[0];
         const applied = await tx.query<{ id: string }>('SELECT id FROM vm_migration WHERE id=$1', [

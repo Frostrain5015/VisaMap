@@ -7,19 +7,21 @@ export default function ConditionEditor({
   condition,
   path,
   archive,
+  tripDates,
   onChange,
   onClose,
 }: {
   condition: ConditionResult;
   path: EvaluatedPath;
   archive: ArchiveV2;
+  tripDates?: { entryOn: string; exitOn: string };
   onChange: (archive: ArchiveV2) => void;
   onClose: () => void;
 }) {
   const [value, setValue] = useState(''),
     [error, setError] = useState('');
   const document = archive.documents.find((d) => d.id === path.documentId)!;
-  const trip = archive.preferences.trip;
+  const trip = tripDates ?? archive.preferences.trip;
   const confirm = (answer: boolean) => {
     const input = condition.input;
     if (input?.kind !== 'confirmation') return;
@@ -30,8 +32,9 @@ export default function ConditionEditor({
           (f) =>
             !(
               f.code === input.code &&
-              f.routeId === path.routeId &&
+              (f.routeId ?? null) === (path.routeId ?? null) &&
               f.documentId === document.id &&
+              (f.authorizationId ?? null) === (path.authorizationId ?? null) &&
               f.entryOn === trip.entryOn &&
               f.exitOn === trip.exitOn
             ),
