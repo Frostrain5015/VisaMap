@@ -17,13 +17,20 @@ class FakeMailer implements Mailer {
   readonly configured = true;
   sent: OutgoingEmail[] = [];
   failNext = false;
+  block = false;
+  waiting: (() => void)[] = [];
   async send(email: OutgoingEmail): Promise<MailResult> {
+    if (this.block) await new Promise<void>((resolve) => this.waiting.push(resolve));
     if (this.failNext) {
       this.failNext = false;
       throw new Error('simulated delivery failure');
     }
     this.sent.push(email);
     return { id: `fake-${this.sent.length}`, transport: this.transport };
+  }
+  release() {
+    this.block = false;
+    for (const resolve of this.waiting.splice(0)) resolve();
   }
 }
 
@@ -275,6 +282,28 @@ test('reminder settings API, email status, sending and deduplication', async (t)
       assert.ok(
         status.recentDeliveries.some((entry: { status: string }) => entry.status === 'failed'),
       );
+    });
+    await t.test('concurrent runs never deliver the same reminder twice', async () => {
+      await db.query('DELETE FROM vm_reminder_sent WHERE account_id=$1', [owner]);
+      mailer.block = true;
+      const before = mailer.sent.length;
+      const first = ctx.reminders.sendDueForAccount(owner);
+      const deadline = Date.now() + 3000;
+      while (mailer.waiting.length === 0 && Date.now() < deadline)
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      assert.equal(mailer.waiting.length, 1);
+      const second = await ctx.reminders.sendDueForAccount(owner);
+      assert.equal(second.status, 'nothing-due');
+      mailer.release();
+      const firstResult = await first;
+      assert.equal(firstResult.status, 'sent');
+      assert.equal(mailer.sent.length, before + 1);
+      const rows = await db.query<{ status: string }>(
+        'SELECT status FROM vm_reminder_sent WHERE account_id=$1',
+        [owner],
+      );
+      assert.equal(rows.length, 2);
+      assert.ok(rows.every((row) => row.status === 'sent'));
     });
   } finally {
     await db.close();

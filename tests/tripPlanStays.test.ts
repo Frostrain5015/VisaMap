@@ -5,7 +5,12 @@ import { migrateArchiveV1 } from '../src/model/migrate';
 import { parseArchiveV2 } from '../src/model/v2';
 import { buildFlightGraph } from '../src/referenceData';
 import { seedData } from '../src/domain';
-import { buildPlannerStays, planFromPlannedStays, plannerStaysMatch } from '../src/tripPlanStays';
+import {
+  buildPlannerStays,
+  mergePlannerStays,
+  planFromPlannedStays,
+  plannerStaysMatch,
+} from '../src/tripPlanStays';
 
 const flights = JSON.parse(fs.readFileSync('public/data/flights.json', 'utf8'));
 const graph = buildFlightGraph(flights);
@@ -79,4 +84,41 @@ test('saving a planner plan takes over an existing manual planned stay for the s
   assert.equal(next[0].id, 'manual-th-plan');
   assert.equal(next[0].title, '泰国跨年');
   assert.equal(next[0].source, 'trip-planner');
+});
+
+test('removing a planner stop preserves a trip that was converted to an actual stay', () => {
+  const archive = migrateArchiveV1(seedData('2026-10-04'));
+  const travelerId = archive.travelers[0].id;
+  const convertedActual = {
+    id: 'actual-jp',
+    travelerId,
+    jurisdictionId: 'JP',
+    entryOn: '2026-12-31',
+    exitOn: '2027-01-02',
+    status: 'actual' as const,
+    kind: 'visit' as const,
+    source: 'trip-planner' as const,
+    title: '已完成的日本行程',
+    cities: [],
+  };
+  const plannedTh = {
+    id: 'plan-th',
+    travelerId,
+    jurisdictionId: 'TH',
+    entryOn: '2027-01-03',
+    exitOn: '2027-01-06',
+    status: 'planned' as const,
+    kind: 'visit' as const,
+    source: 'trip-planner' as const,
+    title: '',
+    cities: [],
+  };
+  const merged = mergePlannerStays([convertedActual, plannedTh], []);
+  assert.deepEqual(
+    merged.map((stay) => stay.id),
+    ['actual-jp'],
+  );
+  assert.equal(merged[0].status, 'actual');
+  assert.equal(merged[0].title, '已完成的日本行程');
+  assert.equal(plannerStaysMatch(merged, []), true);
 });

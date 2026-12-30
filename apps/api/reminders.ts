@@ -27,6 +27,8 @@ interface DeliveryRow {
   createdAt: string;
 }
 
+class ReminderClaimConflict extends Error {}
+
 export class ReminderError extends Error {
   constructor(
     readonly status: 400 | 404 | 409 | 502 | 503,
@@ -177,13 +179,26 @@ export class ReminderService {
     return this.db.transaction((tx) => readNormalized(tx, accountId));
   }
 
-  private async sentKeys(accountId: string, keys: string[]): Promise<Set<string>> {
+  private async sentKeys(
+    accountId: string,
+    keys: string[],
+    includeClaimed = false,
+  ): Promise<Set<string>> {
     if (keys.length === 0) return new Set();
     const rows = await this.db.query<{ event_key: string }>(
-      'SELECT event_key FROM vm_reminder_sent WHERE account_id=$1 AND event_key = ANY($2::text[])',
+      includeClaimed
+        ? 'SELECT event_key FROM vm_reminder_sent WHERE account_id=$1 AND event_key = ANY($2::text[])'
+        : "SELECT event_key FROM vm_reminder_sent WHERE account_id=$1 AND status='sent' AND event_key = ANY($2::text[])",
       [accountId, keys],
     );
     return new Set(rows.map((row) => row.event_key));
+  }
+
+  private async releaseStaleClaims(accountId: string): Promise<void> {
+    await this.db.query(
+      "DELETE FROM vm_reminder_sent WHERE account_id=$1 AND status='claimed' AND claimed_at < now() - interval '15 minutes'",
+      [accountId],
+    );
   }
 
   private async logDelivery(
@@ -383,9 +398,11 @@ export class ReminderService {
     if (!effective.email) return { status: 'no-email' };
     const notices = buildDueNotices(archive.data, this.today());
     if (notices.length === 0) return { status: 'nothing-due' };
+    await this.releaseStaleClaims(accountId);
     const sent = await this.sentKeys(
       accountId,
       notices.map((notice) => notice.eventKey),
+      true,
     );
     const pending = notices.filter((notice) => !sent.has(notice.eventKey));
     if (pending.length === 0) return { status: 'nothing-due' };
@@ -398,17 +415,12 @@ export class ReminderService {
     });
     const eventKeys = pending.map((notice) => notice.eventKey);
     try {
-      const result = await this.mailer.send({
-        to: effective.email,
-        subject: rendered.subject,
-        text: rendered.text,
-        html: rendered.html,
-      });
       await this.db.transaction(async (tx) => {
-        for (const notice of pending)
-          await tx.query(
-            `INSERT INTO vm_reminder_sent(account_id,event_key,kind,recipient,subject,transport,provider_id)
-             VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(account_id,event_key) DO NOTHING`,
+        for (const notice of pending) {
+          const claimed = await tx.query<{ event_key: string }>(
+            `INSERT INTO vm_reminder_sent(account_id,event_key,kind,recipient,subject,transport,status,claimed_at)
+             VALUES($1,$2,$3,$4,$5,$6,'claimed',now())
+             ON CONFLICT(account_id,event_key) DO NOTHING RETURNING event_key`,
             [
               accountId,
               notice.eventKey,
@@ -416,9 +428,36 @@ export class ReminderService {
               effective.email,
               rendered.subject,
               this.mailer.transport,
-              result.id,
             ],
           );
+          if (claimed.length === 0) throw new ReminderClaimConflict();
+        }
+      });
+    } catch (error: unknown) {
+      if (error instanceof ReminderClaimConflict) return { status: 'nothing-due' };
+      throw error;
+    }
+    try {
+      const result = await this.mailer.send({
+        to: effective.email,
+        subject: rendered.subject,
+        text: rendered.text,
+        html: rendered.html,
+      });
+      await this.db.transaction(async (tx) => {
+        await tx.query(
+          `UPDATE vm_reminder_sent
+           SET status='sent', provider_id=$3, subject=$4, transport=$5, recipient=$6
+           WHERE account_id=$1 AND event_key = ANY($2::text[]) AND status='claimed'`,
+          [
+            accountId,
+            eventKeys,
+            result.id,
+            rendered.subject,
+            this.mailer.transport,
+            effective.email,
+          ],
+        );
         await tx.query(
           `INSERT INTO vm_reminder_delivery_log(account_id,kind,recipient,subject,transport,provider_id,status,event_keys)
            VALUES($1,'digest',$2,$3,$4,$5,'sent',$6)`,
@@ -443,6 +482,12 @@ export class ReminderService {
       };
     } catch (error: unknown) {
       const message = errorMessage(error);
+      await this.db
+        .query(
+          "DELETE FROM vm_reminder_sent WHERE account_id=$1 AND event_key = ANY($2::text[]) AND status='claimed'",
+          [accountId, eventKeys],
+        )
+        .catch(() => undefined);
       await this.logDelivery(accountId, {
         kind: 'digest',
         recipient: effective.email,

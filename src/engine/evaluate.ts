@@ -442,6 +442,7 @@ export function evaluateRoutes(
   archive: ArchiveV2,
   destinationIds: readonly string[],
   documentIds: readonly string[],
+  tripOverrides?: Readonly<Record<string, { entryOn: string; exitOn: string }>>,
 ): EvaluatedPath[] {
   const sets = new Map(bundle.territorySets.map((set) => [set.id, set.members]));
   const documentTypes = new Map(bundle.documentTypes.map((type) => [type.id, type]));
@@ -457,6 +458,10 @@ export function evaluateRoutes(
     const traveler = archive.travelers.find((t) => t.id === document.travelerId);
     if (!traveler) continue;
     for (const destinationId of destinationIds) {
+      const trip = {
+        ...archive.preferences.trip,
+        ...(tripOverrides?.[destinationId] ?? {}),
+      };
       const routes = routeIndex.get(`${document.typeId}:${destinationId}`) ?? [];
       const applicable = routes.filter(
         (route) =>
@@ -491,7 +496,6 @@ export function evaluateRoutes(
             : [null]
           : [null];
         for (const authorization of candidates) {
-          const trip = archive.preferences.trip;
           const evaluated = evaluateRule(route.expression, {
             archive,
             traveler,

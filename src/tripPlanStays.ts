@@ -13,7 +13,7 @@ function plannerTravelerId(archive: ArchiveV2): string {
   return document?.travelerId ?? archive.travelers[0]?.id ?? 'traveler-primary';
 }
 
-function allocateDates(trip: Trip, count: number): { entryOn: string; exitOn: string }[] {
+export function plannerStopDates(trip: Trip, count: number): { entryOn: string; exitOn: string }[] {
   const totalDays = Math.max(1, daysBetween(trip.startsOn, trip.endsOn) + 1);
   return Array.from({ length: count }, (_, index) => {
     const startOffset = Math.min(totalDays - 1, Math.floor((index * totalDays) / count));
@@ -58,7 +58,7 @@ export function buildPlannerStays(
 ): Stay[] | null {
   if (plan.stops.length === 0) return [];
   if (tripError(trip)) return null;
-  const dates = allocateDates(trip, plan.stops.length);
+  const dates = plannerStopDates(trip, plan.stops.length);
   const existing = archive.stays
     .filter((stay) => stay.status === 'planned' && stay.kind !== 'transit')
     .sort(
@@ -101,12 +101,29 @@ function stayKey(stay: Stay): string {
   ].join('|');
 }
 
+export function isPlannerPlannedStay(stay: Stay): boolean {
+  return (
+    stay.source === 'trip-planner' &&
+    (stay.status ?? 'actual') === 'planned' &&
+    stay.kind !== 'transit'
+  );
+}
+
+/** Replaces planner-owned planned stays while preserving actual trips converted from a plan. */
+export function mergePlannerStays(existing: readonly Stay[], planned: readonly Stay[]): Stay[] {
+  const replaced = new Set(planned.map((stay) => stay.id));
+  return [
+    ...existing.filter((stay) => {
+      if (isPlannerPlannedStay(stay)) return false;
+      if (!replaced.has(stay.id)) return true;
+      return (stay.status ?? 'actual') !== 'planned' || stay.kind === 'transit';
+    }),
+    ...planned,
+  ];
+}
+
 export function plannerStaysSignature(stays: readonly Stay[]): string {
-  return stays
-    .filter((stay) => stay.source === 'trip-planner')
-    .map(stayKey)
-    .sort()
-    .join(';');
+  return stays.filter(isPlannerPlannedStay).map(stayKey).sort().join(';');
 }
 
 export function plannerStaysMatch(existing: readonly Stay[], expected: readonly Stay[]): boolean {

@@ -12,12 +12,17 @@ import {
   X,
 } from 'lucide-react';
 import type { AppData, Destination, Passport, Trip, Visa } from '../domain';
-import { PURPOSE_LABELS, TRAVEL_PURPOSES, tripError } from '../domain';
+import { PURPOSE_LABELS, TRAVEL_PURPOSES, daysBetween, tripError } from '../domain';
 import { allDestinations, destinations, findDestination } from '../destinations';
 import { prioritizeUsable } from '../entryPaths';
-import { summarizePaths } from '../entryPresentation';
+import { entryNeedsAction, summarizePaths } from '../entryPresentation';
 import type { ArchiveV2, Stay } from '../model/v2';
-import { buildPlannerStays, planFromPlannedStays, plannerStaysMatch } from '../tripPlanStays';
+import {
+  buildPlannerStays,
+  planFromPlannedStays,
+  plannerStaysMatch,
+  plannerStopDates,
+} from '../tripPlanStays';
 import { useEntryPolicies } from '../useEntryPolicies';
 import type { PolicyAccount } from '../useEntryPolicies';
 import { useReferenceData } from '../useReferenceData';
@@ -175,10 +180,19 @@ export default function TripPlanner({
   const countries = reference.data.countries?.countries ?? null;
   const countryName = (code: string) =>
     findDestination(code)?.name ?? countries?.[code]?.zh ?? code;
+  const stopDates = useMemo(() => {
+    if (plan.stops.length === 0 || tripError(data.trip)) return undefined;
+    const dates = plannerStopDates(data.trip, plan.stops.length);
+    return Object.fromEntries(plan.stops.map((code, index) => [code, dates[index]])) as Record<
+      string,
+      { entryOn: string; exitOn: string }
+    >;
+  }, [plan.stops, data.trip]);
   const policy = useEntryPolicies(
     data,
     passports.map((passport) => passport.id),
     account,
+    stopDates,
   );
   const policyResultPaths = useMemo(
     () => new Map(policy.response.results.map((result) => [result.destinationId, result.paths])),
@@ -241,7 +255,11 @@ export default function TripPlanner({
   }, [plannedJourneyStays]);
 
   const plannerStays = useMemo(
-    () => policy.archive.stays.filter((stay) => stay.source === 'trip-planner'),
+    () =>
+      policy.archive.stays.filter(
+        (stay) =>
+          stay.source === 'trip-planner' && stay.status === 'planned' && stay.kind !== 'transit',
+      ),
     [policy.archive],
   );
   const desiredPlannedStays = useMemo(
@@ -709,30 +727,35 @@ export default function TripPlanner({
           });
         } else {
           const reasons = cleanReasons(eligibility.reasons);
-          const needsAction = ['required', 'evisa', 'eta', 'permit'].includes(eligibility.status);
+          const arrival = eligibility.status === 'arrival';
+          const needsAction = entryNeedsAction(eligibility.status) && !arrival;
           const unknown = eligibility.status === 'unknown';
-          if (needsAction || unknown || reasons.length > 0) {
-            const label = needsAction
-              ? `${name}：${eligibility.label}`
-              : unknown
-                ? `${name}：入境条件待补充`
-                : `${name}：入境条件需确认`;
+          if (arrival || needsAction || unknown || reasons.length > 0) {
+            const label =
+              arrival || needsAction
+                ? `${name}：${eligibility.label}`
+                : unknown
+                  ? `${name}：入境条件待补充`
+                  : `${name}：入境条件需确认`;
             items.push({
               key: `entry:${code}`,
               code,
               label,
-              detail:
-                reasons.length > 0
+              detail: arrival
+                ? '抵达时需办理落地签，请确认入境口岸、可停留天数、费用与所需材料。'
+                : reasons.length > 0
                   ? reasons.join('；')
                   : needsAction
                     ? '需要提前准备对应签证、电子授权或通行许可。'
                     : '当前政策数据不足，请查看政策并人工确认。',
-              actions: needsAction
-                ? [
-                    { label: '录入签证 / 许可', kind: 'visa' },
-                    { label: '查看政策', kind: 'policy' },
-                  ]
-                : [{ label: '查看政策', kind: 'policy' }],
+              actions: arrival
+                ? [{ label: '查看政策', kind: 'policy' }]
+                : needsAction
+                  ? [
+                      { label: '录入签证 / 许可', kind: 'visa' },
+                      { label: '查看政策', kind: 'policy' },
+                    ]
+                  : [{ label: '查看政策', kind: 'policy' }],
             });
           }
         }
@@ -1233,7 +1256,8 @@ export default function TripPlanner({
               <strong>入境资格</strong>
               <small>
                 按当前证件与档案旅行计划（{PURPOSE_LABELS[data.trip.purpose] ?? data.trip.purpose}，
-                {data.trip.startsOn || '未设出发日'} 至 {data.trip.endsOn || '未设返程日'}）自动判断
+                {data.trip.startsOn || '未设出发日'} 至 {data.trip.endsOn || '未设返程日'}
+                ）自动判断， 各站按分配的停留日期检查
               </small>
             </div>
             <ul>
@@ -1252,6 +1276,14 @@ export default function TripPlanner({
                           ? '正在判断…'
                           : (eligibility?.label ?? '暂无规则数据')}
                     </span>
+                    {stopDates?.[code] && (
+                      <small className="planner-entry-reason">
+                        <span>
+                          本段 {stopDates[code].entryOn} 至 {stopDates[code].exitOn}（
+                          {daysBetween(stopDates[code].entryOn, stopDates[code].exitOn) + 1} 天）
+                        </span>
+                      </small>
+                    )}
                     {eligibility && cleanReasons(eligibility.reasons).length > 0 && (
                       <small className="planner-entry-reason">
                         {cleanReasons(eligibility.reasons).map((reason) => (

@@ -33,6 +33,7 @@ import { queryForAuthorization } from './queryNavigation';
 import { listRecoveryCopies } from './archiveStorage';
 import type { RecoveryCopy } from './archiveStorage';
 import { addStopToTripPlan, removeStopFromTripPlan } from './tripPlanStorage';
+import { mergePlannerStays } from './tripPlanStays';
 
 const MapExplorer = recoverableModule(
   () => import('./components/MapExplorer'),
@@ -506,16 +507,10 @@ export default function App() {
               onOpenJourneys={() => navigate('journeys')}
               onSavePlannedStays={(planned, options) => {
                 const archive = migrateArchiveV1(data);
-                const replaced = new Set(planned.map((stay) => stay.id));
                 update({
                   normalized: {
                     ...archive,
-                    stays: [
-                      ...archive.stays.filter(
-                        (stay) => stay.source !== 'trip-planner' && !replaced.has(stay.id),
-                      ),
-                      ...planned,
-                    ],
+                    stays: mergePlannerStays(archive.stays, planned),
                   },
                 });
                 if (!options?.silent) {

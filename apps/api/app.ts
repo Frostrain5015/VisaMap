@@ -121,6 +121,7 @@ export function createApp(
         request.destinationIds,
         request.documentIds,
         request.purposeSelection,
+        request.destinationTrips,
       );
       if (endpoint === 'recommendations') {
         const snapshot = await policies.snapshot(response.publicationId);

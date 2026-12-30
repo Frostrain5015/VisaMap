@@ -3,6 +3,8 @@ import { dateOnly, object, parseArchiveV2 } from '../../src/model/v2';
 import type { EligibilityV2Response } from '../../src/engine/contracts';
 import { evaluateRoutes } from '../../src/engine/evaluate';
 import type { PolicyRepository } from './policies';
+type DestinationTrips = Record<string, { entryOn: string; exitOn: string }>;
+
 export type EligibilityRequest =
   | {
       mode: 'ephemeral';
@@ -10,6 +12,7 @@ export type EligibilityRequest =
       destinationIds: string[];
       documentIds: string[];
       purposeSelection: 'specific' | 'non-tourism';
+      destinationTrips?: DestinationTrips;
     }
   | {
       mode: 'account';
@@ -19,7 +22,26 @@ export type EligibilityRequest =
       trip: ArchiveV2['preferences']['trip'];
       includeAuthorizations: boolean;
       expectedRevision: number;
+      destinationTrips?: DestinationTrips;
     };
+
+function parseDestinationTrips(
+  value: unknown,
+  destinationIds: string[],
+): DestinationTrips | undefined | null {
+  if (value === undefined) return undefined;
+  if (!object(value) || Array.isArray(value)) return null;
+  const entries = Object.entries(value);
+  if (entries.length > 300) return null;
+  const result: DestinationTrips = {};
+  for (const [destinationId, raw] of entries) {
+    if (!destinationIds.includes(destinationId) || !object(raw) || Array.isArray(raw)) return null;
+    if (!dateOnly(raw.entryOn) || !dateOnly(raw.exitOn) || raw.exitOn < raw.entryOn) return null;
+    if ((Date.parse(raw.exitOn) - Date.parse(raw.entryOn)) / 86400000 > 3650) return null;
+    result[destinationId] = { entryOn: raw.entryOn, exitOn: raw.exitOn };
+  }
+  return result;
+}
 const identifiers = (value: unknown, max: number): value is string[] =>
   Array.isArray(value) &&
   value.length > 0 &&
@@ -34,6 +56,8 @@ export function parseEligibilityRequest(value: unknown): EligibilityRequest | nu
     !['specific', 'non-tourism'].includes(String(value.purposeSelection))
   )
     return null;
+  const destinationTrips = parseDestinationTrips(value.destinationTrips, value.destinationIds);
+  if (destinationTrips === null) return null;
   if (value.mode === 'ephemeral') {
     const archive = parseArchiveV2(value.archive);
     if (!archive) return null;
@@ -48,6 +72,7 @@ export function parseEligibilityRequest(value: unknown): EligibilityRequest | nu
       destinationIds: value.destinationIds,
       documentIds: value.documentIds,
       purposeSelection: value.purposeSelection as 'specific' | 'non-tourism',
+      ...(destinationTrips ? { destinationTrips } : {}),
     };
   }
   if (
@@ -77,6 +102,7 @@ export function parseEligibilityRequest(value: unknown): EligibilityRequest | nu
     },
     includeAuthorizations: value.includeAuthorizations,
     expectedRevision: value.expectedRevision,
+    ...(destinationTrips ? { destinationTrips } : {}),
   };
 }
 export async function evaluateBatch(
@@ -85,6 +111,7 @@ export async function evaluateBatch(
   destinationIds: string[],
   documentIds: string[],
   purposeSelection: 'specific' | 'non-tourism',
+  destinationTrips?: DestinationTrips,
 ): Promise<EligibilityV2Response> {
   const purposes =
     purposeSelection === 'non-tourism'
@@ -108,6 +135,7 @@ export async function evaluateBatch(
       },
       destinationIds,
       documentIds,
+      destinationTrips,
     ).map((path) => ({ ...path, id: `${path.id}:${purposeId}`, purposeId })),
   );
   return {
