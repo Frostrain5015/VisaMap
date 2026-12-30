@@ -13,7 +13,7 @@ export interface TripGroup {
   planned: boolean;
 }
 
-export function groupStaysIntoTrips(stays: readonly Stay[]): TripGroup[] {
+function groupTravelerStays(stays: readonly Stay[]): TripGroup[] {
   const sorted = [...stays].sort(
     (left, right) =>
       left.entryOn.localeCompare(right.entryOn) ||
@@ -66,4 +66,21 @@ export function groupStaysIntoTrips(stays: readonly Stay[]): TripGroup[] {
       planned: groupStays.every((stay) => stay.status === 'planned'),
     };
   });
+}
+
+export function groupStaysIntoTrips(stays: readonly Stay[]): TripGroup[] {
+  const byTraveler = new Map<string, Stay[]>();
+  for (const stay of stays) {
+    const list = byTraveler.get(stay.travelerId) ?? [];
+    list.push(stay);
+    byTraveler.set(stay.travelerId, list);
+  }
+  return Array.from(byTraveler.values())
+    .flatMap(groupTravelerStays)
+    .sort(
+      (left, right) =>
+        left.entryOn.localeCompare(right.entryOn) ||
+        left.exitOn.localeCompare(right.exitOn) ||
+        left.id.localeCompare(right.id),
+    );
 }

@@ -60,6 +60,30 @@ test('planned and actual stays never merge even when dates touch', () => {
   );
 });
 
+test('stays from different travelers never merge into one trip', () => {
+  const groups = groupStaysIntoTrips([
+    stay({
+      id: 'jp-a',
+      travelerId: 'traveler-a',
+      jurisdictionId: 'JP',
+      entryOn: '2026-12-31',
+      exitOn: '2027-01-02',
+    }),
+    stay({
+      id: 'th-b',
+      travelerId: 'traveler-b',
+      jurisdictionId: 'TH',
+      entryOn: '2027-01-03',
+      exitOn: '2027-01-06',
+    }),
+  ]);
+  assert.equal(groups.length, 2);
+  assert.deepEqual(
+    groups.map((group) => group.stays.map((item) => item.id)),
+    [['jp-a'], ['th-b']],
+  );
+});
+
 test('overlapping stays and a short travel day still belong to one trip', () => {
   const groups = groupStaysIntoTrips([
     stay({ id: 'a', jurisdictionId: 'JP', entryOn: '2026-05-01', exitOn: '2026-05-05' }),

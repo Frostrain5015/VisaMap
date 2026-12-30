@@ -33,7 +33,7 @@ import { queryForAuthorization } from './queryNavigation';
 import { listRecoveryCopies } from './archiveStorage';
 import type { RecoveryCopy } from './archiveStorage';
 import { addStopToTripPlan, removeStopFromTripPlan } from './tripPlanStorage';
-import { mergePlannerStays } from './tripPlanStays';
+import { isPlannerPlannedStay, mergePlannerStays } from './tripPlanStays';
 
 const MapExplorer = recoverableModule(
   () => import('./components/MapExplorer'),
@@ -456,7 +456,8 @@ export default function App() {
               onDelete={(id) => {
                 const archive = migrateArchiveV1(data);
                 const target = archive.stays.find((stay) => stay.id === id);
-                if (target?.status === 'planned') {
+                const fromPlanner = target ? isPlannerPlannedStay(target) : false;
+                if (fromPlanner && target) {
                   const destination = findDestination(target.jurisdictionId);
                   const code = (destination?.parentCode ?? target.jurisdictionId).toUpperCase();
                   if (code) {
@@ -468,7 +469,11 @@ export default function App() {
                   normalized: { ...archive, stays: archive.stays.filter((s) => s.id !== id) },
                 });
                 setToast(
-                  target?.status === 'planned' ? '计划已从旅迹和行程规划中移除' : '旅行记录已删除',
+                  fromPlanner
+                    ? '计划已从旅迹和行程规划中移除'
+                    : target?.status === 'planned'
+                      ? '计划已从旅迹中移除'
+                      : '旅行记录已删除',
                 );
               }}
             />

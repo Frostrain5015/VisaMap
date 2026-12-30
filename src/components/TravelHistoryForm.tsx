@@ -91,7 +91,9 @@ export default function TravelHistoryForm({
       exitOn: exit,
       status,
       kind,
-      ...(status === 'planned' && existing?.source === 'trip-planner'
+      ...(status === 'planned' &&
+      existing?.source === 'trip-planner' &&
+      existing.jurisdictionId === destination
         ? { source: existing.source }
         : {}),
       documentId: doc || null,

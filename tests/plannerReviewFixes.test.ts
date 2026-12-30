@@ -93,6 +93,52 @@ test('each planner stop is checked against its own allocated stay dates, not the
   );
 });
 
+test('set-wide stay quotas count all stops of the same planned trip', () => {
+  const quotaRule: Rule = {
+    op: 'stay.quota',
+    setId: 'SCHENGEN',
+    maxDays: 90,
+    window: { kind: 'rolling', days: 180 },
+  };
+  const bundle: PolicyBundle = {
+    ...seed,
+    territorySets: [{ id: 'SCHENGEN', members: ['FR', 'DE'] }],
+    routes: ['FR', 'DE'].map((destinationId) => ({
+      id: `quota-${destinationId}`,
+      destinationId,
+      documentTypeId: 'ordinary',
+      nationalityIds: ['CN'],
+      purposeIds: ['tourism'],
+      kind: 'visa_free' as const,
+      mapStatus: 'free',
+      authorizationTypeIds: [],
+      sourceIds: [],
+      coverage: 'reviewed' as const,
+      notes: [],
+      expression: quotaRule,
+    })),
+  };
+  const archive = fixture();
+  const overrides = {
+    FR: { entryOn: '2026-11-01', exitOn: '2026-12-20' },
+    DE: { entryOn: '2026-12-21', exitOn: '2027-02-08' },
+  };
+  assert.equal(
+    evaluateRoutes(bundle, archive, ['FR'], ['p1'], { FR: overrides.FR })[0].state,
+    'eligible',
+  );
+  const combined = evaluateRoutes(bundle, archive, ['FR', 'DE'], ['p1'], overrides);
+  assert.equal(combined.length, 2);
+  const de = combined.find((path) => path.destinationId === 'DE');
+  assert.ok(de);
+  assert.equal(de.state, 'not_applicable');
+  assert.ok(
+    de.conditions.some(
+      (condition) => condition.code === 'stay.quota' && condition.state === 'fail',
+    ),
+  );
+});
+
 test('visa on arrival is shown as actionable, not as already passed', () => {
   const bundle = bundleWith({ op: 'stay.limit', days: 30 }, 'arrival', 'arrival');
   const archive = fixture();
