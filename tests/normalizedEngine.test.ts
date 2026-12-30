@@ -9,7 +9,7 @@ import type { ArchiveV2 } from '../src/model/v2';
 import { parseArchiveV2 } from '../src/model/v2';
 import { migrateArchiveV1 } from '../src/model/migrate';
 import { projectArchiveV1 } from '../src/model/compatibility';
-import { seedData } from '../src/domain';
+import { parseAppData, seedData } from '../src/domain';
 import { parseEligibilityResponse } from '../src/engine/response';
 export const bundle = parsePolicyBundle(seedRaw)!;
 export function fixture(): ArchiveV2 {
@@ -441,6 +441,28 @@ test('the archive rejects cross-person binding and facts tied to another documen
   a.facts = [];
   a.authorizations[0].travelerId = 'someone-else';
   assert.equal(parseArchiveV2(a), null);
+});
+test('legacy projection accepts reminder day values supported by the normalized archive', () => {
+  const a = fixture();
+  a.preferences.reminders = { enabled: true, days: [0, 1, 365] };
+  const v1 = projectArchiveV1(a);
+  assert.ok(v1);
+  assert.deepEqual(v1.reminders.days, [0, 1, 365]);
+  assert.ok(parseAppData(v1));
+  assert.equal(
+    projectArchiveV1({
+      ...a,
+      preferences: { ...a.preferences, reminders: { enabled: true, days: [366] } },
+    }),
+    null,
+  );
+  assert.equal(
+    projectArchiveV1({
+      ...a,
+      preferences: { ...a.preferences, reminders: { enabled: true, days: Array(11).fill(1) } },
+    }),
+    null,
+  );
 });
 test('batch response parser rejects malformed targets and bounded history evaluation handles long intervals efficiently', () => {
   assert.equal(

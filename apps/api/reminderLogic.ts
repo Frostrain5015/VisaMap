@@ -115,7 +115,10 @@ export function buildDueNotices(archive: ArchiveV2, today: string): ReminderNoti
     });
     const remaining = Math.max(0, daysLeft);
     notices.push({
-      eventKey: `trip-upcoming:${trip.entryOn}:${trip.stays.map((stay) => stay.id).join('+')}:${thresholdDays}`,
+      eventKey: `trip-upcoming:${trip.entryOn}:${trip.stays
+        .map((stay) => stay.id)
+        .sort()
+        .join('+')}:${thresholdDays}`,
       kind: 'trip-upcoming',
       title: uniqueNames.join(' → '),
       detail: `${trip.entryOn} 出发，共 ${trip.days} 天、${trip.stays.length} 站。出发前请核对护照有效期、签证 / 入境授权以及航班与住宿。`,

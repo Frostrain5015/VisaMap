@@ -310,6 +310,27 @@ test('reminder settings API, email status, sending and deduplication', async (t)
   }
 });
 
+test('saved reminder day values outside legacy presets remain readable through the legacy archive API', async () => {
+  const ctx = await setup();
+  try {
+    const put = await ctx.app.request('/api/v1/reminders', {
+      method: 'PUT',
+      headers: ctx.headers,
+      body: JSON.stringify({ enabled: true, days: [1] }),
+    });
+    assert.equal(put.status, 200);
+    assert.deepEqual((await put.json()).days, [1]);
+    const archive = await ctx.app.request('/api/archive', {
+      headers: { Cookie: ctx.cookie },
+    });
+    assert.equal(archive.status, 200);
+    const body = await archive.json();
+    assert.deepEqual(body.data.reminders.days, [1]);
+  } finally {
+    await ctx.db.close();
+  }
+});
+
 test('email settings validation and disabled mail transport status', async () => {
   const config = readConfig({
     VISAMAP_DATA_DIR: 'memory://',

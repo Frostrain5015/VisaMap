@@ -8,7 +8,7 @@ import type { ArchiveV2 } from '../src/model/v2';
 import { parseEligibilityRequest } from '../apps/api/eligibility';
 import { entryNeedsAction, summarizePaths } from '../src/entryPresentation';
 import { seedData } from '../src/domain';
-import { plannerStopDates } from '../src/tripPlanStays';
+import { plannerStopDateOverrides, plannerStopDates } from '../src/tripPlanStays';
 
 const seed = parsePolicyBundle(seedRaw)!;
 
@@ -91,6 +91,43 @@ test('each planner stop is checked against its own allocated stay dates, not the
     perStop.conditions.some((condition) => condition.state === 'fail'),
     false,
   );
+});
+
+test('regional policy details reuse their parent stop dates for consistent evaluation', () => {
+  const trip = { startsOn: '2026-11-01', endsOn: '2026-12-10', purpose: 'tourism' as const };
+  const overrides = plannerStopDateOverrides(['KR', 'JP'], trip)!;
+  assert.deepEqual(overrides.KR, { entryOn: '2026-11-01', exitOn: '2026-11-20' });
+  assert.deepEqual(overrides['KR-49'], overrides.KR);
+  const vnOverrides = plannerStopDateOverrides(['VN'], trip)!;
+  assert.deepEqual(vnOverrides['VN-PQ'], vnOverrides.VN);
+  const rule: Rule = { op: 'stay.limit', days: 30 };
+  const bundle: PolicyBundle = {
+    ...seed,
+    territorySets: [],
+    routes: ['KR', 'KR-49'].map((destinationId) => ({
+      id: `regional-${destinationId}`,
+      destinationId,
+      documentTypeId: 'ordinary',
+      nationalityIds: ['CN'],
+      purposeIds: ['tourism'],
+      kind: 'visa_free' as const,
+      mapStatus: 'free',
+      authorizationTypeIds: [],
+      sourceIds: [],
+      coverage: 'reviewed' as const,
+      notes: [],
+      expression: rule,
+    })),
+  };
+  const archive = fixture();
+  assert.equal(evaluateRoutes(bundle, archive, ['KR'], ['p1'])[0].state, 'not_applicable');
+  const paths = evaluateRoutes(bundle, archive, ['KR', 'KR-49'], ['p1'], overrides);
+  const overview = paths.find((path) => path.destinationId === 'KR')!;
+  const detail = paths.find((path) => path.destinationId === 'KR-49')!;
+  assert.equal(overview.state, 'eligible');
+  assert.equal(detail.state, overview.state);
+  const fallback = evaluateRoutes(bundle, archive, ['KR-49'], ['p1'], { KR: overrides.KR })[0];
+  assert.equal(fallback.state, 'eligible');
 });
 
 test('set-wide stay quotas count all stops of the same planned trip', () => {

@@ -19,9 +19,15 @@ import { entryNeedsAction, summarizePaths } from '../entryPresentation';
 import type { ArchiveV2, Stay } from '../model/v2';
 import {
   buildPlannerStays,
+  hasPlannerStaysInTrip,
+  isPlannerStayInTripScope,
+  isStayInPlannerScope,
   planFromPlannedStays,
   plannerStaysMatch,
-  plannerStopDates,
+  plannerStopDateOverrides,
+  plannerTravelerId,
+  plannerTripChangeSync,
+  plannerTripKey,
 } from '../tripPlanStays';
 import { useEntryPolicies } from '../useEntryPolicies';
 import type { PolicyAccount } from '../useEntryPolicies';
@@ -127,6 +133,8 @@ export default function TripPlanner({
   today,
   journeyPlanRequest,
   externalPlanRevision,
+  pendingTripMigration,
+  onPlannerTripMigration,
   account,
   onInspectDestination,
   onTripChange,
@@ -145,6 +153,8 @@ export default function TripPlanner({
   today: string;
   journeyPlanRequest: number;
   externalPlanRevision: number;
+  pendingTripMigration: Trip | null;
+  onPlannerTripMigration: () => void;
   account: PolicyAccount;
   onInspectDestination?: (code: string) => void;
   onTripChange: (trip: Trip) => void;
@@ -155,7 +165,10 @@ export default function TripPlanner({
   onRecordTravel: (destinationId: string, documentId: string) => void;
   onOpenAccount: () => void;
   onOpenJourneys: () => void;
-  onSavePlannedStays: (stays: Stay[], options?: { silent?: boolean }) => void;
+  onSavePlannedStays: (
+    stays: Stay[],
+    options?: { silent?: boolean; trip?: Trip; previousTrip?: Trip; travelerId?: string },
+  ) => void;
 }) {
   const reference = useReferenceData();
   const [plan, setPlan] = useState<TripPlan>(loadTripPlan);
@@ -180,14 +193,10 @@ export default function TripPlanner({
   const countries = reference.data.countries?.countries ?? null;
   const countryName = (code: string) =>
     findDestination(code)?.name ?? countries?.[code]?.zh ?? code;
-  const stopDates = useMemo(() => {
-    if (plan.stops.length === 0 || tripError(data.trip)) return undefined;
-    const dates = plannerStopDates(data.trip, plan.stops.length);
-    return Object.fromEntries(plan.stops.map((code, index) => [code, dates[index]])) as Record<
-      string,
-      { entryOn: string; exitOn: string }
-    >;
-  }, [plan.stops, data.trip]);
+  const stopDates = useMemo(
+    () => plannerStopDateOverrides(plan.stops, data.trip),
+    [plan.stops, data.trip],
+  );
   const policy = useEntryPolicies(
     data,
     passports.map((passport) => passport.id),
@@ -229,12 +238,13 @@ export default function TripPlanner({
     return visits;
   }, [policy.archive, today]);
 
+  const defaultTravelerId = plannerTravelerId(policy.archive);
   const plannedJourneyStays = useMemo(
     () =>
       policy.archive.stays
-        .filter((stay) => stay.status === 'planned' && stay.kind !== 'transit')
+        .filter((stay) => isStayInPlannerScope(stay, data.trip, defaultTravelerId))
         .sort((left, right) => left.entryOn.localeCompare(right.entryOn)),
-    [policy.archive],
+    [policy.archive, defaultTravelerId, data.trip],
   );
 
   const plannedStayByCode = useMemo(() => {
@@ -256,14 +266,13 @@ export default function TripPlanner({
 
   const plannerStays = useMemo(
     () =>
-      policy.archive.stays.filter(
-        (stay) =>
-          stay.source === 'trip-planner' && stay.status === 'planned' && stay.kind !== 'transit',
+      policy.archive.stays.filter((stay) =>
+        isPlannerStayInTripScope(stay, data.trip, defaultTravelerId),
       ),
-    [policy.archive],
+    [policy.archive, defaultTravelerId, data.trip],
   );
   const desiredPlannedStays = useMemo(
-    () => (graph ? buildPlannerStays(plan, data.trip, policy.archive, graph) : null),
+    () => (graph ? buildPlannerStays(plan, data.trip, policy.archive, graph, data.trip) : null),
     [graph, plan, data.trip, policy.archive],
   );
   const plannerSynced =
@@ -275,29 +284,36 @@ export default function TripPlanner({
     saveTripPlan(next);
   };
 
-  const syncPlanToJourney = (next: TripPlan, nextTrip: Trip = data.trip) => {
+  const syncPlanToJourney = (
+    next: TripPlan,
+    nextTrip: Trip = data.trip,
+    previousTrip: Trip = data.trip,
+  ) => {
     if (!plannerSaved || !graph) return;
-    const stays = buildPlannerStays(next, nextTrip, policy.archive, graph);
+    const stays = buildPlannerStays(next, nextTrip, policy.archive, graph, previousTrip);
     if (!stays || plannerStaysMatch(plannerStays, stays)) return;
-    onSavePlannedStays(stays, { silent: true });
+    onSavePlannedStays(stays, {
+      silent: true,
+      trip: nextTrip,
+      previousTrip,
+      travelerId: defaultTravelerId,
+    });
     setJourneyNotice(stays.length === 0 ? '已同步清空旅迹中的计划' : '行程变更已同步到旅迹');
   };
 
   /** User edits sync automatically once the plan has been saved to 旅迹. */
   const updatePlan = (next: TripPlan) => {
     commit(next);
-    syncPlanToJourney(next);
+    syncPlanToJourney(next, data.trip, data.trip);
   };
 
   const applyTripDraft = (next: Trip) => {
     setTripDraft(next);
-    if (!tripError(next)) {
-      onTripChange(next);
-      syncPlanToJourney(plan, next);
-    }
+    if (!tripError(next)) onTripChange(next);
   };
 
-  const autoOrder = (next: TripPlan): TripPlan => {
+  const autoOrder = (next: TripPlan, force = false): TripPlan => {
+    if (!force && next.manualOrder) return next;
     if (!graph || next.stops.length < 2 || next.stops.length > 7) return next;
     const suggestion = suggestTripOrder(
       graph,
@@ -326,7 +342,10 @@ export default function TripPlanner({
     autoOrderedRef.current = true;
     if (plan.stops.length >= 2) {
       const next = autoOrder(plan);
-      if (next !== plan) commit(next);
+      if (next !== plan) {
+        if (plannerSaved) updatePlan(next);
+        else commit(next);
+      }
     }
     // Run once when reference data is ready so saved/imported plans are auto-ordered.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -335,10 +354,57 @@ export default function TripPlanner({
   useEffect(() => setTripDraft(data.trip), [data.trip]);
 
   useEffect(() => {
+    if (!pendingTripMigration) return;
+    if (plannerTripKey(pendingTripMigration) === plannerTripKey(data.trip)) {
+      onPlannerTripMigration();
+      return;
+    }
+    if (!hasPlannerStaysInTrip(policy.archive, pendingTripMigration, defaultTravelerId)) {
+      onPlannerTripMigration();
+      return;
+    }
+    if (!graph) return;
+    const sync = plannerTripChangeSync(
+      policy.archive,
+      plan,
+      graph,
+      pendingTripMigration,
+      data.trip,
+      defaultTravelerId,
+    );
+    if (!sync) return;
+    onPlannerTripMigration();
+    onSavePlannedStays(sync.stays, {
+      silent: true,
+      trip: data.trip,
+      previousTrip: pendingTripMigration,
+      travelerId: defaultTravelerId,
+    });
+    setJourneyNotice(
+      sync.stays.length === 0 ? '已同步清空旅迹中的计划' : '行程日期变更已同步到旅迹',
+    );
+  }, [
+    pendingTripMigration,
+    data.trip,
+    graph,
+    plan,
+    policy.archive,
+    defaultTravelerId,
+    onPlannerTripMigration,
+    onSavePlannedStays,
+  ]);
+
+  useEffect(() => {
     if (journeyImportedRef.current || !graph || loading) return;
     journeyImportedRef.current = true;
     if (plan.stops.length > 0) return;
-    const derived = planFromPlannedStays(policy.archive, graph, plan.origin);
+    const derived = planFromPlannedStays(
+      policy.archive,
+      graph,
+      plan.origin,
+      data.trip,
+      defaultTravelerId,
+    );
     if (derived.stops.length > 0) {
       commit(derived);
       setJourneyNotice(`已从旅迹载入 ${derived.stops.length} 站计划行程`);
@@ -350,8 +416,17 @@ export default function TripPlanner({
   useEffect(() => {
     if (!graph || journeyPlanRequest <= handledJourneyRequestRef.current) return;
     handledJourneyRequestRef.current = journeyPlanRequest;
-    const derived = planFromPlannedStays(policy.archive, graph, plan.origin);
-    if (derived.stops.length === 0) return;
+    const derived = planFromPlannedStays(
+      policy.archive,
+      graph,
+      plan.origin,
+      data.trip,
+      defaultTravelerId,
+    );
+    if (derived.stops.length === 0) {
+      setJourneyNotice('当前旅行日期与旅客下没有可载入的计划站点');
+      return;
+    }
     commit(derived);
     setSelectedStop(null);
     setPolicyCode(null);
@@ -389,7 +464,7 @@ export default function TripPlanner({
     if (target < 0 || target >= plan.stops.length) return;
     const stops = plan.stops.slice();
     [stops[index], stops[target]] = [stops[target], stops[index]];
-    updatePlan({ ...plan, stops });
+    updatePlan({ ...plan, stops, manualOrder: true });
   };
 
   const setStopCity = (code: string, city: string) => {
@@ -398,8 +473,17 @@ export default function TripPlanner({
 
   const loadPlanFromJourney = () => {
     if (!graph) return;
-    const derived = planFromPlannedStays(policy.archive, graph, plan.origin);
-    if (derived.stops.length === 0) return;
+    const derived = planFromPlannedStays(
+      policy.archive,
+      graph,
+      plan.origin,
+      data.trip,
+      defaultTravelerId,
+    );
+    if (derived.stops.length === 0) {
+      setJourneyNotice('当前旅行日期与旅客下没有可载入的计划站点');
+      return;
+    }
     commit(derived);
     setSelectedStop(null);
     setFocusVersion((version) => version + 1);
@@ -414,7 +498,11 @@ export default function TripPlanner({
       }
       return;
     }
-    onSavePlannedStays(desiredPlannedStays);
+    onSavePlannedStays(desiredPlannedStays, {
+      trip: data.trip,
+      previousTrip: data.trip,
+      travelerId: defaultTravelerId,
+    });
     setJourneyNotice('');
   };
 
@@ -1480,7 +1568,9 @@ export default function TripPlanner({
                         .map((code) => byCode.get(code))
                         .filter((code): code is string => !!code);
                       if (nextStops.length === plan.stops.length) {
-                        updatePlan({ ...plan, stops: nextStops });
+                        const cleared = { ...plan, stops: nextStops };
+                        delete cleared.manualOrder;
+                        updatePlan(autoOrder(cleared, true));
                       }
                     }}
                   >
@@ -1610,6 +1700,7 @@ export default function TripPlanner({
                     paths={paths}
                     passport={passport}
                     destination={policyDestination}
+                    tripDates={policyCode ? stopDates?.[policyCode] : undefined}
                     onArchiveChange={onArchiveChange}
                     onEditPassport={onEditPassport}
                     onEditVisa={onEditVisa}

@@ -19,7 +19,7 @@ import {
   Upload,
   Route,
 } from 'lucide-react';
-import type { AppData, Destination, Passport, Visa } from './domain';
+import type { AppData, Destination, Passport, Trip, Visa } from './domain';
 import { parseAppData, seedData, todayInShanghai } from './domain';
 import { findDestination } from './destinations';
 import { useAppData } from './useAppData';
@@ -33,7 +33,14 @@ import { queryForAuthorization } from './queryNavigation';
 import { listRecoveryCopies } from './archiveStorage';
 import type { RecoveryCopy } from './archiveStorage';
 import { addStopToTripPlan, removeStopFromTripPlan } from './tripPlanStorage';
-import { isPlannerPlannedStay, mergePlannerStays } from './tripPlanStays';
+import {
+  detachedPlannerMarker,
+  detachedPlannerStopCode,
+  isPlannerStayInTripScope,
+  mergePlannerStays,
+  plannerTravelerId,
+  plannerTripKey,
+} from './tripPlanStays';
 
 const MapExplorer = recoverableModule(
   () => import('./components/MapExplorer'),
@@ -123,6 +130,7 @@ export default function App() {
   const [plannerRevision, setPlannerRevision] = useState(0);
   const [journeyPlanRequest, setJourneyPlanRequest] = useState(0);
   const [externalPlanRevision, setExternalPlanRevision] = useState(0);
+  const [plannerTripMigration, setPlannerTripMigration] = useState<Trip | null>(null);
   const [initialMyTab, setInitialMyTab] = useState(currentMyTab);
   const [selected, setSelected] = useState<Destination | null>(null);
   const [focusVersion, setFocusVersion] = useState(0);
@@ -189,6 +197,12 @@ export default function App() {
     setFocusVersion((version) => version + 1);
   };
   const update = (patch: Partial<AppData>) => setData((previous) => ({ ...previous, ...patch }));
+  const changeTrip = (trip: Trip) => {
+    const previous = data.trip;
+    update({ trip });
+    if (plannerTripKey(previous) !== plannerTripKey(trip))
+      setPlannerTripMigration((pending) => pending ?? previous);
+  };
   const saveVisa = (visa: Visa) => {
     setData((previous) => ({
       ...previous,
@@ -420,7 +434,7 @@ export default function App() {
               focusVersion={focusVersion}
               onSelect={select}
               onClose={() => setSelected(null)}
-              onTripChange={(trip) => update({ trip })}
+              onTripChange={changeTrip}
               onIncludeChange={(includeVisas) => update({ includeVisas })}
               onAddVisa={(passportId, destination, authorization) =>
                 setModal({ type: 'visa', passportId, destination, authorization })
@@ -456,7 +470,9 @@ export default function App() {
               onDelete={(id) => {
                 const archive = migrateArchiveV1(data);
                 const target = archive.stays.find((stay) => stay.id === id);
-                const fromPlanner = target ? isPlannerPlannedStay(target) : false;
+                const fromPlanner = target
+                  ? isPlannerStayInTripScope(target, data.trip, plannerTravelerId(archive))
+                  : false;
                 if (fromPlanner && target) {
                   const destination = findDestination(target.jurisdictionId);
                   const code = (destination?.parentCode ?? target.jurisdictionId).toUpperCase();
@@ -492,13 +508,15 @@ export default function App() {
               today={today}
               journeyPlanRequest={journeyPlanRequest}
               externalPlanRevision={externalPlanRevision}
+              pendingTripMigration={plannerTripMigration}
+              onPlannerTripMigration={() => setPlannerTripMigration(null)}
               account={{
                 active: cloudActive,
                 ready: syncState === 'saved',
                 revision: archiveRevision,
                 csrf: session.authenticated ? session.csrfToken : '',
               }}
-              onTripChange={(trip) => update({ trip })}
+              onTripChange={changeTrip}
               onArchiveChange={(normalized) => update({ normalized })}
               onEditPassport={(passport) => setModal({ type: 'passport', passport })}
               onEditVisa={openVisa}
@@ -512,10 +530,17 @@ export default function App() {
               onOpenJourneys={() => navigate('journeys')}
               onSavePlannedStays={(planned, options) => {
                 const archive = migrateArchiveV1(data);
+                const trip = options?.trip ?? data.trip;
+                const previousTrip = options?.previousTrip;
+                const travelerId = options?.travelerId ?? plannerTravelerId(archive);
                 update({
                   normalized: {
                     ...archive,
-                    stays: mergePlannerStays(archive.stays, planned),
+                    stays: mergePlannerStays(archive.stays, planned, {
+                      trip,
+                      previousTrip,
+                      travelerId,
+                    }),
                   },
                 });
                 if (!options?.silent) {
@@ -639,12 +664,29 @@ export default function App() {
             onClose={() => setModal(null)}
             onSave={(stay) => {
               const archive = migrateArchiveV1(data);
+              const previous = modal?.type === 'history' ? modal.stay : undefined;
+              const detached =
+                previous?.source === 'trip-planner' && stay.source !== 'trip-planner';
+              const marker = detached
+                ? (stay.plannerTrip ?? detachedPlannerMarker(previous, data.trip))
+                : undefined;
+              const savedStay: Stay = marker ? { ...stay, plannerTrip: marker } : stay;
+              const code = detachedPlannerStopCode(
+                previous,
+                savedStay,
+                data.trip,
+                plannerTravelerId(archive),
+              );
+              if (code) {
+                removeStopFromTripPlan(code);
+                setExternalPlanRevision((revision) => revision + 1);
+              }
               update({
                 normalized: {
                   ...archive,
-                  stays: archive.stays.some((s) => s.id === stay.id)
-                    ? archive.stays.map((s) => (s.id === stay.id ? stay : s))
-                    : [...archive.stays, stay],
+                  stays: archive.stays.some((s) => s.id === savedStay.id)
+                    ? archive.stays.map((s) => (s.id === savedStay.id ? savedStay : s))
+                    : [...archive.stays, savedStay],
                 },
               });
               setModal(null);

@@ -95,6 +95,23 @@ test('due reminder logic selects the closest threshold and groups one planned tr
   );
 });
 
+test('trip reminder event keys stay stable when planner stops are reordered', () => {
+  const base = archive();
+  const swapped = archive({
+    stays: [
+      { ...base.stays[1], entryOn: '2026-10-11', exitOn: '2026-10-15' },
+      { ...base.stays[0], entryOn: '2026-10-16', exitOn: '2026-10-20' },
+    ],
+  });
+  const before = buildDueNotices(base, '2026-09-21');
+  const after = buildDueNotices(swapped, '2026-09-21');
+  assert.equal(before.length, 1);
+  assert.equal(after.length, 1);
+  assert.equal(before[0].daysLeft, 20);
+  assert.equal(before[0].thresholdDays, 30);
+  assert.equal(after[0].eventKey, before[0].eventKey);
+});
+
 test('only active passports and planned visits trigger reminders', () => {
   const notices = buildDueNotices(
     archive({

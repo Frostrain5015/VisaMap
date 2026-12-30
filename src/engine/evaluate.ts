@@ -469,9 +469,12 @@ export function evaluateRoutes(
     const traveler = archive.travelers.find((t) => t.id === document.travelerId);
     if (!traveler) continue;
     for (const destinationId of destinationIds) {
+      const override =
+        tripOverrides?.[destinationId] ??
+        (destinationId.includes('-') ? tripOverrides?.[destinationId.split('-')[0]] : undefined);
       const trip = {
         ...archive.preferences.trip,
-        ...(tripOverrides?.[destinationId] ?? {}),
+        ...(override ?? {}),
       };
       const routes = routeIndex.get(`${document.typeId}:${destinationId}`) ?? [];
       const applicable = routes.filter(

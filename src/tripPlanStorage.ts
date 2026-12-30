@@ -6,15 +6,21 @@ export interface TripPlan {
   origin: string;
   stops: string[];
   cities: Record<string, string>;
+  manualOrder?: boolean;
 }
 
 export function emptyTripPlan(): TripPlan {
   return { origin: ORIGIN_CITIES[0].code, stops: [], cities: {} };
 }
 
-function normalize(value: unknown): TripPlan {
+export function normalizeTripPlan(value: unknown): TripPlan {
   if (!value || typeof value !== 'object') return emptyTripPlan();
-  const raw = value as { origin?: unknown; stops?: unknown; cities?: unknown };
+  const raw = value as {
+    origin?: unknown;
+    stops?: unknown;
+    cities?: unknown;
+    manualOrder?: unknown;
+  };
   const origin =
     typeof raw.origin === 'string' && ORIGIN_CITIES.some((city) => city.code === raw.origin)
       ? raw.origin
@@ -35,13 +41,13 @@ function normalize(value: unknown): TripPlan {
       if (typeof city === 'string' && city) cities[code] = city;
     }
   }
-  return { origin, stops, cities };
+  return { origin, stops, cities, ...(raw.manualOrder === true ? { manualOrder: true } : {}) };
 }
 
 export function loadTripPlan(): TripPlan {
   try {
     const raw = localStorage.getItem(TRIP_PLAN_KEY);
-    return raw ? normalize(JSON.parse(raw)) : emptyTripPlan();
+    return raw ? normalizeTripPlan(JSON.parse(raw)) : emptyTripPlan();
   } catch {
     return emptyTripPlan();
   }
@@ -49,7 +55,7 @@ export function loadTripPlan(): TripPlan {
 
 export function saveTripPlan(plan: TripPlan): void {
   try {
-    localStorage.setItem(TRIP_PLAN_KEY, JSON.stringify(plan));
+    localStorage.setItem(TRIP_PLAN_KEY, JSON.stringify(normalizeTripPlan(plan)));
   } catch {
     // Local storage unavailable: the plan still works for this session.
   }

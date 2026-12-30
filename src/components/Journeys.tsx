@@ -23,6 +23,7 @@ import { formatDate, daysBetween } from '../domain';
 import { migrateArchiveV1 } from '../model/migrate';
 import { travelHistorySummary } from '../travelHistory';
 import { groupStaysIntoTrips } from '../tripGroups';
+import { isStayInPlannerScope, plannerTravelerId } from '../tripPlanStays';
 import type { TripGroup } from '../tripGroups';
 import { findDestination } from '../destinations';
 import { Flag } from './Common';
@@ -155,7 +156,7 @@ export default function Journeys({
   };
   const stayActions = (stay: Stay) => (
     <div className="journey-record-actions">
-      {stay.status === 'planned' && (
+      {isStayInPlannerScope(stay, data.trip, plannerTravelerId(archive)) && (
         <button
           className="icon-button"
           aria-label={`在行程规划中打开${stay.title || stay.jurisdictionId}`}

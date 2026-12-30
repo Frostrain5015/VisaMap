@@ -8,6 +8,7 @@ import CityPicker from './CityPicker';
 import { allDestinations, findDestination } from '../destinations';
 import { todayInShanghai, formatDate } from '../domain';
 import { authorizationMatchesJurisdiction } from '../model/historyUsage';
+import { nextStaySource } from '../tripPlanStays';
 import { Dialog } from './Dialogs';
 
 export default function TravelHistoryForm({
@@ -83,7 +84,7 @@ export default function TravelHistoryForm({
       setError('所选签证 / 授权不适用于本次旅行的目的地，请重新选择。');
       return;
     }
-    onSave({
+    const next: Stay = {
       id: existing?.id ?? crypto.randomUUID(),
       travelerId,
       jurisdictionId: destination,
@@ -91,18 +92,16 @@ export default function TravelHistoryForm({
       exitOn: exit,
       status,
       kind,
-      ...(status === 'planned' &&
-      existing?.source === 'trip-planner' &&
-      existing.jurisdictionId === destination
-        ? { source: existing.source }
-        : {}),
+      ...(existing?.plannerTrip ? { plannerTrip: existing.plannerTrip } : {}),
       documentId: doc || null,
       authorizationId: authorization || null,
       usesAuthorizationEntry: !!authorization && usedEntry,
       title: title.trim(),
       notes: notes.trim(),
       cities,
-    });
+    };
+    const source = nextStaySource(existing, next);
+    onSave({ ...next, ...(source ? { source } : {}) });
   };
   return (
     <Dialog title={existing ? '编辑旅行记录' : '记录一次旅行'} onClose={onClose} wide>

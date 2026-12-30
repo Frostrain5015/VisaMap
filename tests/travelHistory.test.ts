@@ -179,6 +179,36 @@ test('backup merge preserves history and remaps copied document and authorizatio
   );
   assert.ok(parseArchiveV2(merged.normalized));
 });
+test('backup merge treats a stay with and without plannerTrip marker as the same record', () => {
+  const current = sample();
+  current.normalized = migrateArchiveV1(current);
+  const travelerId = current.normalized.travelers[0].id;
+  const plannedStay: Stay = {
+    id: 'planned-jp',
+    travelerId,
+    jurisdictionId: 'JP',
+    entryOn: '2026-12-31',
+    exitOn: '2027-01-02',
+    status: 'planned',
+    kind: 'visit',
+    source: 'trip-planner',
+    plannerTrip: '2026-12-31:2027-01-06',
+    title: '',
+    notes: '',
+    cities: [],
+  };
+  current.normalized.stays = [plannedStay];
+  const incoming = structuredClone(current);
+  const legacyStay: Stay = { ...plannedStay };
+  delete legacyStay.plannerTrip;
+  incoming.normalized!.stays = [legacyStay];
+  let seq = 0;
+  const merged = planArchiveImport(current, incoming, 'merge', () => `copied-${++seq}`).data;
+  assert.equal(merged.normalized!.stays.length, 1);
+  assert.equal(merged.normalized!.stays[0].id, 'planned-jp');
+  assert.equal(merged.normalized!.stays[0].plannerTrip, '2026-12-31:2027-01-06');
+  assert.equal(seq, 0);
+});
 test('history resources use normalized SQL columns, archive revisions, ownership and exact foreign keys', async () => {
   const db = await openDatabase(readConfig({ VISAMAP_DATA_DIR: 'memory://' }));
   try {
