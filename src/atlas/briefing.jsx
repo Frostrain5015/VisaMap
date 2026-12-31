@@ -34,11 +34,7 @@ const range = (a, b) =>
     ? md(a)
     : md(a) + ' — ' + (a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(8)) + '日' : md(b));
 const Summary = ({ row }) =>
-  row && (
-    <span className={'state ' + row?.state}>
-      {row?.state === 'arrival' ? '需办落地签' : row?.label || '暂无数据'}
-    </span>
-  );
+  row && <span className={'state ' + row?.state}>{row?.label || '暂无数据'}</span>;
 function SideTitle({ a, name, extra }) {
   return (
     <div className="top">
@@ -83,17 +79,19 @@ function Entry({ a, row, stop }) {
   const why = checks.find(
     (t) => ['fail', 'unknown'].includes(t.state) && t.input?.kind !== 'confirmation',
   );
-  const sources = bundle.sources.filter((s) => p?.sourceIds.includes(s.id));
+  const references = bundle.sources.filter((s) => p?.sourceIds.includes(s.id));
+  const official = references.filter((s) => s.kind === 'official');
+  const sources = official.length ? official : references;
+  const restriction = row?.state === 'permit' ? p?.credentialRequirement?.description : null;
   return (
     <section className="entry">
-      <div className={'result ' + row?.state}>
-        {row?.state === 'arrival' ? '需办落地签' : trim(row?.title) || '暂无规则'}
-      </div>
+      <div className={'result ' + row?.state}>{row?.label || '暂无规则'}</div>
       <div className="mini">
         <img src={RES.docs[doc.type]} alt="" />
         {doc.name}
         {row?.state === 'owned' && <span>已持授权</span>}
       </div>
+      {restriction && <p>{trim(restriction)}</p>}
       {limit && (
         <p>
           {trim(limit.message)
@@ -118,9 +116,11 @@ function Entry({ a, row, stop }) {
             .map((t, i) => (
               <p key={i}>{trim(t.message)}</p>
             ))}
-          {p.notes?.map((t, i) => (
-            <p key={i}>{trim(t.text)}</p>
-          ))}
+          {p.notes
+            ?.filter((t) => t.text !== restriction)
+            .map((t, i) => (
+              <p key={i}>{trim(t.text)}</p>
+            ))}
           {checks
             .filter((t) => t.input?.kind === 'confirmation' && t.state === 'pass')
             .map((t, i) => (
@@ -130,7 +130,9 @@ function Entry({ a, row, stop }) {
             ))}
           {sources.map((z) => (
             <p key={z.id} className="source">
-              {trim(z.title)}
+              <a href={z.url} target="_blank" rel="noopener noreferrer">
+                {trim(z.title)}
+              </a>
             </p>
           ))}
         </details>

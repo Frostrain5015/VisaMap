@@ -199,6 +199,108 @@
           "months": 12
         }
       }
+    },
+    "ordinary:AG": {
+      "quota": {
+        "setId": "AG",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:AL": {
+      "quota": {
+        "setId": "AL",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:AO": {
+      "quota": {
+        "setId": "AO",
+        "maxDays": 90,
+        "window": {
+          "kind": "calendar-year"
+        }
+      }
+    },
+    "ordinary:BA": {
+      "quota": {
+        "setId": "BA",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:BY": {
+      "quota": {
+        "setId": "BY",
+        "maxDays": 90,
+        "window": {
+          "kind": "calendar-year"
+        }
+      }
+    },
+    "ordinary:KI": {
+      "quota": {
+        "setId": "KI",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling-months",
+          "months": 12
+        }
+      }
+    },
+    "ordinary:PN": {
+      "facts": [
+        {
+          "code": "journey.pn-entry",
+          "message": "乘同一艘船抵达并离开皮特凯恩岛"
+        }
+      ]
+    },
+    "ordinary:SB": {
+      "quota": {
+        "setId": "SB",
+        "maxDays": 90,
+        "window": {
+          "kind": "rolling",
+          "days": 180
+        }
+      }
+    },
+    "ordinary:TN": {
+      "facts": [
+        {
+          "code": "journey.tn-entry",
+          "message": "已备好全程已付款酒店订单及往返机票"
+        }
+      ]
+    },
+    "ordinary:UY": {
+      "facts": [
+        {
+          "code": "journey.uy-entry",
+          "message": "持带电子芯片的普通护照，从指定两座机场或三座港口入境"
+        }
+      ]
+    },
+    "ordinary:ZM": {
+      "quota": {
+        "setId": "ZM",
+        "maxDays": 90,
+        "window": {
+          "kind": "anchored",
+          "months": 12
+        }
+      }
     }
   },
   "destinations": {

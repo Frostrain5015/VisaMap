@@ -45,6 +45,81 @@ export function fixture(): ArchiveV2 {
     migration: { sourceVersion: 2, warnings: [] },
   };
 }
+test('ordinary tourism routes cover the full map with official references and finite exemptions', () => {
+  const routes = bundle.routes.filter(
+    (r) => r.documentTypeId === 'ordinary' && r.id.endsWith(':base'),
+  );
+  const sources = new Set(bundle.sources.filter((s) => s.kind === 'official').map((s) => s.id));
+  assert.equal(routes.length, bundle.destinations.length);
+  assert.deepEqual(
+    new Set(routes.map((r) => r.destinationId)),
+    new Set(bundle.destinations.map((d) => d.id)),
+  );
+  for (const r of routes) {
+    assert.equal(r.coverage, 'reviewed', r.id);
+    assert.notEqual(r.mapStatus, 'unknown', r.id);
+    assert.ok(r.purposeIds.includes('tourism'), r.id);
+    if (r.kind !== 'domestic')
+      assert.ok(
+        r.sourceIds.some((id) => sources.has(id)),
+        r.id,
+      );
+    if (r.kind === 'visa_free') {
+      assert.ok(
+        r.expression.op === 'all' &&
+          r.expression.rules.some(
+            (rule) => rule.op === 'stay.limit' && ((rule.days ?? 0) > 0 || (rule.months ?? 0) > 0),
+          ),
+        r.id,
+      );
+    }
+  }
+});
+test('conditional exemptions require the right port, document and effective dates', () => {
+  const a = fixture();
+  const result = (id: string) =>
+    evaluateRoutes(bundle, a, [id], ['p1']).find((p) => p.routeId === 'ordinary:' + id + ':base')!;
+  const trip = a.preferences.trip;
+  trip.entryOn = trip.exitOn = '2026-12-31';
+  assert.equal(result('UY').conditions.find((c) => c.code === 'policy.window')?.state, 'unknown');
+  trip.entryOn = '2027-01-01';
+  trip.exitOn = '2027-03-31';
+  assert.equal(result('UY').state, 'conditionally_available');
+  a.facts.push({
+    id: 'chip-port',
+    travelerId: 'person',
+    documentId: 'p1',
+    authorizationId: null,
+    routeId: 'ordinary:UY:base',
+    entryOn: trip.entryOn,
+    exitOn: trip.exitOn,
+    code: 'journey.uy-entry',
+    value: true,
+  });
+  assert.equal(result('UY').state, 'eligible');
+  trip.exitOn = '2027-04-01';
+  assert.equal(result('UY').state, 'not_applicable');
+  trip.exitOn = '2027-01-05';
+  for (const code of ['TN', 'PH', 'PN'])
+    assert.equal(result(code).state, 'conditionally_available', code);
+  for (const code of ['KAS', 'CYN', 'IO', 'BI', 'CV', 'SOL', 'SN', 'ME'])
+    assert.equal(result(code).state, 'required_action', code);
+});
+test('ordinary passport quotas enforce both per-entry limits and cumulative stays', () => {
+  const a = fixture();
+  const result = () =>
+    evaluateRoutes(bundle, a, ['AL'], ['p1']).find((p) => p.routeId === 'ordinary:AL:base')!;
+  a.stays.push({
+    id: 'a',
+    travelerId: 'person',
+    jurisdictionId: 'AL',
+    entryOn: '2026-07-01',
+    exitOn: '2026-09-21',
+  });
+  assert.equal(result().state, 'eligible');
+  a.stays[0].exitOn = '2026-09-22';
+  assert.equal(result().state, 'not_applicable');
+});
 function custom(rule: Rule): PolicyBundle {
   return {
     ...bundle,

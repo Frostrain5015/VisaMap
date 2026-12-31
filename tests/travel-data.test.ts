@@ -51,10 +51,14 @@ test('all China baseline records and the global directory join by unique region 
     }
   }
 });
-test('community records keep upstream verification separate from import and review dates', () => {
+test('official reviews keep upstream verification separate from import and review dates', () => {
   const policy = travelData.records.VN;
-  assert.equal(policy.quality, 'community');
-  assert.equal(policy.reviewedOn, null);
+  assert.equal(policy.quality, 'official');
+  assert.equal(policy.reviewedOn, '2026-12-31');
+  assert.deepEqual(
+    [dataCoverage.community, dataCoverage.uncovered, dataCoverage.conflict],
+    [0, 0, 0],
+  );
   assert.equal(travelData.sourceVersion, '2026-08-11');
   assert.equal(policy.upstream?.verifiedOn, null);
 });
@@ -86,19 +90,24 @@ test('official corrections override baseline without losing the original row', (
 });
 test('temporary policies do not turn future trips green beyond their known validity', () => {
   const beyondBrazil = {
-    startsOn: '2027-01-01',
-    endsOn: '2027-01-07',
+    startsOn: '2029-01-01',
+    endsOn: '2029-01-07',
     purpose: 'tourism' as const,
   };
   assert.equal(evaluate('BR', beyondBrazil).status, 'unknown');
   assert.equal(
-    evaluate('PH', { ...beyondBrazil, startsOn: '2027-01-16', endsOn: '2027-01-20' }).status,
+    evaluate('PH', { ...beyondBrazil, startsOn: '2028-01-16', endsOn: '2028-01-20' }).status,
     'unknown',
   );
   assert.equal(
-    evaluate('BR', { ...beyondBrazil, startsOn: '2026-12-31', endsOn: '2027-01-02' }).status,
+    evaluate('BR', { ...beyondBrazil, startsOn: '2028-12-31', endsOn: '2029-01-02' }).status,
     'unknown',
   );
+  for (const code of ['PH', 'BR'])
+    assert.equal(
+      evaluate(code, { ...beyondBrazil, startsOn: '2027-01-18', endsOn: '2027-01-20' }).status,
+      'free',
+    );
   assert.equal(evaluate('RU').status, 'free');
 });
 test('specific port and cumulative stay conditions remain visible, never counted as passed checks', () => {
@@ -112,7 +121,7 @@ test('specific port and cumulative stay conditions remain visible, never counted
 test('tourism reminders suppress redundant context while retaining required actions and actual failures', () => {
   assert.ok(evaluate('TH').reasons.some((reason) => reason.includes('TDAC')));
   assert.ok(evaluate('TH').reasons.every((reason) => !/工作|学习|护照/.test(reason)));
-  assert.deepEqual(evaluate('VN').reasons, []);
+  assert.ok(evaluate('VN').reasons.some((reason) => reason.includes('电子签证')));
   assert.ok(travelData.records.TH.conditions.some((condition) => condition.includes('工作')));
   const invalid = evaluate('SG', data.trip, { ...passport, expiresOn: '2027-01-01' });
   assert.equal(invalid.status, 'unknown');
@@ -134,8 +143,17 @@ test('null stay limits, policy ambiguity and uncovered territories never become 
   };
   assert.equal(getEligibility(ambiguous, passport, [], data.trip, false).status, 'unknown');
   assert.equal(evaluate('KR').status, 'required');
-  assert.equal(evaluate('GF').status, 'unknown');
-  assert.equal(findDestination('GF')?.policy?.quality, 'uncovered');
+  assert.equal(evaluate('GF').status, 'required');
+  const missing = {
+    ...findDestination('GF')!,
+    base: 'unknown' as const,
+    policy: {
+      ...findDestination('GF')!.policy!,
+      base: 'unknown' as const,
+      quality: 'uncovered' as const,
+    },
+  };
+  assert.equal(getEligibility(missing, passport, [], data.trip, false).status, 'unknown');
   const destination = { ...findDestination('SG')!, stay: null };
   assert.equal(getEligibility(destination, passport, [], data.trip, false).status, 'unknown');
 });

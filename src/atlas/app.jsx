@@ -14,7 +14,6 @@ import {
   BookUser,
   UserRound,
   PanelLeftOpen,
-  ChevronUp,
 } from 'lucide-react';
 import { useWorkspace } from './useWorkspace';
 import {
@@ -26,8 +25,6 @@ import {
   pathInfo,
   within,
   shortName,
-  colors,
-  labels,
 } from './shared.jsx';
 import { useEffect, useState, useRef, useMemo, useLayoutEffect } from 'react';
 import { gateway } from './gateway';
@@ -680,25 +677,6 @@ function Work({ snapshotData }) {
                   )}
                 </div>
               </aside>
-            )}
-            {mode === 'explore' && place ? null : mode === 'explore' ? (
-              <button id="legend" className="surface" onClick={() => show('legend')}>
-                {['free', 'owned', 'arrival', 'required', 'pending'].map((z) => (
-                  <span key={z}>
-                    <i className="chip" style={{ background: colors[z] }} />
-                    {labels[z]}
-                  </span>
-                ))}
-                {icon(ChevronUp, 14)}
-              </button>
-            ) : (
-              <div id="legend" className="surface">
-                <i
-                  className="chip"
-                  style={{ background: mode === 'trip' ? colors.visited : '#de5024' }}
-                />
-                {mode === 'plan' ? '行程顺序' : '已到访'}
-              </div>
             )}
           </>
         )}

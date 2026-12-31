@@ -118,7 +118,8 @@ function pathInfo(list, data) {
         : ['study', 'business', 'work', 'visit'].includes(s.status)
           ? 'owned'
           : s.status;
-  return { p, list, state, title: s.label, label: labels[state] ?? s.label };
+  const label = state === 'permit' ? p?.credentialRequirement?.name : undefined;
+  return { p, list, state, title: s.label, label: label ?? labels[state] ?? s.label };
 }
 function snapshot(query, result) {
   const data = queryArchive(query);

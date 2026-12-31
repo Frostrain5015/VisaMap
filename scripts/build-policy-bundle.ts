@@ -199,7 +199,11 @@ for (const documentType of bundle.documentTypes) {
           until: policy.validUntil,
           basis: 'full-trip',
         });
-      if (d.base === 'free' || d.base === 'arrival') {
+      // An arrival visa can have a discretionary stay. Never infer an unlimited visa waiver.
+      if (
+        d.base === 'free' ||
+        (d.base === 'arrival' && (d.stay !== null || policy?.arrivalStayMonths))
+      ) {
         rules.push({
           op: 'stay.limit',
           ...(policy?.stayMonths || policy?.arrivalStayMonths

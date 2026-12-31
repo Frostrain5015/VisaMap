@@ -127,7 +127,7 @@ const overrides = JSON.parse(
   await readFile(path.join(root, 'data/official-overrides.json'), 'utf8'),
 );
 for (const [code, override] of Object.entries(overrides)) {
-  if (!/^[A-Z]{2}$/.test(code)) throw new Error(`Invalid override: ${code}`);
+  if (!/^(?:[A-Z]{2}|CYN|SOL|KAS)$/.test(code)) throw new Error(`Invalid override: ${code}`);
   const baseline = records[code];
   records[code] = {
     base: 'unknown',
@@ -261,7 +261,7 @@ const snapshot = {
   issuer: 'CN',
   passportType: 'ordinary',
   sourceVersion: '2026-08-11',
-  integratedOn: '2026-10-03',
+  integratedOn: '2026-12-31',
   attribution:
     'Visa Requirements Dataset, VisaChecker.org, CC BY 4.0, version 2026-08-11. China rows extracted, normalized and supplemented by VisaMap; changes recorded separately.',
   repository: policyRepo,

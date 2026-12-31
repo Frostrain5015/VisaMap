@@ -38,6 +38,8 @@ export async function verify(api, password) {
         await page.locator('.totals strong').waitFor();
         assert.ok(Number(await page.locator('.totals strong').innerText()) > 0);
         await page.waitForTimeout(450);
+        const noLegend = async () => assert.equal(await page.locator('#legend').count(), 0);
+        await noLegend();
         await shot('home');
         if (!mobile) {
           await click('证件');
@@ -57,8 +59,14 @@ export async function verify(api, password) {
         }
         if (!mobile) {
           const flag = page.locator('.marker[data-code=JP]');
+          assert.equal(await flag.getAttribute('aria-label'), '日本，需签证');
+          assert.match(
+            await page.locator('.marker[data-code=ID]').getAttribute('aria-label'),
+            /，落地签$/,
+          );
           const box = await flag.boundingBox();
           await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          assert.equal(await page.locator('#tip span').textContent(), '需签证');
           await page.mouse.down();
           await page.mouse.move(865, 420, { steps: 9 });
           await page.mouse.up();
@@ -93,6 +101,7 @@ export async function verify(api, password) {
           await page.locator('#panel').waitFor();
           await click('行程');
           await page.locator('.station').filter({ hasText: '清水寺' }).waitFor();
+          await noLegend();
           await click('收藏夹');
           await page.locator('dialog .row').filter({ hasText: '清水寺' }).click();
           await page.locator('h1').filter({ hasText: '清水寺' }).waitFor();
@@ -108,6 +117,8 @@ export async function verify(api, password) {
         await page.getByText('Open-Meteo', { exact: true }).waitFor({ timeout: 15500 });
         await page.waitForTimeout(600);
         await shot('forecast');
+        await click('旅迹');
+        await noLegend();
         await click('个人中心');
         await click('退出登录');
         await page.locator('dialog .primary').click();

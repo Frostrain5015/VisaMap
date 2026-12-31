@@ -467,7 +467,7 @@ class Atlas {
           : this.visited.has(c)
             ? '已到访'
             : '还没有旅迹'
-        : this.info.rows.get(c)?.title || '暂无数据';
+        : this.info.rows.get(c)?.label || '暂无数据';
   }
   tone(c) {
     return this.mode === 'plan'
@@ -836,7 +836,6 @@ class Atlas {
       'modes',
       'accounts',
       'rail',
-      'legend',
       'restore',
       'attr',
       'mini',

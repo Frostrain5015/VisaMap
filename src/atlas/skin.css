@@ -593,23 +593,6 @@ input[type='checkbox'] {
 #rail button + button {
   border-top: 1px solid var(--line);
 }
-#legend {
-  bottom: 24px;
-  left: 50%;
-  translate: -50% 0;
-  min-height: 44px;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  padding: 0 18px;
-  white-space: nowrap;
-}
-#legend span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .chip {
   display: inline-block;
   flex: none;
@@ -1006,6 +989,10 @@ kbd {
 .entry details[open] svg {
   rotate: 180deg;
 }
+.entry .source a {
+  color: var(--sub);
+  text-underline-offset: 3px;
+}
 .entry .source {
   font-size: 13px;
   color: var(--sub);
@@ -1319,10 +1306,6 @@ input[type='date'] {
     --w: 326px;
     --pad: 17px;
   }
-  #legend {
-    gap: 10px;
-    padding: 0 12px;
-  }
   #modes {
     --mw: 80px;
   }
@@ -1336,13 +1319,6 @@ input[type='date'] {
   }
 }
 @media (max-width: 910px) {
-  #legend {
-    font-size: 12px;
-    gap: 8px;
-  }
-  #legend span {
-    gap: 4px;
-  }
   #accounts .passport {
     display: none;
   }
@@ -1370,9 +1346,6 @@ input[type='date'] {
   #brand,
   #accounts {
     top: 15px;
-  }
-  #legend {
-    bottom: 10px;
   }
   #attr,
   #scale {
@@ -1590,7 +1563,6 @@ input[type='date'] {
     width: 43px;
     height: 43px;
   }
-  #legend,
   #scale {
     display: none;
   }
