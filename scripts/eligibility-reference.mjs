@@ -71,6 +71,20 @@ async function run(mode = 'MAP', destinations = targets) {
 }
 await run();
 await run('SPECIFIC');
+archive.facts = [
+  {
+    travelerId: 't',
+    documentId: 'ordinary',
+    routeId: null,
+    authorizationId: null,
+    entryOn: null,
+    exitOn: null,
+    code: 'document.no-israel-record',
+    value: false,
+  },
+];
+await run('MAP', ['IR', 'LB', 'GE', 'TN', 'TW', 'GL']);
+archive.facts = [];
 const stay = {
   travelerId: 't',
   documentId: 'ordinary',

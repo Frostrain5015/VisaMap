@@ -9,6 +9,7 @@ import type { ArchiveV2 } from '../src/model/v2';
 import { parseArchiveV2 } from '../src/model/v2';
 import { migrateArchiveV1 } from '../src/model/migrate';
 import { projectArchiveV1 } from '../src/model/compatibility';
+import { pathPriority, hasVisaFreePath } from '../src/entryPresentation';
 import { seedData } from '../src/domain';
 import { parseEligibilityResponse } from '../src/engine/response';
 export const bundle = parsePolicyBundle(seedRaw)!;
@@ -100,7 +101,7 @@ test('conditional exemptions require the right port, document and effective date
   trip.exitOn = '2027-04-01';
   assert.equal(result('UY').state, 'not_applicable');
   trip.exitOn = '2027-01-05';
-  for (const code of ['TN', 'PH', 'PN'])
+  for (const code of ['PH', 'PN'])
     assert.equal(result(code).state, 'conditionally_available', code);
   for (const code of ['KAS', 'CYN', 'IO', 'BI', 'CV', 'SOL', 'SN', 'ME'])
     assert.equal(result(code).state, 'required_action', code);
@@ -119,6 +120,50 @@ test('ordinary passport quotas enforce both per-entry limits and cumulative stay
   assert.equal(result().state, 'eligible');
   a.stays[0].exitOn = '2026-09-22';
   assert.equal(result().state, 'not_applicable');
+});
+test('missing routine documents do not trigger confirmations, negative and conflicting facts still matter', () => {
+  const a = fixture();
+  a.travelers[0].birthOn = null;
+  a.documents[0].issuedOn = null;
+  a.preferences.trip.entryOn = '2027-01-01';
+  a.preferences.trip.exitOn = '2027-01-07';
+  const routes = (id: string) =>
+    evaluateRoutes(bundle, a, [id], ['p1'])
+      .filter((p) => p.enabled)
+      .sort((x, y) => pathPriority(x) - pathPriority(y));
+  for (const [id, status] of Object.entries({
+    IR: 'free',
+    GE: 'free',
+    TN: 'free',
+    LB: 'arrival',
+    TW: 'permit',
+    GL: 'required',
+    KH: 'arrival',
+    TJ: 'evisa',
+  })) {
+    const rows = routes(id);
+    assert.equal(rows[0].mapStatus, status, id);
+    assert.equal(rows[0].state, status === 'free' ? 'eligible' : 'required_action', id);
+    assert.ok(!rows[0].conditions.some((c) => c.input?.kind === 'confirmation'), id);
+    assert.equal(hasVisaFreePath(rows), status === 'free', id);
+  }
+  a.facts.push({
+    id: 'f',
+    travelerId: 'person',
+    documentId: 'p1',
+    authorizationId: null,
+    routeId: null,
+    entryOn: null,
+    exitOn: null,
+    code: 'document.no-israel-record',
+    value: false,
+  });
+  const iran = () => routes('IR').find((p) => p.routeId === 'ordinary:IR:base')!;
+  assert.equal(iran().state, 'not_applicable');
+  a.facts.push({ ...a.facts[0], id: 'f2', value: true });
+  assert.equal(iran().state, 'conditionally_available');
+  a.travelers[0].birthOn = '1972-01-01';
+  assert.equal(routes('TJ')[0].state, 'eligible');
 });
 function custom(rule: Rule): PolicyBundle {
   return {

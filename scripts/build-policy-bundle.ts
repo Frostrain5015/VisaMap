@@ -17,7 +17,9 @@ import type { Passport } from '../src/domain';
 
 interface Constraints {
   quota?: Omit<Extract<Rule, { op: 'stay.quota' }>, 'op'>;
-  facts?: { code: string; message: string }[];
+  facts?: { code: string; message: string; ifRecorded?: boolean }[];
+  authorizationOnly?: boolean;
+  prominentNote?: number;
   issuedWithinYears?: number;
   passportDaysAfterExit?: number;
   passportMonthsAfterExit?: number;
@@ -166,6 +168,11 @@ for (const documentType of bundle.documentTypes) {
       ],
       credentialRequirement: credentialRequirement(d, 'tourism', document),
     };
+    if (inherited?.prominentNote !== undefined) {
+      const note = base.notes[inherited.prominentNote];
+      if (!note) throw new Error('Missing prominent note for ' + base.id);
+      note.prominent = true;
+    }
     if (d.code === documentType.issuerId)
       bundle.routes.push({
         ...base,
@@ -184,7 +191,11 @@ for (const documentType of bundle.documentTypes) {
         ],
       });
     else {
-      const rules: Rule[] = [...common, ...extra(inherited), ...extra(destinationRules)];
+      const rules: Rule[] = [
+        ...common,
+        ...extra(inherited),
+        ...(destinationRules?.authorizationOnly ? [] : extra(destinationRules)),
+      ];
       if (policy?.minPassportMonths || policy?.minPassportDays)
         rules.push({
           op: 'document.valid',

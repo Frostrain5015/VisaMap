@@ -83,9 +83,11 @@
       "facts": [
         {
           "code": "insurance.ge",
-          "message": "须持覆盖完整旅行的医疗及意外保险，保额至少30000格鲁吉亚拉里，并携带英文或格鲁吉亚文保单。"
+          "message": "须持覆盖完整旅行的医疗及意外保险，保额至少30000格鲁吉亚拉里，并携带英文或格鲁吉亚文保单。",
+          "ifRecorded": true
         }
-      ]
+      ],
+      "prominentNote": 1
     },
     "ordinary:BR": {
       "quota": {
@@ -125,14 +127,6 @@
         }
       ]
     },
-    "ordinary:TW": {
-      "facts": [
-        {
-          "code": "journey.tw-overseas-departure",
-          "message": "必须从中国大陆境外飞往台湾，并符合旅居境外大陆居民观光许可资格。"
-        }
-      ]
-    },
     "ordinary:KR-49": {
       "facts": [
         {
@@ -161,17 +155,21 @@
       "facts": [
         {
           "code": "document.no-israel-record",
-          "message": "护照须无以色列签证或出入境记录。"
+          "message": "护照须无以色列签证或出入境记录。",
+          "ifRecorded": true
         }
-      ]
+      ],
+      "prominentNote": 0
     },
     "ordinary:LB": {
       "facts": [
         {
           "code": "document.no-israel-record",
-          "message": "护照须无以色列签证或出入境记录。"
+          "message": "护照须无以色列签证或出入境记录。",
+          "ifRecorded": true
         }
-      ]
+      ],
+      "prominentNote": 0
     },
     "hksar:MO": {
       "facts": [
@@ -280,9 +278,11 @@
       "facts": [
         {
           "code": "journey.tn-entry",
-          "message": "已备好全程已付款酒店订单及往返机票"
+          "message": "已备好全程已付款酒店订单及往返机票",
+          "ifRecorded": true
         }
-      ]
+      ],
+      "prominentNote": 0
     },
     "ordinary:UY": {
       "facts": [
@@ -319,7 +319,8 @@
           "code": "journey.schengen-return",
           "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
         }
-      ]
+      ],
+      "authorizationOnly": true
     }
   },
   "authorizations": {
@@ -394,6 +395,14 @@
     "MO:T": {
       "documentTypeIds": [
         "hkmo"
+      ]
+    },
+    "TW:ENTRY-TOURISM": {
+      "facts": [
+        {
+          "code": "journey.tw-overseas-departure",
+          "message": "必须从中国大陆境外飞往台湾，并符合旅居境外大陆居民观光许可资格。"
+        }
       ]
     }
   },

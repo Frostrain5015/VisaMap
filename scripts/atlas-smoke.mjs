@@ -64,6 +64,19 @@ export async function verify(api, password) {
             await page.locator('.marker[data-code=ID]').getAttribute('aria-label'),
             /，落地签$/,
           );
+          for (const [code, label] of Object.entries({
+            GE: '免签',
+            TN: '免签',
+            IR: '免签',
+            LB: '落地签',
+            KH: '落地签',
+            TJ: '电子签证',
+            PH: '指定机场免签',
+            HK: '过境免签',
+          })) {
+            const node = page.locator('.marker[data-code=' + code + ']');
+            assert.ok((await node.getAttribute('aria-label'))?.endsWith('，' + label), code);
+          }
           const box = await flag.boundingBox();
           await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
           assert.equal(await page.locator('#tip span').textContent(), '需签证');

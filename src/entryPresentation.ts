@@ -2,14 +2,27 @@ import type { AppData, Eligibility } from './domain';
 import { STATUS } from './domain';
 import type { EvaluatedPath } from './engine/contracts';
 
+// An unverified age exception or an expired waiver must not hide a current visa route.
+function unverifiedException(p: EvaluatedPath) {
+  return (
+    p.kind === 'visa_free' &&
+    p.state === 'conditionally_available' &&
+    p.conditions.some(
+      (c) => c.state === 'unknown' && (c.code === 'policy.window' || c.code === 'age.minimum'),
+    )
+  );
+}
+
 export const pathPriority = (p: EvaluatedPath) =>
   p.state === 'eligible' && p.enabled
     ? 0
-    : p.state === 'conditionally_available'
-      ? 1
-      : p.state === 'required_action'
-        ? 2
-        : 3;
+    : unverifiedException(p)
+      ? 2.5
+      : p.state === 'conditionally_available'
+        ? 1
+        : p.state === 'required_action'
+          ? 2
+          : 3;
 export function summarizePaths(paths: EvaluatedPath[], data: AppData): Eligibility {
   const ordered = [...paths]
     .filter((p) => p.enabled)
@@ -62,6 +75,7 @@ export function hasVisaFreePath(paths: readonly EvaluatedPath[]): boolean {
   return paths.some(
     (path) =>
       path.enabled &&
+      !unverifiedException(path) &&
       path.kind === 'visa_free' &&
       (path.state === 'eligible' || path.state === 'conditionally_available'),
   );

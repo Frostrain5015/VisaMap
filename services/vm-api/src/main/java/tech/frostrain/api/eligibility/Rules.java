@@ -35,7 +35,9 @@ record Rules(JsonNode archive, JsonNode traveler, JsonNode document, JsonNode au
         return values.contains(FAIL) ? FAIL : values.contains(NA) ? NA : values.contains(UNKNOWN) ? UNKNOWN : PASS;
     }
 
-    private JsonNode fact(String code) {
+    private record Fact(boolean recorded, JsonNode value) {}
+    private JsonNode fact(String code) { return lookupFact(code).value(); }
+    private Fact lookupFact(String code) {
         String[] keys = {"documentId","authorizationId","routeId","entryOn","exitOn"};
         String[] scope = {id(document),id(auth),id(route),entry.toString(),exit.toString()};
         JsonNode value = null;
@@ -54,7 +56,7 @@ record Rules(JsonNode archive, JsonNode traveler, JsonNode document, JsonNode au
                 value = f.get("value");
             } else if (score == best && !Objects.equals(value,f.get("value"))) value = null;
         }
-        return value;
+        return new Fact(best >= 0, value);
     }
 
     private String confirmed(String code) {
@@ -258,7 +260,10 @@ record Rules(JsonNode archive, JsonNode traveler, JsonNode document, JsonNode au
             }
             case "fact.confirmed" -> {
                 code = str(rule,"code");
-                state = confirmed(code);
+                var answer = lookupFact(code);
+                if (flag(rule,"ifRecorded") && !answer.recorded()) return new Result(PASS,List.of());
+                var value = answer.value();
+                state = value != null && value.isBoolean() ? check(value.asBoolean()) : UNKNOWN;
                 message = str(rule,"message");
                 input = Map.of("kind","confirmation","code",code);
             }

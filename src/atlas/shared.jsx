@@ -101,6 +101,15 @@ const match = (d, q) =>
     .join(' ')
     .toLowerCase()
     .includes(q.trim().toLowerCase());
+const conditionalLabels = {
+  'journey.hk-transit': '过境免签',
+  'journey.mo-transit': '过境免签',
+  'journey.ph-airport': '指定机场免签',
+  'journey.uy-entry': '指定口岸免签',
+  'journey.jeju-direct': '直达免签',
+  'journey.phu-quoc': '岛内免签',
+  'journey.pn-entry': '同船抵离免签',
+};
 function pathInfo(list, data) {
   const s = summarizePaths(list, data);
   const p = list.filter((a) => a.enabled).sort((a, b) => pathPriority(a) - pathPriority(b))[0];
@@ -118,7 +127,13 @@ function pathInfo(list, data) {
         : ['study', 'business', 'work', 'visit'].includes(s.status)
           ? 'owned'
           : s.status;
-  const label = state === 'permit' ? p?.credentialRequirement?.name : undefined;
+  const missing = p?.conditions.filter((c) => c.state === 'unknown') ?? [];
+  let label = state === 'permit' ? p?.credentialRequirement?.name : undefined;
+  if (s.status === 'evisa') label = '电子签证';
+  if (state === 'pending' && p.kind === 'visa_free' && missing.length === 1) {
+    label = conditionalLabels[missing[0].code];
+    if (missing[0].code === 'policy.window') label = '政策期外';
+  }
   return { p, list, state, title: s.label, label: label ?? labels[state] ?? s.label };
 }
 function snapshot(query, result) {

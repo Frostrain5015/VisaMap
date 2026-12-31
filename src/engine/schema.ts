@@ -50,6 +50,7 @@ export function isRule(value: unknown, depth = 0): value is Rule {
       );
     case 'fact.confirmed':
       return (
+        (value.ifRecorded === undefined || typeof value.ifRecorded === 'boolean') &&
         typeof value.code === 'string' &&
         value.code.length > 0 &&
         value.code.length <= 128 &&

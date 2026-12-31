@@ -92,6 +92,11 @@ function Entry({ a, row, stop }) {
         {row?.state === 'owned' && <span>已持授权</span>}
       </div>
       {restriction && <p>{trim(restriction)}</p>}
+      {p?.notes
+        ?.filter((t) => t.prominent)
+        .map((t) => (
+          <p key={t.text}>{trim(t.text)}</p>
+        ))}
       {limit && (
         <p>
           {trim(limit.message)
@@ -117,7 +122,7 @@ function Entry({ a, row, stop }) {
               <p key={i}>{trim(t.message)}</p>
             ))}
           {p.notes
-            ?.filter((t) => t.text !== restriction)
+            ?.filter((t) => !t.prominent && t.text !== restriction)
             .map((t, i) => (
               <p key={i}>{trim(t.text)}</p>
             ))}

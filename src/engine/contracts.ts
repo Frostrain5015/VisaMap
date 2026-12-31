@@ -18,7 +18,7 @@ export type Rule =
   | { op: 'purpose.in'; values: string[] }
   | { op: 'policy.window'; from: string | null; until: string | null; basis: 'entry' | 'full-trip' }
   | { op: 'age.minimum'; years: number }
-  | { op: 'fact.confirmed'; code: string; message: string }
+  | { op: 'fact.confirmed'; code: string; message: string; ifRecorded?: boolean }
   | { op: 'stay.limit'; days?: number; months?: number; singleDays?: number; useGranted?: boolean }
   | {
       op: 'stay.quota';
@@ -66,7 +66,7 @@ export interface RouteDefinition {
   expression: Rule;
   sourceIds: string[];
   coverage: 'reviewed' | 'partial' | 'conflict' | 'uncovered';
-  notes: { text: string; target: 'document' | 'authorization' | 'path' }[];
+  notes: { text: string; prominent?: boolean; target: 'document' | 'authorization' | 'path' }[];
   credentialRequirement?: {
     name: string;
     description: string;

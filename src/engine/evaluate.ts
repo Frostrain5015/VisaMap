@@ -40,7 +40,7 @@ export function combine(states: readonly CheckState[], mode: 'all' | 'any'): Che
 }
 const negate = (state: CheckState): CheckState =>
   state === 'pass' ? 'fail' : state === 'fail' ? 'pass' : state;
-function fact(context: EngineContext, code: string): boolean | string | number | undefined {
+function lookupFact(context: EngineContext, code: string) {
   const matches = context.archive.facts.filter(
     (item) =>
       item.code === code &&
@@ -57,8 +57,13 @@ function fact(context: EngineContext, code: string): boolean | string | number |
     ).length;
   const specificity = Math.max(-1, ...matches.map(score));
   const values = matches.filter((item) => score(item) === specificity).map((item) => item.value);
-  if (!values.length || values.some((value) => value !== values[0])) return undefined;
-  return values[0];
+  return {
+    recorded: values.length > 0,
+    value: values.every((v) => v === values[0]) ? values[0] : undefined,
+  };
+}
+function fact(context: EngineContext, code: string) {
+  return lookupFact(context, code).value;
 }
 function quotaWindow(
   rule: Extract<Rule, { op: 'stay.quota' }>,
@@ -223,7 +228,8 @@ export function evaluateRule(
       break;
     }
     case 'fact.confirmed': {
-      const answer = fact(context, rule.code);
+      const { recorded, value: answer } = lookupFact(context, rule.code);
+      if (rule.ifRecorded && !recorded) return { state: 'pass', conditions: [] };
       state = answer === true ? 'pass' : answer === false ? 'fail' : 'unknown';
       message = rule.message;
       break;
