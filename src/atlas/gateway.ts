@@ -1,4 +1,10 @@
-import type { PolicyBundle } from '../engine/contracts';
+import type { EligibilityV2Response, PolicyBundle } from '../engine/contracts';
+
+export interface Assessment extends EligibilityV2Response {
+  revision: number;
+  baselineIds: string[];
+  itinerary: Record<string, EligibilityV2Response['results'][number]>;
+}
 
 export interface Session {
   csrfToken: string;
@@ -143,7 +149,9 @@ export const gateway = {
     reset();
   },
   directory: () => get<Directory>('atlas'),
-  policy: () => get<PolicyBundle>('policies'),
+  policy: () => get<Pick<PolicyBundle, 'sources'>>('policies'),
+  evaluate: (revision: number, signal: AbortSignal) =>
+    get<Assessment>('evaluations?revision=' + revision, { signal }),
   tile: (key: string, signal: AbortSignal) =>
     get<Tile>('atlas/' + key.replaceAll(',', '/'), { signal }),
   weather: (cityId: number, signal: AbortSignal) =>

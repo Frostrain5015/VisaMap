@@ -61,6 +61,12 @@ function SideTitle({ a, name, extra }) {
   );
 }
 function Entry({ a, row, stop }) {
+  if (a.info.pending)
+    return (
+      <section className="empty" role="status">
+        {a.failed ? '入境查询失败' : '正在查询入境条件'}
+      </section>
+    );
   if (!a.info.data)
     return (
       <section className="empty">

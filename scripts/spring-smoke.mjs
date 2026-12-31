@@ -45,6 +45,7 @@ try {
     '/api/v2/workspace',
     '/api/v2/atlas',
     '/api/v2/policies',
+    '/api/v2/evaluations?revision=0',
     '/api/v2/briefings/1857910/weather',
   ]) {
     assert.equal((await fetch(api + path)).status, 401, path);
@@ -117,6 +118,17 @@ try {
   assert.equal((await put(state)).status, 200);
   assert.equal((await put(state)).status, 409);
   assert.equal((await (await request('/api/v2/workspace')).json()).state.line[0].city, '京都');
+  const policy = await (await request('/api/v2/policies')).json();
+  assert.ok(policy.sources.length && !policy.routes);
+  assert.equal((await request('/api/v2/evaluations?revision=0')).status, 409);
+  const evaluation = await (await request('/api/v2/evaluations?revision=1')).json();
+  assert.equal(evaluation.revision, 1);
+  assert.ok(evaluation.results.length > 200);
+  assert.deepEqual(
+    evaluation.itinerary['1'],
+    evaluation.results.find((d) => d.destinationId === 'JP'),
+  );
+  assert.ok(evaluation.baselineIds.length > 0);
   if (process.argv.includes('--live') || process.argv.includes('--browser')) {
     const url = '/api/v2/briefings/1857910/weather';
     const weather = await request(url);
@@ -155,7 +167,13 @@ try {
     worker.kill();
     await exited;
     assert.equal((await request('/api/v2/briefings/1857910/weather')).status, 503);
-    assert.equal((await put(state, 1)).status, 200);
+    const group = { ...state.line[0], entryId: 'joint' };
+    const next = { ...state, line: [group, { ...group, id: '2', end: '2040-12-31' }] };
+    assert.equal((await put(next, 1)).status, 200);
+    const updated = await (await request('/api/v2/evaluations?revision=2')).json();
+    assert.deepEqual(updated.itinerary['1'], updated.itinerary['2']);
+    assert.notDeepEqual(updated.itinerary['1'], evaluation.itinerary['1']);
+    assert.deepEqual(updated.results, evaluation.results);
     console.log('PASS real collector outage isolated from workspace writes');
   }
   assert.equal(

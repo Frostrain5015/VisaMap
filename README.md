@@ -14,13 +14,13 @@
 | vm-collector | 127.0.0.1:8791 | 调用天气供应商，按城市坐标合并并发请求并缓存。读取 `VM_COLLECTOR_SECRET`、`VM_WEATHER_URL` 和 `VM_WEATHER_TTL` |
 | vm-notifier | 127.0.0.1:8792 | 接收出发提醒、去重、按版本读取站内状态。读取 `VM_NOTIFIER_SECRET`、`VM_NOTIFIER_JDBC_URL`、`VM_NOTIFIER_DB_USER`、`VM_NOTIFIER_DB_PASSWORD` |
 
-生产构建执行 `npm run build` 和 `npm run build:services`。按 [.env.example](./.env.example) 分进程注入环境变量，分别从项目根目录启动 `services/vm-*/target/` 下的可执行 JAR。API 与通知器使用各自的新 PostgreSQL 库或隔离 schema，Flyway 分别迁移。旧档案暂无自动导入，保留旧库。Frost ID 需配置 HTTPS 的 `VISAMAP_APP_URL`、`FROST_ID_ISSUER`、`FROST_ID_CLIENT_ID` 和 `FROST_ID_CLIENT_SECRET`，回调路径为 `/api/auth/callback`。只向浏览器开放 vm-api。同机通过回环地址通信，跨机使用 HTTPS。两个内部服务分别生成密钥，网关使用对应的 `VM_COLLECTOR_URL`、`VM_NOTIFIER_URL` 和密钥。每个进程的健康检查为 `/actuator/health`。
+生产构建执行 `npm run build` 和 `npm run build:services`。按 [.env.example](./.env.example) 分进程注入环境变量，分别从项目根目录启动 `services/vm-*/target/` 下的可执行 JAR。API 与通知器使用各自的新 PostgreSQL 库或隔离 schema，Flyway 分别迁移。旧档案的迁移与回退见第 9 节。Frost ID 需配置 HTTPS 的 `VISAMAP_APP_URL`、`FROST_ID_ISSUER`、`FROST_ID_CLIENT_ID` 和 `FROST_ID_CLIENT_SECRET`，回调路径为 `/api/auth/callback`。只向浏览器开放 vm-api。同机通过回环地址通信，跨机使用 HTTPS。两个内部服务分别生成密钥，网关使用对应的 `VM_COLLECTOR_URL`、`VM_NOTIFIER_URL` 和密钥。每个进程的健康检查为 `/actuator/health`。
 
 - `npm run check` 运行现有规则测试、数据校验和前后端构建。旧版 Hono 服务和 MapLibre 页面保留供迁移回归，旧页面单独通过 `npm run build:legacy` 构建。
 - 构建三个 JAR 后，`npm run test:spring` 用隔离数据库检验鉴权、并发写入、地图数据、提醒投递和采集进程停机。测试端口为 18787、18791、18792。
 - `npm run test:weather` 经过网关请求 Open-Meteo，核验数据及缓存。前端构建后执行 `npm run test:atlas`，用 Chrome 走查桌面和手机端，需要联网。
 
-以下章节描述完整设计。当前以版本化的 `GET / PUT /api/v2/workspace` 保存个人档案，写入时检查版本，冲突返回 409。地图通过 `/api/v2/atlas` 加载目录，按需请求 `/api/v2/atlas/{z}/{x}/{y}`。入境计算沿用浏览器中的 TypeScript 规则引擎，政策包通过受保护的 `/api/v2/policies` 获取。支付与景点为随版本发布的目录。Java 核对引擎、历史签证迁移、独立业务表和外部邮件投递仍在迁移计划内。
+以下章节描述完整设计。当前以版本化的 `GET / PUT /api/v2/workspace` 保存个人档案，写入时检查版本，冲突返回 409。地图通过 `/api/v2/atlas` 加载目录，按需请求 `/api/v2/atlas/{z}/{x}/{y}`。地图和行程通过 `GET /api/v2/evaluations?revision=N` 读取同一版入境结果。vm-api 从 Frost ID 会话确定账号，检查档案版本后用 Java 计算各目的地路径、无签证基线和逐站结果。政策包在进程启动时加载，`/api/v2/policies` 只返回引用来源。支付与景点随目录发布。
 
 [任务与边界](#tasks)　[进程与模块](#modules)　[领域模型](#model)　[城市与地点](#places)　[判断流程](#decision)　[通信契约](#contracts)　[数据与通知](#providers)　[交互系统](#interaction)　[性能与验收](#quality)　[迁移与回退](#migration)
 
@@ -438,6 +438,14 @@ sequenceDiagram
 | 3 迁写 | 先扩表、回填和核对，再按账号冻结旧写、追平增量、切换唯一写入者。保留历史主键。已计划记录只迁为计划，来源不明进入复核队列 | 迁移脚本可重跑。新写入前可切回旧写。新写入后先停写、回放增量并对账，不允许盲切或双写 |
 | 4 旅行助手 | 上线逐站核对、收藏、旅迹确认，独立启用天气、支付及通知。按内部账号、5%、25%、全量放行 | 按模块关闭入口，保留用户数据。旧字段只在观察期和恢复演练结束后收缩 |
 
+### 已上线的迁移路径
+
+`npm run build:services` 会执行 `EngineParityTest`，需先在仓库根目录运行 `npm ci`。测试通过 Node 直接调用旧版 `calculateSnapshot` 和 `evaluateBatch`，按目的地比较完整路径、推荐、条件与来源。两个入口各自保留原有顺序和推荐逻辑。地图按政策包顺序选第一条启用且符合条件的路径。旧接口按数据库顺序排列，无符合条件的路径时推荐第一项。线上使用地图逻辑。
+
+迁移前备份两个数据库。新库先由 Flyway 建表，设置 `PGHOST`、`VM_SOURCE_DB`、`VM_TARGET_DB` 和 `FROST_ID_ISSUER`。在数据库主机运行 `node --import tsx scripts/migrate-legacy.mjs` 试迁，核对档案数、政策哈希和路径数，再追加 `--apply` 提交。旧库只读。脚本按签发方和用户标识绑定工作区，保留档案版本、证件、授权、事实和历史。没有城市记录的历史只定位到所属地区。首批支持单旅客、旅游目的和现有三类证件，遇到其他档案结构或版本冲突会整批回滚。
+
+切换前先在独立端口核对真实档案和登录回调。停止旧写入后再次试迁，核对通过再切换反向代理。保留旧服务、站点配置与数据库。回退时冻结新写入并备份，对照 `workspace.revision` 与 `legacy_archive.source_revision`。如有新增账号或档案更新，先核对并迁回增量。两个版本的会话独立，切换后需重新登录。
+
 ### 原型走查
 
 用浏览器打开 [VisaMap.html](./VisaMap.html)，选择「使用演示账号登录」。演示时钟固定在 2026 年 12 月 30 日，档案、城市资料与外部服务响应均为示例。退出或刷新后重置。
@@ -448,6 +456,6 @@ sequenceDiagram
 
 原型内置 35,007 条城市记录，从中选取 51 座城市展示 112 个景点。主路径可用日本、泰国、法国等多城市样例体验。原型把 [GeoNames](https://www.geonames.org/) 城市子集、精选景点、[OpenFreeMap](https://openfreemap.org/) 的局部道路和水系内嵌在一个文件里。矢量地图来自 [OpenMapTiles](https://openmaptiles.org/) 和 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。首版演示用 GeoNames ID 和有限的手工别名，未收录街区的城市保留区域定位。模拟数据仅用于走查交互。完整目录同步、空间检索与持久化按第 3 节实施。
 
-现有应用仍按 `npm ci`、`npm run dev:api`、`npm run dev` 启动，`npm run check` 执行现有回归。当前运行契约见 [档案模型](src/model/v2.ts)、[规则契约](src/engine/contracts.ts)、[数据库迁移](apps/api/migrations) 和 [验证脚本](scripts)。旧发布与数据库恢复信息保留在 [部署记录](docs/云端部署-2026-10-06.md)，旧认证配置见 [Frost ID 接入记录](docs/Frost-ID接入与用户中心.md)。政策核对材料、许可和历史运维记录仅作来源追溯。功能分支以待合入的主线为基线，分开提交设计、规则、迁移和界面，不把工作区其他改动带入发布。
+旧版服务可通过 `npm run dev:api` 启动，`npm run check` 执行现有回归。旧版契约见 [档案模型](src/model/v2.ts)、[规则契约](src/engine/contracts.ts)、[数据库迁移](apps/api/migrations) 和 [验证脚本](scripts)。旧发布与数据库恢复信息保留在 [部署记录](docs/云端部署-2026-10-06.md)，旧认证配置见 [Frost ID 接入记录](docs/Frost-ID接入与用户中心.md)。政策核对材料、许可和历史运维记录仅作来源追溯。功能分支以待合入的主线为基线，分开提交设计、规则、迁移和界面，不把工作区其他改动带入发布。
 
 实施选型参阅 [Spring Boot 系统要求](https://docs.spring.io/spring-boot/system-requirements.html)、[Spring Modulith 兼容矩阵](https://docs.spring.io/spring-modulith/reference/appendix.html) 和 [事件发布机制](https://docs.spring.io/spring-modulith/reference/events.html)。

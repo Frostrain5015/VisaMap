@@ -1,10 +1,7 @@
 import { addDays } from '../domain.ts';
 import { allDestinations, flagCodeFor } from '../destinations.ts';
-import { RES, bundle } from './resources.jsx';
+import { RES } from './resources.jsx';
 import { summarizePaths, pathPriority } from '../entryPresentation.ts';
-import { migrateArchiveV1 } from '../model/migrate.ts';
-import { calculateSnapshot } from '../engine/snapshot.ts';
-import { summarizeMobility } from '../mobility.ts';
 import { icon } from './art.jsx';
 import { Globe2 } from 'lucide-react';
 const day = new Date().toLocaleDateString('sv-SE');
@@ -123,46 +120,31 @@ function pathInfo(list, data) {
           : s.status;
   return { p, list, state, title: s.label, label: labels[state] ?? s.label };
 }
-function snapshot(query, stays, facts) {
+function snapshot(query, result) {
   const data = queryArchive(query);
   const selected = profiles.filter((d) => query.ids.includes(d.id));
-  if (!data)
+  if (!data || !result)
     return {
+      pending: !!data,
       rows: new Map(),
       stats: { reachableIds: [], addedIds: [] },
       selected,
       data,
       issuers: selected.map((d) => d.issuer),
     };
-  const arc = migrateArchiveV1(data);
-  arc.facts = facts;
-  arc.stays = entryGroups(stays).map((t) => ({
-    id: t.id,
-    travelerId: 'traveler-primary',
-    jurisdictionId: t.code,
-    status: t.start > day ? 'planned' : 'actual',
-    kind: 'visit',
-    entryOn: t.start,
-    exitOn: t.end,
-    documentId: t.doc ?? 'passport-cn',
-  }));
-  const dest = bundle.destinations.map((d) => d.id),
-    exclude = new Set([
-      ...allDestinations.filter((d) => d.parentCode).map((d) => d.code),
-      ...selected.map((d) => d.issuer),
-    ]);
-  const result = calculateSnapshot(bundle, arc, dest, query.ids);
-  const baseRes = calculateSnapshot(
-    bundle,
-    {
-      ...arc,
-      authorizations: [],
-      preferences: { ...arc.preferences, includeAuthorizations: false },
-    },
-    dest,
-    query.ids,
-  );
-  const stats = summarizeMobility(baseRes, result, exclude);
+  const exclude = new Set([
+    ...allDestinations.filter((d) => d.parentCode).map((d) => d.code),
+    ...selected.map((d) => d.issuer),
+  ]);
+  const baselineIds = result.baselineIds.filter((id) => !exclude.has(id));
+  const reachableIds = result.results
+    .filter((d) => d.suggestedPathId && !exclude.has(d.destinationId))
+    .map((d) => d.destinationId);
+  const stats = {
+    baselineIds,
+    reachableIds,
+    addedIds: reachableIds.filter((id) => !baselineIds.includes(id)),
+  };
   const rows = new Map(result.results.map((d) => [d.destinationId, pathInfo(d.paths, data)]));
   return { rows, stats, selected, data, issuers: selected.map((d) => d.issuer) };
 }

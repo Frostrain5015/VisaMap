@@ -22,9 +22,7 @@ import {
   small,
   reduce,
   snapshot,
-  queryArchive,
   entryGroups,
-  find,
   pathInfo,
   within,
   shortName,
@@ -35,9 +33,7 @@ import { useEffect, useState, useRef, useMemo, useLayoutEffect } from 'react';
 import { gateway } from './gateway';
 import { posters, Gallery } from './posters.jsx';
 import { cityIndex, cart, lookup, siteKey } from './catalog.jsx';
-import { primaryCity, bundle } from './resources.jsx';
-import { migrateArchiveV1 } from '../model/migrate.ts';
-import { calculateSnapshot } from '../engine/snapshot.ts';
+import { primaryCity } from './resources.jsx';
 import { includes, Detail, Explore, Plan, Journeys, Modal } from './panels.jsx';
 import { Atlas } from './chart.jsx';
 import { Country } from './places.jsx';
@@ -79,16 +75,19 @@ function Rail({ a }) {
   );
 }
 function Work({ snapshotData }) {
-  const { state, setter, status, retry } = useWorkspace(snapshotData, {
-    query: initial,
-    facts: [],
-    tools: [],
-    line: [],
-    trips: [],
-    favs: [],
-    reminders: false,
-  });
-  const { query, facts, tools, line, trips, favs, reminders } = state;
+  const { state, setter, status, retry, result, failed, retryEvaluation } = useWorkspace(
+    snapshotData,
+    {
+      query: initial,
+      facts: [],
+      tools: [],
+      line: [],
+      trips: [],
+      favs: [],
+      reminders: false,
+    },
+  );
+  const { query, tools, line, trips, favs, reminders } = state;
   const setQuery = setter('query'),
     setFacts = setter('facts'),
     setTools = setter('tools'),
@@ -298,61 +297,14 @@ function Work({ snapshotData }) {
     () => (sel && !city && mode === 'explore' ? lookup(nav.filter, sel, true).map((x) => x.t) : []),
     [sel, city, mode, nav.filter],
   );
-  const info = useMemo(() => snapshot(query, trips, facts), [query, trips, facts]);
+  const info = useMemo(() => snapshot(query, result), [query, result]);
   const assessments = useMemo(() => {
-    const m = new Map();
-    const data = queryArchive(query);
-    if (!data) return m;
-    const arc = migrateArchiveV1(data);
-    arc.facts = facts;
-    arc.stays = entryGroups(trips).map((t) => ({
-      id: t.id,
-      travelerId: 'traveler-primary',
-      jurisdictionId: t.code,
-      entryOn: t.start,
-      exitOn: t.end,
-      status: 'actual',
-      kind: 'visit',
-      documentId: t.doc || 'passport-cn',
-    }));
-    for (const t of entryGroups(line)) {
-      if (t.recorded) continue;
-      arc.preferences.trip = {
-        ...arc.preferences.trip,
-        entryOn: t.start,
-        exitOn: t.end,
-        purposeId: 'tourism',
-      };
-      const paths = calculateSnapshot(bundle, arc, [t.code], query.ids).results[0].paths;
-      if (t.code && find(t.code))
-        m.set(
-          t.id,
-          pathInfo(paths, {
-            ...data,
-            trip: { purpose: 'tourism', startsOn: t.start, endsOn: t.end },
-          }),
-        );
-      const r = m.get(t.id);
-      for (const visit of t.visits) m.set(visit.id, r);
-      if (r?.p?.state === 'eligible')
-        arc.stays = [
-          ...arc.stays,
-          {
-            id: t.id,
-            travelerId: 'traveler-primary',
-            jurisdictionId: t.code,
-            entryOn: t.start,
-            exitOn: t.end,
-            status: 'actual',
-            kind: 'visit',
-            documentId: r.p.documentId,
-            authorizationId: r.p.authorizationId,
-            usesAuthorizationEntry: !!r.p.authorizationId,
-          },
-        ];
-    }
-    return m;
-  }, [line, query, trips, facts]);
+    const rows = new Map();
+    if (result && info.data)
+      for (const [id, row] of Object.entries(result.itinerary))
+        rows.set(id, pathInfo(row.paths, info.data));
+    return rows;
+  }, [info, result]);
   const pick = (code) => {
     if (mode === 'explore' && place && code === sel) {
       back();
@@ -458,6 +410,7 @@ function Work({ snapshotData }) {
     tools,
     setTools,
     confirm,
+    failed,
     changeTab,
     assessments,
     scroll,
@@ -772,8 +725,15 @@ function Work({ snapshotData }) {
             未同步，点击重试
           </button>
         )}
-        {status === 'saved' && broken && <div className="toast">地图暂不可用，仍可查列表</div>}
-        {status === 'saved' && toast && (
+        {status === 'saved' && failed && (
+          <button className="toast" onClick={retryEvaluation}>
+            入境查询失败，点击重试
+          </button>
+        )}
+        {status === 'saved' && !failed && broken && (
+          <div className="toast">地图暂不可用，仍可查列表</div>
+        )}
+        {status === 'saved' && !failed && toast && (
           <div className="toast" role="status" key={toast}>
             {toast}
           </div>

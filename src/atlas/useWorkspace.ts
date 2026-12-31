@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { gateway, GatewayError, type Snapshot, type Workspace } from './gateway';
+import { gateway, GatewayError, type Assessment, type Snapshot, type Workspace } from './gateway';
 
 // Only one write can be in flight. Keep the newest unsaved state, never replay a stale revision.
 export function useWorkspace(snapshot: Snapshot, initial: Workspace) {
@@ -49,5 +49,43 @@ export function useWorkspace(snapshot: Snapshot, initial: Workspace) {
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
   }, []);
-  return { state, setter, status, retry: flush };
+  const [evaluation, setEvaluation] = useState<{
+    state: Workspace;
+    result?: Assessment;
+    failed?: boolean;
+  }>();
+  const [attempt, setAttempt] = useState(0);
+  const ready = state.query.ids.every((id) => state.query.expires?.[id]);
+  const same = (previous?: Workspace) =>
+    previous?.query === state.query &&
+    previous.facts === state.facts &&
+    previous.trips === state.trips &&
+    previous.line === state.line;
+  const result = same(evaluation?.state) ? evaluation?.result : undefined;
+  useEffect(() => {
+    if (!ready || result || status !== 'saved' || saved.current !== state || !revision.current)
+      return;
+    const controller = new AbortController();
+    const expected = revision.current;
+    gateway
+      .evaluate(expected, controller.signal)
+      .then((response) => {
+        if (!controller.signal.aborted && response.revision === expected)
+          setEvaluation({ state, result: response });
+      })
+      .catch((e: unknown) => {
+        if (controller.signal.aborted) return;
+        if (e instanceof GatewayError && e.status === 409) {
+          locked.current = true;
+          setStatus('conflict');
+        } else setEvaluation({ state, failed: true });
+      });
+    return () => controller.abort();
+  }, [state, ready, status, result, attempt]);
+  const failed = same(evaluation?.state) && evaluation?.failed;
+  const retryEvaluation = () => {
+    setEvaluation(undefined);
+    setAttempt((n) => n + 1);
+  };
+  return { state, setter, status, retry: flush, result, failed, retryEvaluation };
 }

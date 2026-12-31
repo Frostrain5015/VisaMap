@@ -35,6 +35,8 @@ export async function verify(api, password) {
         await page.getByLabel('本地密码').fill(password);
         await click('登录本地账号');
         await page.locator('#panel').waitFor();
+        await page.locator('.totals strong').waitFor();
+        assert.ok(Number(await page.locator('.totals strong').innerText()) > 0);
         await page.waitForTimeout(450);
         await shot('home');
         if (!mobile) {
@@ -43,7 +45,14 @@ export async function verify(api, password) {
           const update = page.waitForResponse(
             (r) => r.url().endsWith('/workspace') && r.request().method() === 'PUT',
           );
+          const evaluated = page.waitForResponse((r) =>
+            r.url().includes('/api/v2/evaluations?revision='),
+          );
           await click('应用');
+          const response = await evaluated;
+          assert.equal(response.status(), 200);
+          assert.equal((await response.json()).revision, (await (await update).json()).revision);
+          await page.locator('.totals strong').waitFor();
           assert.equal((await update).status(), 200);
         }
         if (!mobile) {

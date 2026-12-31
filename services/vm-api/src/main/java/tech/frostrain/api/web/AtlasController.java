@@ -20,7 +20,7 @@ public record AtlasController(Directory places, Briefings briefs, Publication po
     }
 
     @GetMapping("/policies")
-    Resource policies() { return policy.active(); }
+    java.util.Map<String,tools.jackson.databind.JsonNode> policies() { return policy.references(); }
 
     @GetMapping("/briefings/{cityId}/weather")
     Forecast forecast(@PathVariable long cityId) {

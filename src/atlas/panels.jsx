@@ -125,7 +125,11 @@ function Explore({ a }) {
       {!q && !list ? (
         <div className="explore body" ref={a.scroll}>
           <DocBar a={a} />
-          {!info.data ? (
+          {info.pending ? (
+            <div className="totals" role="status">
+              {a.failed ? '入境查询失败' : '正在查询入境条件'}
+            </div>
+          ) : !info.data ? (
             <div className="totals">
               <button onClick={() => a.show('wallet')}>
                 填写证件有效期，查看可达目的地 {icon(ChevronRight, 15)}
@@ -623,7 +627,7 @@ function Modal({ a }) {
       a.setQuery({
         ids,
         expires: Object.fromEntries(Object.entries(expires).filter(([, date]) => date)),
-        include: false,
+        include: a.query.include,
         trip: { ...initial.trip, startsOn: s, endsOn: e },
       });
       a.close();
