@@ -1,0 +1,14 @@
+package tech.frostrain.api.travel;
+
+import jakarta.validation.constraints.*;
+import java.time.LocalDate;
+
+public record Stop(@NotBlank @Size(max=80) String id,
+    @NotNull @Pattern(regexp="[A-Z0-9_-]{2,12}") String code,
+    @NotNull LocalDate start, @NotNull LocalDate end,
+    @NotBlank @Size(max=180) String city, @Size(max=180) String en,
+    @DecimalMin("-180") @DecimalMax("180") double lng,
+    @DecimalMin("-90") @DecimalMax("90") double lat,
+    @Positive Long cityId, @Min(0) @Max(100) Integer poi,
+    @Size(max=80) String entryId, @Size(max=80) String recorded,
+    @Size(max=80) String doc) {}

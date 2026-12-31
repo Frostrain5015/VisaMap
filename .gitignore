@@ -12,3 +12,7 @@ coverage/
 *.pem
 *.key
 *.p12
+
+services/**/target/
+services/**/.local/
+dist-legacy/

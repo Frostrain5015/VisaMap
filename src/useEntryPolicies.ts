@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import seedRaw from '../data/runtime/policy-bundle.json';
 import { parsePolicyBundle } from './engine/schema';
 import { parseEligibilityResponse } from './engine/response';
-import { evaluateRoutes } from './engine/evaluate';
+import { calculateSnapshot } from './engine/snapshot';
+export { calculateSnapshot };
 import type { EligibilityV2Response, PolicyBundle } from './engine/contracts';
 import { migrateArchiveV1 } from './model/migrate';
 import type { AppData } from './domain';
-import type { ArchiveV2 } from './model/v2';
 import { object } from './model/v2';
 const seed = parsePolicyBundle(seedRaw);
 if (!seed) throw new Error('Invalid bundled policy snapshot');
@@ -15,46 +15,6 @@ export interface PolicyAccount {
   ready: boolean;
   revision: number;
   csrf: string;
-}
-export function calculateSnapshot(
-  bundle: PolicyBundle,
-  archive: ArchiveV2,
-  destinationIds: string[],
-  documentIds: string[],
-): EligibilityV2Response {
-  const purposes =
-    archive.preferences.trip.purposeId === 'other'
-      ? ['business', 'study', 'work', 'residence', 'family', 'transit', 'other']
-      : [archive.preferences.trip.purposeId];
-  const paths = purposes.flatMap((purposeId) =>
-    evaluateRoutes(
-      bundle,
-      {
-        ...archive,
-        preferences: {
-          ...archive.preferences,
-          includeAuthorizations:
-            purposeId !== 'tourism' || archive.preferences.includeAuthorizations,
-          trip: { ...archive.preferences.trip, purposeId },
-        },
-      },
-      destinationIds,
-      documentIds,
-    ).map((p) => ({ ...p, id: p.id + ':' + purposeId, purposeId })),
-  );
-  return {
-    publicationId: 'local-preview',
-    engineVersion: '2.0',
-    evaluatedAt: new Date().toISOString(),
-    results: destinationIds.map((destinationId) => {
-      const items = paths.filter((p) => p.destinationId === destinationId);
-      return {
-        destinationId,
-        paths: items,
-        suggestedPathId: items.find((p) => p.state === 'eligible' && p.enabled)?.id ?? null,
-      };
-    }),
-  };
 }
 export function useEntryPolicies(data: AppData, documentIds: string[], account: PolicyAccount) {
   const archive = useMemo(() => migrateArchiveV1(data), [data]);

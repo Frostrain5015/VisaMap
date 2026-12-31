@@ -1,10 +1,26 @@
 # VisaMap 系统设计
 
-> 设计基线 1.1　｜　2026-12-30　｜　[打开交互原型](./VisaMap.html)
->
-> 原型下载后用浏览器打开，选择演示账号。示例不访问真实身份服务、邮箱或天气供应商。正式产品必须登录。
->
-> 本文规定下一版的产品与工程边界。当前仓库仍运行 React、TypeScript 和 Hono，迁移步骤见第 9 节。
+> 当前入口为 React 旅行地图和三个 Spring Boot 进程。登录后可以探索城市、收藏景点、编排行程并记录旅迹。交互稿 [VisaMap.html](./VisaMap.html) 独立保留，内含演示数据，不参与应用构建。
+
+### 运行当前版本
+
+在仓库根目录使用 Java 21、Maven 3.9 和 Node.js 24。首次运行执行 `npm ci`，再执行 `npm run start:local`。三个进程就绪后，终端打印本次登录密码。浏览器打开 [本地地图](http://127.0.0.1:8787)。如果已设置 `VM_LOCAL_PASSWORD`，登录时使用该值。按 Ctrl+C 一起停止。开发账号只在 `local` 配置下启用。H2 数据文件分别保存在 `.local/api` 和 `.local/notify`。
+
+在「证件」里选证件类型、填有效期，地图才计算入境条件。按城市查天气时，选未来两周内的出发日期。选中某个景点后，返回城市即可切换到「天气」。在「个人中心」可开启站内出发提醒。
+
+| 进程 | 监听地址 | 职责与配置 |
+|---|---|---|
+| vm-api | 127.0.0.1:8787 | 同源网关、会话、目录、档案与事件发送。读取 `VM_API_JDBC_URL`、`VM_API_DB_USER`、`VM_API_DB_PASSWORD` 和两组内部服务 URL 与密钥 |
+| vm-collector | 127.0.0.1:8791 | 调用天气供应商，按城市坐标合并并发请求并缓存。读取 `VM_COLLECTOR_SECRET`、`VM_WEATHER_URL` 和 `VM_WEATHER_TTL` |
+| vm-notifier | 127.0.0.1:8792 | 接收出发提醒、去重、按版本读取站内状态。读取 `VM_NOTIFIER_SECRET`、`VM_NOTIFIER_JDBC_URL`、`VM_NOTIFIER_DB_USER`、`VM_NOTIFIER_DB_PASSWORD` |
+
+生产构建执行 `npm run build` 和 `npm run build:services`。按 [.env.example](./.env.example) 分进程注入环境变量，分别从项目根目录启动 `services/vm-*/target/` 下的可执行 JAR。API 与通知器使用各自的新 PostgreSQL 库或隔离 schema，Flyway 分别迁移。旧档案暂无自动导入，保留旧库。Frost ID 需配置 HTTPS 的 `VISAMAP_APP_URL`、`FROST_ID_ISSUER`、`FROST_ID_CLIENT_ID` 和 `FROST_ID_CLIENT_SECRET`，回调路径为 `/api/auth/callback`。只向浏览器开放 vm-api。同机通过回环地址通信，跨机使用 HTTPS。两个内部服务分别生成密钥，网关使用对应的 `VM_COLLECTOR_URL`、`VM_NOTIFIER_URL` 和密钥。每个进程的健康检查为 `/actuator/health`。
+
+- `npm run check` 运行现有规则测试、数据校验和前后端构建。旧版 Hono 服务和 MapLibre 页面保留供迁移回归，旧页面单独通过 `npm run build:legacy` 构建。
+- 构建三个 JAR 后，`npm run test:spring` 用隔离数据库检验鉴权、并发写入、地图数据、提醒投递和采集进程停机。测试端口为 18787、18791、18792。
+- `npm run test:weather` 经过网关请求 Open-Meteo，核验数据及缓存。前端构建后执行 `npm run test:atlas`，用 Chrome 走查桌面和手机端，需要联网。
+
+以下章节描述完整设计。当前以版本化的 `GET / PUT /api/v2/workspace` 保存个人档案，写入时检查版本，冲突返回 409。地图通过 `/api/v2/atlas` 加载目录，按需请求 `/api/v2/atlas/{z}/{x}/{y}`。入境计算沿用浏览器中的 TypeScript 规则引擎，政策包通过受保护的 `/api/v2/policies` 获取。支付与景点为随版本发布的目录。Java 核对引擎、历史签证迁移、独立业务表和外部邮件投递仍在迁移计划内。
 
 [任务与边界](#tasks)　[进程与模块](#modules)　[领域模型](#model)　[城市与地点](#places)　[判断流程](#decision)　[通信契约](#contracts)　[数据与通知](#providers)　[交互系统](#interaction)　[性能与验收](#quality)　[迁移与回退](#migration)
 
@@ -39,18 +55,15 @@ flowchart LR
   G -->|会话与业务请求| A["vm-api / Spring Boot"]
   A <-->|OIDC| I["Frost ID"]
   A -->|业务事务| P[("PostgreSQL")]
-  A -->|有界的只读查询| R["资料快照与天气缓存"]
-  C["vm-collector / Spring Boot"] -->|限额拉取| X["天气、地点、支付来源"]
-  C -->|校验后发布| R
-  C -->|领取刷新请求| P
-  N["vm-notifier / Spring Boot"] -->|领取事件并记录结果| P
-  N -->|已授权投递| M["邮件提供方"]
-  R -.->|首版在同一集群的独立 schema| P
+  A -->|按城市查询| C["vm-collector / Spring Boot"]
+  C -->|坐标和预报字段| X["Open-Meteo"]
+  A -->|事务发件箱与站内查询| N["vm-notifier / Spring Boot"]
+  N --> D[("通知库")]
 ```
 
-三个运行单元共享一套版本化契约。API 提供业务入口，采集器、通知器只运行任务，可单独限流、停止、升级。首版同机部署会共享主机故障，按进程设置连接池、CPU 和内存上限，先保证登录、核对和保存。健康与任务管理端口仅供内网。采集进程无权读取账户档案，通知进程只读投递所需的授权投影和任务。
+三个运行单元共用 `services/contracts`。网关在 `WorkerClients` 中分别注入天气与通知客户端，只允许固定的内部路由。天气服务仅接收坐标。行程保存和提醒事件同事务提交，投递任务每 3 秒检查发件箱，失败后间隔 30 秒再试。通知器按事件 ID 去重，按版本选择最新提醒。撤销订阅时，网关立即停止返回提醒。当前提醒针对保存时最近一站的出发日期，通过 `/api/v2/inbox` 在登录后读取。
 
-**建议技术基线**　Java 21 LTS、兼容的 Spring Boot 4.x 与 Spring Modulith 2.x、Spring MVC、Spring Security、JDBC、Flyway、PostgreSQL。前端沿用 React、严格 TypeScript、Vite 和 MapLibre。立项时锁定受支持的补丁版本、BOM 和锁文件，先通过 Frost ID 与数据库兼容测试。原型用 Canvas 绘制本地矢量几何，只验证交互。生产渲染器由适配层替换。
+**当前技术基线**　Java 21、Spring Boot 4.0.11、Spring MVC、Spring Security、JDBC、Flyway。默认前端使用 React 与 Canvas，接口、同步和瓦片调度采用 TypeScript。业务边界按下表演进。
 
 ### 2.2　模块所有权
 
@@ -325,9 +338,11 @@ sequenceDiagram
 <a id="providers"></a>
 ## 6　旅行资料的可信度与失效
 
+当前天气来源为 [Open-Meteo](https://open-meteo.com/en/docs)。`GET /api/v2/briefings/{cityId}/weather` 由服务端解析城市坐标，按目的地时区返回每日最高温、最低温、最大降水概率和 WMO 天气代码。供应商收不到用户标识、行程或证件。免费接口无需密钥，仅供非商业使用，限每分钟 600 次、每小时 5,000 次、每天 10,000 次。商业上线前按[服务条款和配额](https://open-meteo.com/en/pricing)调整供应商配置与授权。
+
 | 内容 | 读取粒度与建议刷新策略 | 缺失、过期或停服时 |
 |---|---|---|
-| 天气 | 城市坐标、时区、当地日。按供应商实际预报窗口取交集，预报缓存 60 分钟 | 窗口外只给有依据的同期气候，标注年份。部分覆盖逐日分开。过期 6 小时后隐藏数值 |
+| 天气 | 城市坐标、当地日期。请求 14 天，默认缓存 30 分钟 | 按行程日期取交集。部分覆盖时显示可用日期，窗口外提示尚无预报。失败时可原位重试 |
 | 支付 | 市场、城市、场景、网络或钱包、游客资格、资金来源。高变渠道 30 天复核，其余 90 天 | 区分未知、有限受理、通常受理。渠道未证实就显示待核实，不从当地普及率推断游客资格 |
 | 景点 | 城市、坐标、名称、图片权利、官方入口。基础资料 30 天复核 | 未取得图像使用权时用自制插画。临时闭馆、票价无可靠来源时引向官方入口 |
 | 入境 | 规则有效期、覆盖状态、来源与复核日期随发布冻结 | 过期、冲突或关键事实缺失时禁止给肯定结论，保留原始依据 |

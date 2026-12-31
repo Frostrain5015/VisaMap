@@ -1,0 +1,295 @@
+import { icon, Icon } from './art.jsx';
+import {
+  ArrowLeft,
+  ChevronDown,
+  PanelLeftClose,
+  SlidersHorizontal,
+  CloudOff,
+  Cloud,
+  CloudFog,
+  CloudSnow,
+  CloudLightning,
+  CloudDrizzle,
+  CloudRain,
+  CloudSun,
+  Sun,
+  Droplet,
+  ChevronRight,
+  CreditCard,
+  Banknote,
+  QrCode,
+} from 'lucide-react';
+import { profiles, day } from './shared.jsx';
+import { bundle, RES } from './resources.jsx';
+import { useState, useEffect } from 'react';
+import { gateway } from './gateway';
+const trim = (s) =>
+  s
+    ?.replace(/[。·；]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || '';
+const md = (s) => Number(s.slice(5, 7)) + '月' + Number(s.slice(8)) + '日';
+const range = (a, b) =>
+  a === b
+    ? md(a)
+    : md(a) + ' — ' + (a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(8)) + '日' : md(b));
+const Summary = ({ row }) =>
+  row && (
+    <span className={'state ' + row?.state}>
+      {row?.state === 'arrival' ? '需办落地签' : row?.label || '暂无数据'}
+    </span>
+  );
+function SideTitle({ a, name, extra }) {
+  return (
+    <div className="top">
+      {a.sel || a.list ? (
+        <button className="back" onClick={a.back}>
+          {icon(ArrowLeft)}
+          {name}
+        </button>
+      ) : (
+        <h2>{name}</h2>
+      )}
+      <div className="grow" />
+      {extra}
+      <Icon
+        symbol={a.mobile ? ChevronDown : PanelLeftClose}
+        label="收起面板"
+        action={a.foldPanel}
+      />
+    </div>
+  );
+}
+function Entry({ a, row, stop }) {
+  if (!a.info.data)
+    return (
+      <section className="empty">
+        <button className="link" onClick={() => a.show('wallet')}>
+          填写证件有效期 {icon(ChevronRight, 16)}
+        </button>
+      </section>
+    );
+  const p = row?.p,
+    doc = profiles.find((d) => d.id === p?.documentId) ?? a.info.selected[0];
+  const checks = p?.conditions ?? [],
+    limit = checks.find((x) => x.code === 'stay.limit'),
+    pending = checks.find((t) => t.input?.kind === 'confirmation' && t.state !== 'pass');
+  const why = checks.find(
+    (t) => ['fail', 'unknown'].includes(t.state) && t.input?.kind !== 'confirmation',
+  );
+  const sources = bundle.sources.filter((s) => p?.sourceIds.includes(s.id));
+  return (
+    <section className="entry">
+      <div className={'result ' + row?.state}>
+        {row?.state === 'arrival' ? '需办落地签' : trim(row?.title) || '暂无规则'}
+      </div>
+      <div className="mini">
+        <img src={RES.docs[doc.type]} alt="" />
+        {doc.name}
+        {row?.state === 'owned' && <span>已持授权</span>}
+      </div>
+      {limit && (
+        <p>
+          {trim(limit.message)
+            .replace('本次入境最多允许停留', '最多停留 ')
+            .replace(/(\d)天/, '$1 天')}
+        </p>
+      )}
+      {why && why !== limit && <p className="warn">{trim(why.message)}</p>}
+      {pending && (
+        <div className="ask">
+          <p>{trim(pending.message)}</p>
+          <button className="light" onClick={() => a.confirm(pending, p, true)}>
+            确认满足
+          </button>
+        </div>
+      )}
+      {!!p && (
+        <details>
+          <summary>条件与依据 {icon(ChevronDown, 16)}</summary>
+          {checks
+            .filter((t) => t !== limit && t !== why && t !== pending)
+            .map((t, i) => (
+              <p key={i}>{trim(t.message)}</p>
+            ))}
+          {p.notes?.map((t, i) => (
+            <p key={i}>{trim(t.text)}</p>
+          ))}
+          {checks
+            .filter((t) => t.input?.kind === 'confirmation' && t.state === 'pass')
+            .map((t, i) => (
+              <button className="link" key={i} onClick={() => a.confirm(t, p, null)}>
+                撤销确认
+              </button>
+            ))}
+          {sources.map((z) => (
+            <p key={z.id} className="source">
+              {trim(z.title)}
+            </p>
+          ))}
+        </details>
+      )}
+      <button className="link conditions" onClick={() => a.show('wallet')}>
+        {icon(SlidersHorizontal, 16)}
+        {stop ? '更换证件' : '查询条件'}
+      </button>
+    </section>
+  );
+}
+function condition(code) {
+  if (code === null) return [null, ''];
+  if (code === 0) return [Sun, '晴'];
+  if (code === 1 || code === 2) return [CloudSun, code === 1 ? '晴间多云' : '多云'];
+  if (code === 3) return [Cloud, '阴'];
+  if (code === 45 || code === 48) return [CloudFog, '雾'];
+  if (code >= 95) return [CloudLightning, [96, 99].includes(code) ? '雷暴伴冰雹' : '雷暴'];
+  if (code === 85 || code === 86) return [CloudSnow, '阵雪'];
+  if (code >= 80) return [CloudRain, '阵雨'];
+  if (code >= 71) return [CloudSnow, '雪'];
+  if ([56, 57, 66, 67].includes(code)) return [CloudRain, '冻雨'];
+  if (code >= 61) return [CloudRain, code === 61 ? '小雨' : code === 63 ? '中雨' : '大雨'];
+  if (code >= 51) return [CloudDrizzle, '毛毛雨'];
+  return [null, ''];
+}
+function Weather({ cityId, start, end }) {
+  const [data, set] = useState(null),
+    [retry, again] = useState(0);
+  useEffect(() => {
+    const cancel = new AbortController();
+    set(null);
+    gateway
+      .weather(cityId, cancel.signal)
+      .then(set)
+      .catch(() => {
+        if (!cancel.signal.aborted) set(false);
+      });
+    return () => cancel.abort();
+  }, [cityId, retry]);
+  if (data === null)
+    return (
+      <div className="skeleton" role="status" aria-label="天气加载中">
+        <i />
+        <i />
+        <i />
+      </div>
+    );
+  if (!data)
+    return (
+      <div className="empty failure">
+        {icon(CloudOff, 30)}
+        <span>天气暂不可用</span>
+        <button className="link" onClick={() => again((n) => n + 1)}>
+          重试
+        </button>
+      </div>
+    );
+  const days = data.days
+    .filter((d) => d.date >= start && d.date <= end)
+    .map((d) => [
+      d.date,
+      Math.round(d.high),
+      Math.round(d.low),
+      d.rain,
+      ...condition(d.weatherCode),
+    ]);
+  const updated = new Date(data.fetchedAt).toLocaleTimeString('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const first = days[0]?.[4];
+  if (!days.length)
+    return (
+      <div className="empty">
+        {icon(CloudOff, 30)}
+        {end < day ? '已过预报日期' : '行程尚未进入预报期'}
+      </div>
+    );
+  return (
+    <div className="weather">
+      <div className="wxHero">
+        <span>行程气温</span>
+        <strong>
+          {Math.min(...days.map((d) => d[2]))}° — {Math.max(...days.map((d) => d[1]))}°
+        </strong>
+        {first && icon(first, 55)}
+      </div>
+      {days.map(([date, h, l, rain, glyph, description]) => (
+        <div key={date} className="row">
+          <b>{md(date)}</b>
+          <div className="grow" />
+          <span className="sky">
+            {glyph && icon(glyph, 19)}
+            {description}
+          </span>
+          <span className="rain" aria-label={rain == null ? undefined : '降水概率' + rain + '%'}>
+            {rain != null && (
+              <>
+                {icon(Droplet, 13)}
+                {rain}%
+              </>
+            )}
+          </span>
+          <span>
+            {l}° — {h}°
+          </span>
+        </div>
+      ))}
+      {(days[0][0] > start || days.at(-1)[0] < end) && <small>仅显示预报覆盖的日期</small>}
+      <small className="provider">
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+          {data.source}
+        </a>
+        <span>{updated} 更新</span>
+      </small>
+    </div>
+  );
+}
+function Payments({ a, r, c }) {
+  if (!r) return <p className="empty">暂无当地支付资料</p>;
+  const qr = {
+    SG: 'SGQR',
+    ID: 'QRIS',
+    TH: 'PromptPay',
+    MY: 'DuitNow QR',
+    JP: 'PayPay',
+    HK: '转数快',
+    KR: 'ZeroPay',
+  }[c];
+  return (
+    <div className="payments">
+      <div className="deck">
+        <h3>
+          {r[4]}　{r[5]}
+        </h3>
+        <button onClick={() => a.show('tools')}>我的支付工具 {icon(ChevronRight, 15)}</button>
+      </div>
+      {[
+        [
+          CreditCard,
+          r[7],
+          a.tools.includes('Visa')
+            ? 'Visa 信用卡'
+            : a.tools.includes('Mastercard')
+              ? 'Mastercard 信用卡'
+              : '银行卡受理待确认',
+        ],
+        [Banknote, r[8], '备少量现金'],
+        [
+          QrCode,
+          qr || '扫码支付',
+          a.tools.includes('支付宝') ? '境外钱包受理待核实' : '游客使用条件待核实',
+        ],
+      ].map(([I, key, val]) => (
+        <div key={key} className="pay">
+          {icon(I, 21)}
+          <div>
+            <small>{key}</small>
+            <b>{val}</b>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export { trim, range, Summary, SideTitle, Weather, Payments, Entry };

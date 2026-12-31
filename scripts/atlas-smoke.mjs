@@ -1,0 +1,119 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+
+export async function verify(api, password) {
+  mkdirSync('artifacts/atlas', { recursive: true });
+  const browser = await chromium.launch({
+    channel: process.env.CI ? undefined : 'chrome',
+    headless: true,
+  });
+  try {
+    for (const width of [1440, 390]) {
+      const mobile = width <= 760;
+      const page = await browser.newPage({
+        viewport: { width, height: mobile ? 844 : 900 },
+        isMobile: mobile,
+        hasTouch: mobile,
+        locale: 'zh-CN',
+      });
+      const errors = [];
+      page.on('pageerror', (e) => {
+        errors.push(e.message);
+        console.log('page error', e.stack?.slice(0, 490));
+      });
+      page.on('response', (r) => {
+        if (r.status() >= 400) console.log(r.status(), r.url());
+      });
+      const button = (name) => page.getByRole('button', { name, exact: true }).first();
+      const click = (name) => button(name).click();
+      const shot = (name) =>
+        page.screenshot({ path: 'artifacts/atlas/' + width + '-' + name + '.png' });
+      page.setDefaultTimeout(6500);
+      try {
+        await page.goto(api);
+        await page.getByLabel('本地密码').fill(password);
+        await click('登录本地账号');
+        await page.locator('#panel').waitFor();
+        await page.waitForTimeout(450);
+        await shot('home');
+        if (!mobile) {
+          await click('证件');
+          await page.getByLabel('中国护照有效期至').fill('2036-03-21');
+          const update = page.waitForResponse(
+            (r) => r.url().endsWith('/workspace') && r.request().method() === 'PUT',
+          );
+          await click('应用');
+          assert.equal((await update).status(), 200);
+        }
+        if (!mobile) {
+          const flag = page.locator('.marker[data-code=JP]');
+          const box = await flag.boundingBox();
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await page.mouse.down();
+          await page.mouse.move(865, 420, { steps: 9 });
+          await page.mouse.up();
+          const wheel = async (n) => {
+            for (let i = 0; i < n; i++) {
+              await page.mouse.wheel(0, -295);
+              await page.waitForTimeout(230);
+            }
+          };
+          await wheel(2);
+          const city = await button('地图定位京都').boundingBox();
+          await page.mouse.move(city.x + city.width / 2, city.y + city.height / 2);
+          await wheel(6);
+          await button('地图定位清水寺').waitFor();
+          await page.locator('#attr.detailed').waitFor();
+          await page.waitForTimeout(450);
+          await shot('street');
+          await click('地图定位清水寺');
+          await page.locator('h1').filter({ hasText: '清水寺' }).waitFor();
+          const saved = () =>
+            page.waitForResponse(
+              (r) => r.url().endsWith('/workspace') && r.request().method() === 'PUT',
+            );
+          const save = saved();
+          await click('收藏清水寺');
+          assert.equal((await save).status(), 200);
+          await click('加入行程');
+          const add = saved();
+          await page.locator('dialog .primary').click();
+          assert.equal((await add).status(), 200);
+          await page.reload();
+          await page.locator('#panel').waitFor();
+          await click('行程');
+          await page.locator('.station').filter({ hasText: '清水寺' }).waitFor();
+          await click('收藏夹');
+          await page.locator('dialog .row').filter({ hasText: '清水寺' }).click();
+          await page.locator('h1').filter({ hasText: '清水寺' }).waitFor();
+          await page.keyboard.press('Escape');
+        } else {
+          await page.locator('.marker[data-code=JP]').click();
+          await page.waitForTimeout(970);
+          await click('地图定位京都');
+          await page.waitForTimeout(1000);
+          await shot('kyoto');
+        }
+        await click('天气');
+        await page.getByText('Open-Meteo', { exact: true }).waitFor({ timeout: 15500 });
+        await page.waitForTimeout(600);
+        await shot('forecast');
+        await click('个人中心');
+        await click('退出登录');
+        await page.locator('dialog .primary').click();
+        await page.getByLabel('本地密码').waitFor();
+        assert.deepEqual(errors, []);
+        console.log('PASS browser', width);
+      } catch (e) {
+        console.log('failure', width, (await page.locator('body').innerText()).slice(-235));
+        await shot('error');
+        throw e;
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}

@@ -1,0 +1,172 @@
+// End-to-end check with isolated stores. Exercises the live weather API when requested.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { readdirSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const env = {
+  ...process.env,
+  SPRING_PROFILES_ACTIVE: 'local',
+  VM_LOCAL_PASSWORD: randomUUID(),
+  VM_COLLECTOR_SECRET: randomUUID(),
+  VM_NOTIFIER_SECRET: randomUUID(),
+  SPRING_DATASOURCE_URL: 'jdbc:h2:mem:isolated;MODE=PostgreSQL',
+  VISAMAP_API_PORT: '18787',
+  VM_COLLECTOR_PORT: '18791',
+  VM_NOTIFIER_PORT: '18792',
+  VM_COLLECTOR_URL: 'http://127.0.0.1:18791',
+  VM_NOTIFIER_URL: 'http://127.0.0.1:18792',
+  VM_WEATHER_URL: 'https://api.open-meteo.com',
+};
+const api = 'http://127.0.0.1:18787';
+const children = [];
+async function start(name, base) {
+  const path = 'services/vm-' + name + '/target/';
+  const jar = readdirSync(path).find((f) => f.endsWith('.jar'));
+  const child = spawn('java', ['-jar', path + jar], { env, stdio: 'inherit', windowsHide: true });
+  children.push(child);
+  child.service = name;
+  for (let n = 0; n < 150; n++) {
+    assert.equal(child.exitCode, null, name + ' failed to start');
+    const res = await fetch(base + '/actuator/health').catch(() => null);
+    if (res?.ok) return;
+    await delay(400);
+  }
+  throw Error('Timeout starting ' + name);
+}
+try {
+  await Promise.all([
+    start('collector', env.VM_COLLECTOR_URL),
+    start('notifier', env.VM_NOTIFIER_URL),
+    start('api', api),
+  ]);
+  for (const path of [
+    '/api/v2/workspace',
+    '/api/v2/atlas',
+    '/api/v2/policies',
+    '/api/v2/briefings/1857910/weather',
+  ]) {
+    assert.equal((await fetch(api + path)).status, 401, path);
+  }
+  assert.equal(
+    (await fetch(env.VM_COLLECTOR_URL + '/internal/v1/weather?lat=0&lon=0')).status,
+    401,
+  );
+  assert.equal((await fetch(env.VM_NOTIFIER_URL + '/internal/v1/reminders/abc')).status, 401);
+  let cookie = '',
+    token = '';
+  async function request(path, opts = {}) {
+    const res = await fetch(api + path, {
+      ...opts,
+      headers: { cookie, ...opts.headers },
+      redirect: 'manual',
+    });
+    if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
+    return res;
+  }
+  token = (await (await request('/api/auth/session')).json()).csrfToken;
+  assert.equal(
+    (
+      await request('/api/auth/local', {
+        method: 'POST',
+        body: new URLSearchParams({
+          username: 'traveler',
+          password: env.VM_LOCAL_PASSWORD,
+          _csrf: token,
+        }),
+      })
+    ).status,
+    204,
+  );
+  token = (await (await request('/api/auth/session')).json()).csrfToken;
+  const put = (state, revision = 0, csrf = token) =>
+    request('/api/v2/workspace', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+      body: JSON.stringify({ revision, state }),
+    });
+  const today = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const state = {
+    query: {
+      ids: ['passport-cn'],
+      expires: { 'passport-cn': '2035-05-16' },
+      include: false,
+      trip: { startsOn: today, endsOn: today, purpose: 'tourism' },
+    },
+    facts: [],
+    tools: [],
+    line: [
+      {
+        id: '1',
+        code: 'JP',
+        start: today,
+        end: today,
+        city: '京都',
+        cityId: 1857910,
+        lng: 135,
+        lat: 35,
+      },
+    ],
+    trips: [],
+    favs: [],
+    reminders: true,
+  };
+  assert.equal((await put(state, 0, 'bad')).status, 403);
+  assert.equal((await put({ ...state, query: null })).status, 400);
+  assert.equal((await put(state)).status, 200);
+  assert.equal((await put(state)).status, 409);
+  assert.equal((await (await request('/api/v2/workspace')).json()).state.line[0].city, '京都');
+  if (process.argv.includes('--live') || process.argv.includes('--browser')) {
+    const url = '/api/v2/briefings/1857910/weather';
+    const weather = await request(url);
+    assert.equal(weather.status, 200);
+    const forecast = await weather.json();
+    assert.equal(forecast.source, 'Open-Meteo');
+    assert.equal(forecast.timezone, 'Asia/Tokyo');
+    assert.ok(forecast.days.length > 0);
+    assert.ok(
+      forecast.days.every(
+        (d) => Number.isFinite(d.high) && Number.isFinite(d.low) && d.high >= d.low,
+      ),
+    );
+    assert.equal((await (await request(url)).json()).fetchedAt, forecast.fetchedAt);
+    console.log(
+      'PASS live forecast and cache',
+      forecast.timezone,
+      forecast.days.length,
+      forecast.days[0],
+    );
+  }
+  assert.equal((await request('/api/v2/briefings/1/weather')).status, 404);
+  const atlas = await (await request('/api/v2/atlas')).json();
+  assert.equal(atlas.points.length, 51);
+  const tile = await request('/api/v2/atlas/' + atlas.keys[0].replaceAll(',', '/'));
+  assert.ok(Array.isArray(await tile.json()));
+  assert.equal((await request('/api/v2/atlas/1/0/0')).status, 404);
+  for (let i = 0; i < 25; i++) {
+    if ((await (await request('/api/v2/inbox')).json()).due) break;
+    assert.ok(i < 24, 'outbox delivery timed out');
+    await delay(300);
+  }
+  if (!process.argv.includes('--browser')) {
+    const worker = children.find((c) => c.service === 'collector');
+    const exited = new Promise((resolve) => worker.once('exit', resolve));
+    worker.kill();
+    await exited;
+    assert.equal((await request('/api/v2/briefings/1857910/weather')).status, 503);
+    assert.equal((await put(state, 1)).status, 200);
+    console.log('PASS real collector outage isolated from workspace writes');
+  }
+  assert.equal(
+    (await request('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-TOKEN': token } }))
+      .status,
+    204,
+  );
+  assert.equal((await request('/api/v2/workspace')).status, 401);
+  console.log('PASS gateway, identity, workspace and reminder delivery');
+  if (process.argv.includes('--browser'))
+    await (await import('./atlas-smoke.mjs')).verify(api, env.VM_LOCAL_PASSWORD);
+} finally {
+  for (const child of children) child.kill();
+}
