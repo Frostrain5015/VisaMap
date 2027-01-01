@@ -42,6 +42,36 @@ export async function verify(api, password) {
         await noLegend();
         await shot('home');
         if (!mobile) {
+          const search = page.getByPlaceholder('搜索国家、城市或景点');
+          const panel = page.locator('#panel');
+          for (const [name, site] of [
+            ['香港', '太平山顶'],
+            ['澳门', '大三巴牌坊'],
+            ['新加坡', '滨海湾花园'],
+            ['摩纳哥'],
+            ['直布罗陀'],
+            ['梵蒂冈'],
+            ['圣马力诺'],
+            ['纽埃'],
+            ['富国岛'],
+          ]) {
+            await search.fill(name);
+            await panel.locator('.row b').filter({ hasText: name }).first().click();
+            await panel.locator('h1').filter({ hasText: name }).waitFor();
+            assert.equal(await panel.locator('.cityFind').count(), 0, name);
+            if (site) {
+              await click(site);
+              await panel.locator('h1').filter({ hasText: site }).waitFor();
+              await panel.locator('.back').click();
+              await panel.locator('h1').filter({ hasText: name }).waitFor();
+            }
+            await panel.locator('.back').click();
+            await search.waitFor();
+          }
+          await page.reload();
+          await page.locator('.totals strong').waitFor();
+        }
+        if (!mobile) {
           await click('证件');
           await page.getByLabel('中国护照有效期至').fill('2036-03-21');
           const update = page.waitForResponse(

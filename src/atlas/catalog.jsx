@@ -1,5 +1,5 @@
 import { RES, region } from './resources.jsx';
-import { find } from './shared.jsx';
+import { find, shortName, match } from './shared.jsx';
 import { proj, wrap } from './geometry.jsx';
 const cityIndex = new Map(),
   territories = {},
@@ -53,6 +53,40 @@ for (const [id, name] of [
     c.name = name;
     c.aliases.push(name);
   }
+}
+// The gazetteer includes districts and housing estates. Keep their IDs for saved trips,
+// but offer only the destination when a city picker would repeat the same place.
+const urbanDestinations = new Set([
+  'HK',
+  'MO',
+  'SG',
+  'MC',
+  'VA',
+  'GI',
+  'SM',
+  'NR',
+  'MF',
+  'SX',
+  'BM',
+  'IO',
+]);
+const direct = (code) => urbanDestinations.has(code) || (territories[code]?.length ?? 0) <= 1;
+const primaryCity = { ...RES.primaryCity };
+for (const [code, towns] of Object.entries(territories)) {
+  if (!direct(code) || !towns.length) continue;
+  const center =
+    cityIndex.get(primaryCity[code]) ?? towns.find((t) => t.en === find(code)?.english) ?? towns[0];
+  primaryCity[code] = center.id;
+  if (urbanDestinations.has(code)) {
+    center.aliases.push(shortName(code));
+    center.name = shortName(code);
+    center.en = find(code).english;
+  }
+}
+function matchesDestination(d, query) {
+  if (match(d, query)) return true;
+  const key = foldText(query);
+  return !!key && direct(d.code) && territories[d.code]?.some((t) => t.find.includes(key));
 }
 const featuredBy = (c) => features.filter((x) => x.code === c);
 const allCities = Array.from(cityIndex.values()).sort(
@@ -110,6 +144,7 @@ function lookup(text, filterCode, onlyCity = false) {
         });
   let pool = filterCode ? cityList(filterCode) : allCities;
   for (const t of pool) {
+    if (direct(t.code)) continue;
     if (!key || t.find.some((x) => x.includes(key))) {
       const rank = key
         ? t.find.includes(key)
@@ -129,6 +164,7 @@ function lookup(text, filterCode, onlyCity = false) {
 const townCells = new Map();
 for (const towns of Object.values(territories))
   towns.forEach((town, rank) => {
+    if (direct(town.code) && town.id !== primaryCity[town.code]) return;
     const y = proj(town.lat),
       x = wrap(town.lng, 0),
       id = Math.floor(y / 4) * 100 + Math.floor(x / 4);
@@ -172,4 +208,17 @@ function mapTowns(m) {
   );
 }
 
-export { cityIndex, cart, lookup, siteKey, featuredBy, features, mapTowns, cityData, territories };
+export {
+  direct,
+  primaryCity,
+  matchesDestination,
+  cityIndex,
+  cart,
+  lookup,
+  siteKey,
+  featuredBy,
+  features,
+  mapTowns,
+  cityData,
+  territories,
+};

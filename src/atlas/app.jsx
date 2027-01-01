@@ -29,8 +29,7 @@ import {
 import { useEffect, useState, useRef, useMemo, useLayoutEffect } from 'react';
 import { gateway } from './gateway';
 import { posters, Gallery } from './posters.jsx';
-import { cityIndex, cart, lookup, siteKey } from './catalog.jsx';
-import { primaryCity } from './resources.jsx';
+import { cityIndex, cart, lookup, siteKey, primaryCity, direct } from './catalog.jsx';
 import { includes, Detail, Explore, Plan, Journeys, Modal } from './panels.jsx';
 import { Atlas } from './chart.jsx';
 import { Country } from './places.jsx';
@@ -236,6 +235,8 @@ function Work({ snapshotData }) {
   const open = (sel, m = 'explore', id = null, poi = null) => {
     close();
     document.activeElement?.blur();
+    if (m === 'explore' && direct(sel) && primaryCity[sel])
+      return goCity(cityIndex.get(primaryCity[sel]), poi);
     if (sel === nav.sel && m === nav.mode && nav.cid == null && nav.id === id) {
       atlas.current?.target(sel);
       return;
@@ -244,6 +245,7 @@ function Work({ snapshotData }) {
   };
   const goCity = (t, i = null) => {
     if (!t) return;
+    if (direct(t.code) && i == null) t = cityIndex.get(primaryCity[t.code]) ?? t;
     close();
     document.activeElement?.blur();
     direction.current = 1;
@@ -264,7 +266,7 @@ function Work({ snapshotData }) {
       scroll.current?.scrollTop ?? 0,
       atlas.current?.goal || atlas.current?.cam,
     ]);
-    if (!isParent) stack.current.push([country, 0]);
+    if (!isParent && !direct(t.code)) stack.current.push([country, 0]);
     if (i != null) stack.current.push([v, 0]);
     navTo({ ...v, poi: i });
   };
@@ -663,7 +665,7 @@ function Work({ snapshotData }) {
                 </button>
                 <div ref={pane} className="inner">
                   {sel && (!id || current) ? (
-                    mode === 'explore' && !place ? (
+                    mode === 'explore' && !place && !direct(sel) ? (
                       <Country a={a} />
                     ) : (
                       <Detail a={a} />

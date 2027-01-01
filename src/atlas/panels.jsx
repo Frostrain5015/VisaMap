@@ -1,8 +1,7 @@
-import { primaryCity, RES, region } from './resources.jsx';
-import { cityIndex, cart, lookup, siteKey, cityData, features } from './catalog.jsx';
+import { RES, region } from './resources.jsx';
+import { direct, primaryCity, matchesDestination, cityIndex, cart, lookup, siteKey, cityData, features } from './catalog.jsx';
 import {
   shortName,
-  match,
   nameOf,
   FlagImg,
   find,
@@ -86,7 +85,7 @@ function Explore({ a }) {
   const found = useMemo(() => (q.trim() ? lookup(q) : []), [q]);
   const items = all.filter((d) =>
     q
-      ? match(d, q)
+      ? matchesDestination(d, q)
       : list === 'extra'
         ? info.stats.addedIds.includes(d.code)
         : list === 'reach'
@@ -261,16 +260,17 @@ function Detail({ a }) {
     log = mode === 'trip',
     s = t?.start ?? a.query.trip.startsOn,
     e = t?.end ?? a.query.trip.endsOn;
-  const items =
-    explore && r ? ['景点', '入境', '天气', '支付'] : r ? ['入境', '天气', '支付'] : ['入境'];
+  const items = direct(c) && explore && !r?.[10]?.length
+    ? ['入境', ...(r?.[4] ? ['支付'] : [])]
+    : explore && r ? ['景点', '入境', '天气', '支付'] : r ? ['入境', '天气', '支付'] : ['入境'];
   const show = items.includes(tab) ? tab : items[0];
   const spot = r?.[10][poi],
-    title = spot?.[0] ?? t?.city ?? r?.[0] ?? shortName(c);
+    title = spot?.[0] ?? t?.city ?? (direct(c) ? shortName(c) : r?.[0] ?? shortName(c));
   const row = t ? (a.assessments.get(t.id) ?? a.info.rows.get(c)) : a.info.rows.get(c);
   return (
     <>
       <SideTitle
-        name={spot ? r[0] : log ? '我的旅迹' : explore ? shortName(c) : '我的行程'}
+        name={spot ? r[0] : log ? '我的旅迹' : explore ? (direct(c) ? '探索' : shortName(c)) : '我的行程'}
         a={a}
         extra={
           spot ? (
@@ -306,7 +306,7 @@ function Detail({ a }) {
                     ? s.slice(0, 4) + '年 ' + range(s, e)
                     : t
                       ? range(s, e)
-                      : trim(r?.[1] ?? find(c)?.english)}
+                      : trim(direct(c) ? find(c)?.english : r?.[1] ?? find(c)?.english)}
               </small>
             </div>
             {explore && !spot && show !== '入境' && (
@@ -603,7 +603,7 @@ function Modal({ a }) {
     .filter(
       (d) =>
         !d.parentCode &&
-        (match(d, filter) ||
+        (matchesDestination(d, filter) ||
           region[d.code]?.[0].includes(filter) ||
           region[d.code]?.[1].toLowerCase().includes(filter.toLowerCase())),
     )
@@ -871,7 +871,7 @@ function Modal({ a }) {
                   <FlagImg code={d.code} />
                   {trim(shortName(d.code))}
                   <div className="grow" />
-                  <small>{region[d.code]?.[0] || ''}</small>
+                  {!direct(d.code) && <small>{region[d.code]?.[0] || ''}</small>}
                   {icon(Plus, 16)}
                 </button>
               ))}
