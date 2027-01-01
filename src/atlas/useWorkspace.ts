@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { gateway, GatewayError, type Assessment, type Snapshot, type Workspace } from './gateway';
 
+function normalizeWorkspace(state: Workspace | null, initial: Workspace): Workspace {
+  if (!state) return initial;
+  return {
+    ...initial,
+    ...state,
+    journeys: state.journeys ?? [],
+    visas: state.visas ?? [],
+  };
+}
+
 // Only one write can be in flight. Keep the newest unsaved state, never replay a stale revision.
 export function useWorkspace(snapshot: Snapshot, initial: Workspace) {
-  const [state, setState] = useState(snapshot.state ?? initial);
+  const [state, setState] = useState(() => normalizeWorkspace(snapshot.state, initial));
   const [status, setStatus] = useState<'saved' | 'saving' | 'conflict' | 'error'>('saved');
   const revision = useRef(snapshot.revision);
   const latest = useRef(state);
@@ -60,7 +70,8 @@ export function useWorkspace(snapshot: Snapshot, initial: Workspace) {
     previous?.query === state.query &&
     previous.facts === state.facts &&
     previous.trips === state.trips &&
-    previous.line === state.line;
+    previous.line === state.line &&
+    previous.visas === state.visas;
   const result = same(evaluation?.state) ? evaluation?.result : undefined;
   useEffect(() => {
     if (!ready || result || status !== 'saved' || saved.current !== state || !revision.current)

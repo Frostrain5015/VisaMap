@@ -23,11 +23,8 @@ import { profiles, day } from './shared.jsx';
 import { bundle, RES } from './resources.jsx';
 import { useState, useEffect } from 'react';
 import { gateway } from './gateway';
-const trim = (s) =>
-  s
-    ?.replace(/[。·；]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim() || '';
+import { buildEntryView, cleanText } from '../entryView.ts';
+const trim = (s) => cleanText(s);
 const md = (s) => Number(s.slice(5, 7)) + '月' + Number(s.slice(8)) + '日';
 const range = (a, b) =>
   a === b
@@ -73,70 +70,72 @@ function Entry({ a, row, stop }) {
     );
   const p = row?.p,
     doc = profiles.find((d) => d.id === p?.documentId) ?? a.info.selected[0];
-  const checks = p?.conditions ?? [],
-    limit = checks.find((x) => x.code === 'stay.limit'),
-    pending = checks.find((t) => t.input?.kind === 'confirmation' && t.state !== 'pass');
-  const why = checks.find(
-    (t) => ['fail', 'unknown'].includes(t.state) && t.input?.kind !== 'confirmation',
-  );
-  const references = bundle.sources.filter((s) => p?.sourceIds.includes(s.id));
-  const official = references.filter((s) => s.kind === 'official');
-  const sources = official.length ? official : references;
-  const restriction = row?.state === 'permit' ? p?.credentialRequirement?.description : null;
+  const matchedVisa = p?.authorizationId
+    ? a.visas?.find((v) => v.id === p.authorizationId)
+    : null;
+  const matchedVisaType = matchedVisa
+    ? bundle.authorizationTypes?.find((t) => t.id === matchedVisa.typeId)
+    : null;
+  const quotaUsage = stop
+    ? a.info.stopQuotas?.[stop.id]
+    : a.info.quotas?.find((q) => q.setId === p?.destinationId);
+  const view = buildEntryView(p, row?.state, bundle.sources, quotaUsage);
+  const hasDetails = view.details.length > 0 || view.sources.length > 0;
   return (
     <section className="entry">
       <div className={'result ' + row?.state}>{row?.label || '暂无规则'}</div>
       <div className="mini">
         <img src={RES.docs[doc.type]} alt="" />
-        {doc.name}
-        {row?.state === 'owned' && <span>已持授权</span>}
+        <div className="miniMeta">
+          <b>{doc.name}</b>
+          {matchedVisa ? (
+            <span>{matchedVisa.label || matchedVisaType?.label || '已持签证'}</span>
+          ) : row?.state === 'owned' ? (
+            <span>已持有效授权</span>
+          ) : null}
+        </div>
       </div>
-      {restriction && <p>{trim(restriction)}</p>}
-      {p?.notes
-        ?.filter((t) => t.prominent)
-        .map((t) => (
-          <p key={t.text}>{trim(t.text)}</p>
-        ))}
-      {limit && (
-        <p>
-          {trim(limit.message)
-            .replace('本次入境最多允许停留', '最多停留 ')
-            .replace(/(\d)天/, '$1 天')}
+      {view.restriction && <p>{view.restriction}</p>}
+      {view.stayLimit && <p className="factLine">{view.stayLimit}</p>}
+      {view.policyDeadline && <p className="factSub">{view.policyDeadline}</p>}
+      {view.quotaNotice && <p className="quotaNotice">{view.quotaNotice}</p>}
+      {view.blockers.map((msg) => (
+        <p key={msg} className="warn">
+          {msg}
         </p>
-      )}
-      {why && why !== limit && <p className="warn">{trim(why.message)}</p>}
-      {pending && (
-        <div className="ask">
-          <p>{trim(pending.message)}</p>
-          <button className="light" onClick={() => a.confirm(pending, p, true)}>
-            确认满足
-          </button>
+      ))}
+      {view.confirmations.length > 0 && (
+        <div className="confirmList">
+          {view.confirmations.map((item) => (
+            <label key={item.condition.input.code} className="confirmCheck">
+              <input
+                type="checkbox"
+                checked={item.checked}
+                onChange={(ev) => a.confirm(item.condition, p, ev.target.checked ? true : null)}
+              />
+              <span>{item.label}</span>
+            </label>
+          ))}
         </div>
       )}
-      {!!p && (
+      {view.preparations.length > 0 && (
+        <div className="prepBox">
+          <span className="prepLabel">行前准备</span>
+          {view.preparations.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </div>
+      )}
+      {!!p && hasDetails && (
         <details>
-          <summary>条件与依据 {icon(ChevronDown, 16)}</summary>
-          {checks
-            .filter((t) => t !== limit && t !== why && t !== pending)
-            .map((t, i) => (
-              <p key={i}>{trim(t.message)}</p>
-            ))}
-          {p.notes
-            ?.filter((t) => !t.prominent && t.text !== restriction)
-            .map((t, i) => (
-              <p key={i}>{trim(t.text)}</p>
-            ))}
-          {checks
-            .filter((t) => t.input?.kind === 'confirmation' && t.state === 'pass')
-            .map((t, i) => (
-              <button className="link" key={i} onClick={() => a.confirm(t, p, null)}>
-                撤销确认
-              </button>
-            ))}
-          {sources.map((z) => (
+          <summary>规则与依据 {icon(ChevronDown, 16)}</summary>
+          {view.details.map((text, i) => (
+            <p key={i}>{text}</p>
+          ))}
+          {view.sources.map((z) => (
             <p key={z.id} className="source">
               <a href={z.url} target="_blank" rel="noopener noreferrer">
-                {trim(z.title)}
+                {z.title}
               </a>
             </p>
           ))}
@@ -144,7 +143,7 @@ function Entry({ a, row, stop }) {
       )}
       <button className="link conditions" onClick={() => a.show('wallet')}>
         {icon(SlidersHorizontal, 16)}
-        {stop ? '更换证件' : '查询条件'}
+        管理证件与签证
       </button>
     </section>
   );

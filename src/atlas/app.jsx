@@ -8,15 +8,15 @@ import {
   LocateFixed,
   Globe2,
   Compass,
-  Route,
-  Stamp,
-  Bookmark,
+  Briefcase,
   BookUser,
   UserRound,
   PanelLeftOpen,
 } from 'lucide-react';
 import { useWorkspace } from './useWorkspace';
 import {
+  DEFAULT_TRIP_ID,
+  toggleItem,
   initial,
   small,
   reduce,
@@ -29,10 +29,20 @@ import {
 import { useEffect, useState, useRef, useMemo, useLayoutEffect } from 'react';
 import { gateway } from './gateway';
 import { posters, Gallery } from './posters.jsx';
-import { cityIndex, cart, lookup, siteKey, primaryCity, direct } from './catalog.jsx';
-import { includes, Detail, Explore, Plan, Journeys, Modal } from './panels.jsx';
+import {
+  cityIndex,
+  cart,
+  lookup,
+  siteKey,
+  primaryCity,
+  hasMultipleCities,
+  soleCity,
+} from './catalog.jsx';
+import { Detail, Explore, Travel } from './panels.jsx';
+import { Modal } from './modals.jsx';
 import { Atlas } from './chart.jsx';
 import { Country } from './places.jsx';
+
 const emptyNav = {
   mode: 'explore',
   sel: '',
@@ -47,6 +57,7 @@ const emptyNav = {
   fold: false,
   zen: false,
 };
+
 function Rail({ a }) {
   const m = () => a.atlas.current;
   return (
@@ -70,6 +81,7 @@ function Rail({ a }) {
     </div>
   );
 }
+
 function Work({ snapshotData }) {
   const { state, setter, status, retry, result, failed, retryEvaluation } = useWorkspace(
     snapshotData,
@@ -81,15 +93,22 @@ function Work({ snapshotData }) {
       trips: [],
       favs: [],
       reminders: false,
+      journeys: [],
+      visas: [],
     },
   );
   const { query, tools, line, trips, favs, reminders } = state;
+  const journeys = state.journeys ?? [];
+  const visas = state.visas ?? [];
   const setQuery = setter('query'),
     setFacts = setter('facts'),
     setTools = setter('tools'),
     setLine = setter('line'),
     setTrips = setter('trips'),
-    setFavs = setter('favs');
+    setFavs = setter('favs'),
+    setJourneys = setter('journeys'),
+    setVisas = setter('visas');
+
   useEffect(() => {
     if (!reminders) return;
     gateway
@@ -99,6 +118,7 @@ function Work({ snapshotData }) {
       })
       .catch(() => {});
   }, [reminders]);
+
   const logout = async () => {
     close();
     if (status !== 'saved') {
@@ -111,6 +131,37 @@ function Work({ snapshotData }) {
       say('退出失败，请重试');
     }
   };
+
+  // Multi-trip organization: group planned stops (excluding legacy already-recorded stubs) by tripId
+  const plannedStops = useMemo(() => line.filter((s) => !s.recorded), [line]);
+  const tripList = useMemo(() => {
+    const list = journeys.map((j) => ({ ...j }));
+    const known = new Set(list.map((j) => j.id));
+    for (const s of plannedStops) {
+      const tid = s.tripId || DEFAULT_TRIP_ID;
+      if (!known.has(tid)) {
+        known.add(tid);
+        list.push({
+          id: tid,
+          name: tid === DEFAULT_TRIP_ID ? '默认行程' : s.city + '行程',
+        });
+      }
+    }
+    return list;
+  }, [journeys, plannedStops]);
+
+  const [activeTripId, setActiveTripId] = useState(() => tripList[0]?.id ?? DEFAULT_TRIP_ID);
+  const resolvedTripId = useMemo(() => {
+    if (tripList.some((j) => j.id === activeTripId)) return activeTripId;
+    return tripList[0]?.id ?? DEFAULT_TRIP_ID;
+  }, [tripList, activeTripId]);
+
+  const activeLine = useMemo(
+    () => plannedStops.filter((s) => (s.tripId || DEFAULT_TRIP_ID) === resolvedTripId),
+    [plannedStops, resolvedTripId],
+  );
+
+  const [travelSub, setTravelSub] = useState('plan');
   const [cover, chooseCover] = useState('JP'),
     touch = useRef(0);
   const shift = (dir) =>
@@ -133,6 +184,7 @@ function Work({ snapshotData }) {
     pane = useRef(null),
     swipe = useRef(null),
     direction = useRef(1);
+
   const change = (patch) => navTo((n) => ({ ...n, ...patch }));
   const push = (patch) => {
     direction.current = 1;
@@ -144,14 +196,17 @@ function Work({ snapshotData }) {
     change({ stage: 1, fold: false, zen: false, ...patch });
   };
   const close = () => popup(null),
-    show = (kind, code, cityId) => popup({ kind, code, cityId });
+    show = (kind, code, cityId, extra) => popup({ kind, code, cityId, ...extra });
   const setStage = (stage) => change({ stage });
-  const reset = (mode) => {
-    if (mode === 'explore' && atlas.current) {
+
+  const reset = (nextMode) => {
+    const resolved = nextMode === 'travel' ? travelSub : nextMode;
+    if (resolved === 'plan' || resolved === 'trip') setTravelSub(resolved);
+    if (resolved === 'explore' && atlas.current) {
       atlas.current.recenter = true;
       atlas.current.restore = null;
       atlas.current.returnTo = null;
-      if (!sel && nav.mode === mode) {
+      if (!sel && nav.mode === resolved) {
         atlas.current.recenter = false;
         atlas.current.target('');
       }
@@ -159,9 +214,10 @@ function Work({ snapshotData }) {
     direction.current = 1;
     restore.current = 0;
     stack.current = [];
-    navTo({ ...emptyNav, mode, stage: mode === 'explore' ? 0 : 1 });
+    navTo({ ...emptyNav, mode: resolved, stage: resolved === 'explore' ? 0 : 1 });
     close();
   };
+
   const back = () => {
     direction.current = -1;
     if (law) {
@@ -181,6 +237,7 @@ function Work({ snapshotData }) {
       const [old, y, cam] = stack.current.pop();
       if (atlas.current && cam) atlas.current.returnTo = cam;
       restore.current = y;
+      if (old.mode === 'plan' || old.mode === 'trip') setTravelSub(old.mode);
       navTo(old);
       return;
     }
@@ -198,6 +255,7 @@ function Work({ snapshotData }) {
     }
     change({ fold: true });
   };
+
   const depth = stack.current.length,
     backRef = useRef(null),
     prior = useRef(0),
@@ -222,6 +280,7 @@ function Work({ snapshotData }) {
       popping.current = false;
     } catch {}
   }, [depth]);
+
   const foldPanel = () => {
     if (mobile && stage > 0) setStage(0);
     else change({ fold: true });
@@ -235,8 +294,9 @@ function Work({ snapshotData }) {
   const open = (sel, m = 'explore', id = null, poi = null) => {
     close();
     document.activeElement?.blur();
-    if (m === 'explore' && direct(sel) && primaryCity[sel])
-      return goCity(cityIndex.get(primaryCity[sel]), poi);
+    if (m === 'plan' || m === 'trip') setTravelSub(m);
+    const onlyCity = m === 'explore' ? soleCity(sel) : null;
+    if (onlyCity) return goCity(onlyCity, poi);
     if (sel === nav.sel && m === nav.mode && nav.cid == null && nav.id === id) {
       atlas.current?.target(sel);
       return;
@@ -245,7 +305,6 @@ function Work({ snapshotData }) {
   };
   const goCity = (t, i = null) => {
     if (!t) return;
-    if (direct(t.code) && i == null) t = cityIndex.get(primaryCity[t.code]) ?? t;
     close();
     document.activeElement?.blur();
     direction.current = 1;
@@ -266,7 +325,7 @@ function Work({ snapshotData }) {
       scroll.current?.scrollTop ?? 0,
       atlas.current?.goal || atlas.current?.cam,
     ]);
-    if (!isParent && !direct(t.code)) stack.current.push([country, 0]);
+    if (!isParent && hasMultipleCities(t.code)) stack.current.push([country, 0]);
     if (i != null) stack.current.push([v, 0]);
     navTo({ ...v, poi: i });
   };
@@ -286,7 +345,7 @@ function Work({ snapshotData }) {
   };
   const current =
     mode === 'plan'
-      ? line.find((t) => t.id === id)
+      ? plannedStops.find((t) => t.id === id)
       : mode === 'trip'
         ? trips.find((t) => t.id === id)
         : null;
@@ -304,15 +363,14 @@ function Work({ snapshotData }) {
         rows.set(id, pathInfo(row.paths, info.data));
     return rows;
   }, [info, result]);
+
   const pick = (code) => {
     if (mode === 'explore' && place && code === sel) {
       back();
       return;
     }
     if (mode === 'plan') {
-      const z = line.find((t) => t.code === code);
-      if (z) open(code, 'plan', z.id);
-      else show('add', code);
+      show('add', code);
     } else if (mode === 'trip') {
       const r = trips.find((t) => t.code === code);
       if (r) openRecord(r.id);
@@ -320,8 +378,12 @@ function Work({ snapshotData }) {
     } else if (code !== sel || poi != null) open(code);
     else atlas.current?.target(sel);
   };
+
   const segment =
-    mode === 'plan' && current ? entryGroups(line).find((g) => g.visits.includes(current)) : null;
+    mode === 'plan' && current
+      ? entryGroups(activeLine).find((g) => g.visits.includes(current))
+      : null;
+
   const confirm = (check, path, value) => {
     const key = {
       code: check.input.code,
@@ -338,14 +400,64 @@ function Work({ snapshotData }) {
         : [{ ...key, id: crypto.randomUUID(), travelerId: 'traveler-primary', value }]),
     ]);
   };
-  const save = (t, edit) => {
-    setLine((arr) => (edit ? arr.map((x) => (x.id === t.id ? t : x)) : [...arr, t]));
+
+  const createJourney = (name) => {
+    const clean = name.trim();
+    if (!clean) return;
+    const item = { id: crypto.randomUUID(), name: clean };
+    setJourneys((arr) => [...(arr ?? []), item]);
+    setActiveTripId(item.id);
+    close();
+    say('已创建行程 ' + clean);
+  };
+
+  const renameJourney = (tripId, name) => {
+    const clean = name.trim();
+    if (!clean) return;
+    setJourneys((arr) => {
+      const list = arr ?? [];
+      if (list.some((j) => j.id === tripId))
+        return list.map((j) => (j.id === tripId ? { ...j, name: clean } : j));
+      return [...list, { id: tripId, name: clean }];
+    });
+    close();
+    say('已重命名行程');
+  };
+
+  const deleteJourney = (tripId) => {
+    setLine((arr) => arr.filter((s) => (s.tripId || DEFAULT_TRIP_ID) !== tripId));
+    setJourneys((arr) => (arr ?? []).filter((j) => j.id !== tripId));
+    close();
+    reset('plan');
+    say('已删除行程');
+  };
+
+  const save = (t, edit, newJourneyName) => {
+    let targetTripId = t.tripId || resolvedTripId;
+    if (!edit && newJourneyName) {
+      const created = { id: crypto.randomUUID(), name: newJourneyName.trim() || t.city + '行程' };
+      targetTripId = created.id;
+      setJourneys((arr) => [...(arr ?? []), created]);
+    } else if (!edit && !journeys.some((j) => j.id === targetTripId)) {
+      setJourneys((arr) => [
+        ...(arr ?? []),
+        {
+          id: targetTripId,
+          name: targetTripId === DEFAULT_TRIP_ID ? t.city + '行程' : '新行程',
+        },
+      ]);
+    }
+    const row = { ...t, tripId: targetTripId };
+    setLine((arr) => (edit ? arr.map((x) => (x.id === row.id ? row : x)) : [...arr, row]));
+    setActiveTripId(targetTripId);
     close();
     if (!edit) {
       reset('plan');
-      say('已加入' + t.city);
+      say('已加入' + row.city);
     } else say('日期已更新');
   };
+
+  // Archiving a planned stop moves it cleanly into trips (已走过) and removes the planned stub.
   const commit = (t, convert) => {
     const source = convert && segment?.visits.length > 1 ? segment.visits : [t],
       entryId = crypto.randomUUID();
@@ -355,30 +467,64 @@ function Work({ snapshotData }) {
       entryId,
       doc: t.doc,
       poi: undefined,
+      tripId: undefined,
     }));
     setTrips((arr) => [...added, ...arr].sort((x, y) => y.start.localeCompare(x.start)));
-    if (convert)
-      setLine((arr) =>
-        arr.map((x) => {
-          const n = source.findIndex((v) => v.id === x.id);
-          return n < 0 ? x : { ...x, recorded: added[n].id };
-        }),
-      );
+    if (convert) {
+      const archivedIds = new Set(source.map((v) => v.id));
+      setLine((arr) => arr.filter((x) => !archivedIds.has(x.id)));
+    }
     reset('trip');
-    say(added.length > 1 ? added.length + ' 座城市已记入旅迹' : t.city + '已记入旅迹');
+    say(added.length > 1 ? added.length + ' 座城市已归档至已走过' : t.city + '已归档至已走过');
   };
+
+  const updateTrip = (updated) => {
+    setTrips((arr) =>
+      arr
+        .map((x) => (x.id === updated.id ? updated : x))
+        .sort((x, y) => y.start.localeCompare(x.start)),
+    );
+    close();
+    say('记录已更新');
+  };
+
+  const eraseTrip = (t) => {
+    setTrips((arr) => arr.filter((x) => x.id !== t.id));
+    close();
+    reset('trip');
+    say('已删除' + t.city + '记录');
+  };
+
   const erase = (t) => {
     setLine((arr) => arr.filter((x) => x.id !== t.id));
     reset('plan');
     say('已移除' + t.city);
   };
+
+  const saveVisa = (visa) => {
+    setVisas((arr) => {
+      const list = arr ?? [];
+      return list.some((v) => v.id === visa.id)
+        ? list.map((v) => (v.id === visa.id ? visa : v))
+        : [...list, visa];
+    });
+    if (!query.include) setQuery((q) => ({ ...q, include: true }));
+    say('签证已保存');
+  };
+
+  const deleteVisa = (visaId) => {
+    setVisas((arr) => (arr ?? []).filter((v) => v.id !== visaId));
+    say('已移除签证');
+  };
+
   const star = (t, i) => {
     const key = siteKey(t, i);
-    setFavs((x) => includes(x, key));
+    setFavs((x) => toggleItem(x, key));
     say(favs.includes(key) ? '已取消收藏' : '已收藏' + t.sites[i][0]);
   };
   const toggleZen = () => change({ zen: !zen, fold: false });
   const lit = (c, on) => atlas.current?.nodes.get(c)?.classList.toggle('lit', on);
+
   const a = {
     ...nav,
     segment,
@@ -417,9 +563,21 @@ function Work({ snapshotData }) {
     star,
     favs,
     trips,
-    line,
+    line: activeLine,
+    allLine: plannedStops,
+    tripList,
+    activeTripId: resolvedTripId,
+    setActiveTripId,
+    createJourney,
+    renameJourney,
+    deleteJourney,
+    visas,
+    saveVisa,
+    deleteVisa,
     save,
     commit,
+    updateTrip,
+    eraseTrip,
     erase,
     legal: () => {
       close();
@@ -433,9 +591,11 @@ function Work({ snapshotData }) {
     atlas,
     lit,
   };
+
   events.current = {
     pick,
     goCity,
+    addCityToPlan: (t) => show('add', t.code, t.id),
     openStop: (t) => open(t.code, mode, t.id),
     blank: () => {
       if (sel && !zen) back();
@@ -443,6 +603,7 @@ function Work({ snapshotData }) {
       document.activeElement?.blur();
     },
   };
+
   useLayoutEffect(() => {
     let map;
     try {
@@ -458,6 +619,7 @@ function Work({ snapshotData }) {
       map?.dispose();
     };
   }, []);
+
   useLayoutEffect(() => {
     try {
       atlas.current?.sync({
@@ -473,14 +635,16 @@ function Work({ snapshotData }) {
         zen,
         showNames: true,
         trips,
-        line,
+        line: activeLine,
+        favs,
       });
     } catch (e) {
       console.error(e);
       fail(true);
     }
-  }, [mode, sel, city, place, cards, poi, info, stage, fold, zen, trips, line, mobile]);
-  const key = mode + ':' + cid + ':' + sel + ':' + id + ':' + poi + ':' + list;
+  }, [mode, sel, city, place, cards, poi, info, stage, fold, zen, trips, activeLine, favs, mobile]);
+
+  const key = mode + ':' + cid + ':' + sel + ':' + id + ':' + poi + ':' + list + ':' + resolvedTripId;
   const busyFocus = useRef(null);
   useLayoutEffect(() => {
     const old = busyFocus.current;
@@ -544,6 +708,7 @@ function Work({ snapshotData }) {
     window.addEventListener('keydown', fn);
     return () => window.removeEventListener('keydown', fn);
   });
+
   const gesture = (e) => {
     const box = pane.current.closest('#panel');
     swipe.current = { y: e.clientY, h: box.offsetHeight, box };
@@ -569,6 +734,9 @@ function Work({ snapshotData }) {
     else setStage(dy < -160 ? 0 : Math.max(0, stage - 1));
     if (dy < 0) document.activeElement?.blur();
   };
+
+  const inTravel = mode !== 'explore';
+
   return (
     <>
       <main
@@ -605,21 +773,18 @@ function Work({ snapshotData }) {
               className="surface"
               id="modes"
               aria-label="地图模式"
-              style={{ '--mode': ['explore', 'plan', 'trip'].indexOf(mode) }}
+              style={{ '--mode': inTravel ? 1 : 0 }}
             >
-              {[
-                [Compass, '探索', 'explore'],
-                [Route, '行程', 'plan'],
-                [Stamp, '旅迹', 'trip'],
-              ].map(([I, text, m]) => (
-                <button key={m} aria-pressed={mode === m} onClick={() => reset(m)}>
-                  {icon(I, 17)}
-                  {text}
-                </button>
-              ))}
+              <button aria-pressed={!inTravel} onClick={() => reset('explore')}>
+                {icon(Compass, 17)}
+                探索
+              </button>
+              <button aria-pressed={inTravel} onClick={() => reset('travel')}>
+                {icon(Briefcase, 17)}
+                旅行
+              </button>
             </nav>
             <div id="accounts" className="surface">
-              <Icon label="收藏夹" symbol={Bookmark} action={() => show('saved')} />
               <button className="passport" onClick={() => show('wallet')}>
                 {icon(BookUser)}证件
               </button>
@@ -633,13 +798,7 @@ function Work({ snapshotData }) {
                 onClick={() => change({ fold: false, stage: 1 })}
               >
                 {icon(PanelLeftOpen)}
-                {sel
-                  ? place?.name || shortName(sel)
-                  : mode === 'plan'
-                    ? '行程'
-                    : mode === 'trip'
-                      ? '旅迹'
-                      : '探索'}
+                {sel ? place?.name || shortName(sel) : inTravel ? '旅行' : '探索'}
               </button>
             ) : (
               <aside
@@ -665,17 +824,15 @@ function Work({ snapshotData }) {
                 </button>
                 <div ref={pane} className="inner">
                   {sel && (!id || current) ? (
-                    mode === 'explore' && !place && !direct(sel) ? (
+                    mode === 'explore' && !place && hasMultipleCities(sel) ? (
                       <Country a={a} />
                     ) : (
                       <Detail a={a} />
                     )
                   ) : mode === 'explore' ? (
                     <Explore a={a} />
-                  ) : mode === 'plan' ? (
-                    <Plan a={a} />
                   ) : (
-                    <Journeys a={a} />
+                    <Travel a={a} />
                   )}
                 </div>
               </aside>
@@ -721,7 +878,7 @@ function Work({ snapshotData }) {
         {modal?.kind === 'gallery' || modal?.kind === 'grid' ? (
           <Gallery a={a} />
         ) : (
-          modal && <Modal key={modal.kind} a={a} />
+          modal && <Modal key={modal.kind + (modal.code || '') + (modal.sub || '')} a={a} />
         )}
       </main>
       {law && <Legal close={back} />}

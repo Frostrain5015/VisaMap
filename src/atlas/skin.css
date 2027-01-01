@@ -2694,3 +2694,415 @@ dialog [aria-busy='true'] .primary {
     opacity: 1;
   }
 }
+
+
+/* Tropic 回归线 brand, dual-mode Travel panel, simplified entry view, and visa wallet */
+.word .cnBrand {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sub);
+  letter-spacing: 0.08em;
+  margin-left: 2px;
+}
+.miniMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.miniMeta b {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.entry .factLine {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 10px 0 4px;
+}
+.entry .factSub {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 4px 0;
+}
+.entry .quotaNotice {
+  font-size: 13px;
+  color: #9e5415;
+  background: #fdf2e3;
+  padding: 8px 11px;
+  border-radius: 5px;
+  margin: 10px 0;
+}
+.confirmList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: var(--wash);
+  border-radius: 6px;
+}
+.confirmCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.confirmCheck input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--jade);
+}
+.prepBox {
+  margin: 12px 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.prepLabel {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.travelTabs {
+  display: flex;
+  gap: 24px;
+  height: 44px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.travelTabs button {
+  position: relative;
+  height: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sub);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.travelTabs button small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.travelTabs .on {
+  color: var(--ink);
+}
+.travelTabs .on:after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+}
+.journeyBar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0 4px;
+}
+.journeyPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.journeyPill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--sub);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.journeyPill.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.journeyPill.add {
+  border-style: dashed;
+}
+.journeyTools {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+}
+.journeyTools .link {
+  font-size: 12px;
+  font-weight: 500;
+}
+.dangerLink {
+  color: #ac3820;
+}
+.quotaLedger {
+  margin: 10px 0 14px;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.quotaLedger h3 {
+  font-size: 12px;
+  color: var(--sub);
+  margin: 0 0 8px;
+}
+.quotaRow {
+  margin: 8px 0;
+}
+.quotaHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.quotaHead small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.quotaTrack {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.quotaTrack i {
+  display: block;
+  height: 100%;
+  background: var(--jade);
+  border-radius: 999px;
+}
+.quotaRow.warnRow .quotaTrack i {
+  background: #d44720;
+}
+.quotaRow.warnRow .quotaHead small {
+  color: #ac3820;
+}
+.stampCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stampMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.stampMeta span {
+  color: var(--sub);
+}
+.savedLinkBar,
+.savedPicker {
+  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.savedLinkBar > span,
+.savedPicker > span {
+  font-size: 12px;
+  color: var(--sub);
+}
+.savedChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chipBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--wash);
+}
+.chipBtn.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.walletTabs {
+  margin-bottom: 10px;
+}
+.walletTabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.visaModule {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.visaCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.visaCard b {
+  display: block;
+  font-size: 14px;
+}
+.visaCard small {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 2px;
+}
+.visaForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--sub);
+  margin: 6px 0;
+}
+.field input,
+.field select,
+.dates select {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: var(--ink);
+  background: #fff;
+}
+.visaFormActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+.addVisaBtn {
+  margin-top: 4px;
+}
+
+.cityPicker {
+  margin: 4px 0 12px;
+  padding: 10px;
+  background: var(--wash);
+  border-radius: 6px;
+}
+.cityPicker .lookup {
+  margin-bottom: 8px;
+  background: #fff;
+}
+.cityOptions {
+  max-height: 180px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cityOption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 4px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--ink);
+}
+.cityOption:hover {
+  background: #fff;
+}
+.cityOption.on {
+  background: var(--ink);
+  color: #fff;
+}
+.cityOption small {
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+/* Starred favorite sight pins on Explore map (Tropic coral-gold palette) */
+.ico.starMark.marked {
+  color: #dc5b28;
+}
+.ico.starMark.marked svg {
+  fill: currentColor;
+}
+.geoPin.starred {
+  z-index: 2;
+}
+.geoPin.starred i {
+  width: 26px;
+  height: 26px;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #e46528;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 1.5px #fffdf6) drop-shadow(0 0 1.5px #fffdf6) drop-shadow(0 2px 4px #112c3c55);
+}
+.geoPin.starred i svg {
+  width: 22px;
+  height: 22px;
+  stroke: #fffdf6;
+  stroke-width: 1.8;
+  paint-order: stroke fill;
+}
+.geoPin.starred b {
+  background: #fff9ee;
+  color: var(--ink);
+  box-shadow:
+    0 2px 7px #12334229,
+    0 0 0 1px #e4652855;
+}
+.geoPin.starred:is(.here, .active, :hover, :focus-visible) {
+  z-index: 4;
+}
+.geoPin.starred:is(.here, .active, :hover, :focus-visible) i {
+  scale: 1.18;
+  background: transparent;
+  box-shadow: none;
+  color: #cf431e;
+  filter: drop-shadow(0 0 3px #fffdf6) drop-shadow(0 2px 7px #8c2e1666);
+}
+.geoPin.starred:is(.here, .active, :hover, :focus-visible) b {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 2px 8px #0d2b3b42;
+}
+.geoPin.starred.compact i {
+  width: 20px;
+  height: 20px;
+}
+.geoPin.starred.compact i svg {
+  width: 17px;
+  height: 17px;
+}
+.geoPin.starred.compact:not(:hover, :focus-visible, .here, .active) b {
+  display: none;
+}

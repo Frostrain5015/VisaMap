@@ -2,9 +2,9 @@ import { default as React, useState, useRef, useLayoutEffect } from 'react';
 import { Print, Icon, icon } from './art.jsx';
 import { shortName, find, reduce, FlagImg } from './shared.jsx';
 import { trim } from './briefing.jsx';
-import { region, primaryCity } from './resources.jsx';
+import { region } from './resources.jsx';
 import { ChevronLeft, ChevronRight, X, ArrowRight, Layers } from 'lucide-react';
-import { cityIndex } from './catalog.jsx';
+import { cityIndex, primaryCity } from './catalog.jsx';
 const designs = {
   JP: ['富士山', 'Fuji'],
   SG: ['滨海湾', 'Marina Bay'],

@@ -90,13 +90,11 @@ function Country({ a }) {
           )}
         </div>
       </div>
-      {!territories[code] && (
-        <div className="actions">
-          <button className="primary" onClick={() => a.show('add', code)}>
-            {icon(Plus)}加入行程
-          </button>
-        </div>
-      )}
+      <div className="actions">
+        <button className="primary" onClick={() => a.show('add', code)}>
+          {icon(Plus)}加入行程
+        </button>
+      </div>
     </>
   );
 }

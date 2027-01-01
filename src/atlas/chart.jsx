@@ -3,8 +3,8 @@ import { allDestinations, flagCodeFor } from '../destinations.ts';
 import { find, flagURL, shortName, within, small, day, nameOf, reduce, colors } from './shared.jsx';
 import { StreetTiles } from './tiles';
 import { atlasPaintCache, detailLimit, paintStreets, soften } from './streets.jsx';
-import { project, proj, anchors, wrap, shapes, pi } from './geometry.jsx';
-import { featuredBy, features, mapTowns } from './catalog.jsx';
+import { project, proj, anchors, wrap, shapes, shapesByCode, pi } from './geometry.jsx';
+import { featuredBy, features, mapTowns, siteKey } from './catalog.jsx';
 import { journeyRoutes } from '../journeyMap.ts';
 import { trim } from './briefing.jsx';
 const ordered = [
@@ -318,7 +318,9 @@ class Atlas {
     );
   }
   get min() {
-    return Math.max(this.w / 368, 0.84);
+    const south = -proj(62),
+      north = proj(83);
+    return Math.max(this.w / 368, small() ? 0.84 : this.h / (north - south), 0.84);
   }
   center([lng, lat], scale) {
     const { x, y } = this.zone,
@@ -512,7 +514,12 @@ class Atlas {
     const { lng, lat, s } = from,
       px = lng + (x - this.w / 2) / s,
       py = lat - (y - this.h / 2) / s;
-    const limit = this.mode === 'explore' ? detailLimit(px, py) : this.place ? 36000 : 280;
+    const limit =
+      this.mode === 'explore' || this.mode === 'plan'
+        ? detailLimit(px, py)
+        : this.place
+          ? 36000
+          : 280;
     const t = within(f * s, this.min, Math.max(s, limit));
     return { lng: px - (a - this.w / 2) / t, lat: py + (b - this.h / 2) / t, s: t };
   }
@@ -600,9 +607,53 @@ class Atlas {
     this.ctx.restore();
     return code;
   }
+  isInsideCountry(code, x, y) {
+    const list = shapesByCode.get(code);
+    if (!list || !this.cam) return false;
+    const c = this.cam;
+    const lng = wrap(c.lng + (x - this.w / 2) / c.s, 0),
+      lat = c.lat - (y - this.h / 2) / c.s;
+    this.ctx.save();
+    this.ctx.resetTransform();
+    let inside = false;
+    for (const f of list) {
+      if (lng < f.minX || lng > f.maxX || lat < f.minY || lat > f.maxY) continue;
+      if (this.ctx.isPointInPath(f.path, lng, lat, 'evenodd')) {
+        inside = true;
+        break;
+      }
+    }
+    this.ctx.restore();
+    return inside;
+  }
+  placeFlagOnLand(code, x0, y0, m, halfH, nameOffset, free) {
+    if (free(x0, y0 + nameOffset, m, halfH)) return [x0, y0];
+    // Search nearby rings on the same country's empty landmass to avoid city dots & labels.
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+      [0.707, -0.707],
+      [-0.707, -0.707],
+      [0.707, 0.707],
+      [-0.707, 0.707],
+    ];
+    for (const radius of [28, 52, 78, 108, 142]) {
+      for (const [dx, dy] of dirs) {
+        const cx = x0 + dx * radius,
+          cy = y0 + dy * radius;
+        if (cx < m + 4 || cx > this.w - m - 4 || cy < halfH + 6 || cy > this.h - halfH - 6)
+          continue;
+        if (!free(cx, cy + nameOffset, m, halfH)) continue;
+        if (this.isInsideCountry(code, cx, cy)) return [cx, cy];
+      }
+    }
+    return null;
+  }
   showTip(code, point) {
     if (
-      (this.mode === 'explore' && this.townFade() > 0.42) ||
+      (this.mode === 'explore' && this.flagFade() < 0.35) ||
       !code ||
       code === this.selected ||
       small() ||
@@ -642,9 +693,17 @@ class Atlas {
     const { ctx: g, cam: c, w, h, dpr: r } = this,
       trip = this.mode === 'trip',
       s = c.s;
-    const band = Math.min(h / 2 / s, 95);
-    if (s * 215 >= h && !small()) c.lat = within(c.lat, -proj(72) + band, proj(83) - band);
-    else c.lat = within(c.lat, -proj(78) - h / 3 / s, proj(83) + h / 3 / s);
+    const south = -proj(62),
+      north = proj(83),
+      halfH = h / 2 / s;
+    if (small()) {
+      c.lat = within(c.lat, south - h / 6 / s, north + h / 6 / s);
+    } else if (north - south >= h / s) {
+      c.lat = within(c.lat, south + halfH, north - halfH);
+    } else {
+      const mid = (south + north) / 2;
+      c.lat = within(c.lat, mid - 4, mid + 4);
+    }
     const left = c.lng - w / 2 / s,
       right = c.lng + w / 2 / s,
       top = c.lat + h / 2 / s,
@@ -847,9 +906,10 @@ class Atlas {
       x <= w - m &&
       y <= h - n &&
       !taken.some(([l, t, u, v]) => Math.abs(x - l) < m + u && Math.abs(y - t) < n + v);
-    const flagFade = this.mode === 'explore' ? 1 - this.townFade() : 1;
-    if (this.mode === 'explore') this.syncPins();
-    this.plotPins(free, block);
+    const flagFade = this.flagFade();
+    if (this.mode === 'explore' || this.mode === 'plan') this.syncPins();
+    const compactWorld = this.mode === 'explore' && this.townFade() < 0.15;
+    if (!compactWorld) this.plotPins(free, block);
     const placed = new Set(),
       details = s >= 23 && this.showNames;
     const all =
@@ -912,14 +972,16 @@ class Atlas {
       if (x < 4 || x > w - 4 || y < 6 || y > h - 6) continue;
       const name =
           chosen ||
-          details ||
+          (details && this.townFade() < 0.35) ||
           (this.mode === 'plan' && (!small() || code !== 'SG' || this.line.length < 3)),
         fw = small() ? 25 : s < 5.5 ? 25 : 31;
       const m = name
         ? Math.max(29, Math.min(98, b.lastChild.textContent.length * 7 + 10))
         : fw / 2 + (s < 7 ? 8 : 11);
-      const my = y + (name ? 10 : 0);
-      if (!free(x, my, m, name ? 29 : small() ? 17 : 20)) {
+      const halfH = name ? 29 : small() ? 17 : 20;
+      const nameOffset = name ? 10 : 0;
+      const spotPos = this.placeFlagOnLand(code, x, y, m, halfH, nameOffset, free);
+      if (!spotPos) {
         if (!stop || !free(x, y, 20, 13)) continue;
         block(x, y, 21, 16);
         placed.add(key);
@@ -930,16 +992,18 @@ class Atlas {
         b.hidden = false;
         continue;
       }
-      block(x, my, m, name ? 30 : small() ? 17 : 20);
+      const [fx, fy] = spotPos;
+      block(fx, fy + nameOffset, m, name ? 30 : small() ? 17 : 20);
       placed.add(key);
       shown.add(code);
       b.style.transform =
-        'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0) translate(-50%,-50%)';
+        'translate3d(' + Math.round(fx) + 'px,' + Math.round(fy) + 'px,0) translate(-50%,-50%)';
       b.classList.toggle('withname', name);
       b.classList.toggle('tiny', s < 5.5);
       b.hidden = false;
     }
     for (const [code, b] of this.nodes) if (!shown.has(code) && !b.hidden) b.hidden = true;
+    if (compactWorld) this.plotPins(free, block);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = trip ? '#8a794caa' : '#538599bb';
@@ -1036,6 +1100,11 @@ function cityFrame(m, city, town) {
 Atlas.prototype.highlight = function (key) {
   for (const [k, b] of this.pinNodes) b.classList.toggle('active', k === key);
 };
+Atlas.prototype.flagFade = function () {
+  if (this.mode !== 'explore') return 1;
+  // Keep country flags visible until coarse map transitions into detailed city street tiles (s >= 112).
+  return 1 - soften(105, 195, this.cam.s);
+};
 Atlas.prototype.townFade = function () {
   const s = this.cam.s;
   if (this.selected && !this.place && this.cards.length) return soften(11, 16, s);
@@ -1045,6 +1114,7 @@ Atlas.prototype.townFade = function () {
   return soften(start, start * 1.37, s);
 };
 Atlas.prototype.syncPins = function () {
+  const favSet = new Set(this.favs || []);
   const pins = [],
     add = (
       key,
@@ -1057,29 +1127,34 @@ Atlas.prototype.syncPins = function () {
       alpha = 1,
       minor = false,
       lead = false,
-    ) => pins.push({ key, type, name, pt, index, action, here, alpha, minor, lead });
+      starred = false,
+    ) => pins.push({ key, type, name, pt, index, action, here, alpha, minor, lead, starred });
   if (this.mode === 'explore') {
     const s = this.cam.s,
       fade = this.townFade(),
       sites = soften(875, 1350, s);
-    if (sites > 0) {
-      for (const city of features)
-        city.sites.forEach((site, i) => {
-          const pt = [site[3], site[4]],
-            [x, y] = this.xy(pt);
-          if (x < -24 || x > this.w + 24 || y < -24 || y > this.h + 24) return;
-          const focus = city === this.place;
-          add(
-            focus ? 'p' + i : 'spot' + city.id + '-' + i,
-            'sight',
-            site[0],
-            pt,
-            focus ? String(i + 1).padStart(2, '0') : '',
-            () => this.call.current.goCity(city, i),
-            focus && i === this.poi,
-            sites,
-          );
-        });
+    for (const city of features) {
+      city.sites.forEach((site, i) => {
+        const isFav = favSet.has(siteKey(city, i));
+        if (!isFav && sites <= 0) return;
+        const pt = [site[3], site[4]],
+          [x, y] = this.xy(pt);
+        if (x < -24 || x > this.w + 24 || y < -24 || y > this.h + 24) return;
+        const focus = city === this.place;
+        add(
+          focus ? 'p' + i : 'spot' + city.id + '-' + i,
+          'sight',
+          site[0],
+          pt,
+          isFav ? '' : focus ? String(i + 1).padStart(2, '0') : '',
+          () => this.call.current.goCity(city, i),
+          focus && i === this.poi,
+          isFav ? 1 : sites,
+          false,
+          false,
+          isFav,
+        );
+      });
     }
     if (fade > 0) {
       const seen = new Set(),
@@ -1115,7 +1190,9 @@ Atlas.prototype.syncPins = function () {
         town(t, start, false, !!t.featured && featuredBy(t.code).indexOf(t) < 3);
     }
   } else if (this.mode === 'plan') {
-    this.line.forEach((t, i) =>
+    const plannedCityIds = new Set();
+    this.line.forEach((t, i) => {
+      if (t.cityId) plannedCityIds.add(t.cityId);
       add(
         's' + t.id,
         'step',
@@ -1124,8 +1201,34 @@ Atlas.prototype.syncPins = function () {
         String(i + 1),
         () => this.call.current.openStop(t),
         this.city === t,
-      ),
-    );
+      );
+    });
+    // Also surface clickable cities when zoomed in during itinerary planning so users can add stops directly from the map.
+    const s = this.cam.s,
+      fade = this.townFade();
+    if (fade > 0) {
+      const seen = new Set(plannedCityIds);
+      for (const { town: t, start } of mapTowns(this)) {
+        if (seen.has(t.id)) continue;
+        seen.add(t.id);
+        const [x, y] = this.xy([t.lng, t.lat]);
+        if (x < -24 || x > this.w + 24 || y < -24 || y > this.h + 24) continue;
+        const alpha = fade * (start ? soften(start, start * 1.42, s) : 1);
+        if (alpha < 0.08) continue;
+        add(
+          'plan-c' + t.id,
+          'town',
+          t.name,
+          [t.lng, t.lat],
+          '',
+          () => this.call.current.addCityToPlan(t),
+          false,
+          alpha,
+          !t.featured,
+          false,
+        );
+      }
+    }
   } else if (this.city)
     add(
       's' + this.city.id,
@@ -1136,8 +1239,17 @@ Atlas.prototype.syncPins = function () {
       () => this.target(this.selected),
       true,
     );
-  this.pins = pins.sort((a, b) => Number(b.here) - Number(a.here));
-  const signature = pins.map((p) => p.key + (p.here ? '!' : '') + (p.minor ? '~' : '')).join(',');
+  const inStreets = this.mode === 'explore' && this.cam.s >= 875;
+  this.pins = pins.sort(
+    (a, b) =>
+      Number(b.here) - Number(a.here) ||
+      (inStreets
+        ? Number(b.starred) - Number(a.starred)
+        : Number(a.starred) - Number(b.starred)),
+  );
+  const signature = pins
+    .map((p) => p.key + (p.here ? '!' : '') + (p.minor ? '~' : '') + (p.starred ? '*' : ''))
+    .join(',');
   if (this.pinSignature === signature) return;
   this.pinSignature = signature;
   const wanted = new Set(pins.map((p) => p.key));
@@ -1165,9 +1277,15 @@ Atlas.prototype.syncPins = function () {
       p.type +
       (p.here ? ' here' : '') +
       (p.minor ? ' secondary' : '') +
-      (p.type === 'sight' && !p.index ? ' local' : '');
-    b.setAttribute('aria-label', '地图定位' + p.name);
-    b.firstChild.textContent = p.index;
+      (p.starred ? ' starred' : '') +
+      (p.type === 'sight' && !p.index && !p.starred ? ' local' : '');
+    b.setAttribute('aria-label', (p.starred ? '已收藏' : '地图定位') + p.name);
+    if (p.starred) {
+      b.firstChild.innerHTML =
+        '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.92 6.03 6.65.92-4.84 4.66 1.18 6.61L12 17.46 6.09 20.62l1.18-6.61L2.43 9.35l6.65-.92z"/></svg>';
+    } else {
+      b.firstChild.textContent = p.index;
+    }
     b.lastChild.textContent = p.name;
   }
 };
@@ -1186,11 +1304,58 @@ Atlas.prototype.plotPins = function (free, block) {
     b.style.pointerEvents = alpha > 0.34 ? 'auto' : 'none';
     let leader = b.querySelector('em');
     if (leader) leader.hidden = true;
+    const compactStar = p.starred && this.mode === 'explore' && this.cam.s < 875;
+    b.classList.toggle('compact', compactStar && this.townFade() < 0.15);
+    if (compactStar) {
+      const showLabel = this.townFade() >= 0.15;
+      const tryOffsets = [
+        [0, 0],
+        [16, -14],
+        [-16, -14],
+        [16, 14],
+        [-16, 14],
+        [24, 0],
+        [-24, 0],
+      ];
+      const hit = tryOffsets.find(([u, v]) => free(x + u, y + v, 8, 8));
+      if (!hit) {
+        b.hidden = true;
+        continue;
+      }
+      const [ox, oy] = hit;
+      const sx = x + ox,
+        sy = y + oy;
+      b.hidden = false;
+      b.style.transform =
+        'translate3d(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px,0) translate(-50%,-50%)';
+      block(sx, sy, 10, 10);
+      const label = b.lastChild;
+      if (showLabel) {
+        const m = Math.min(123, Math.ceil(p.name.length * (small() ? 6 : 7) + 12));
+        const pos = [
+          [0, -26],
+          [m + 14, 0],
+          [-(m + 14), 0],
+          [0, 26],
+        ].find(([u, v]) => free(sx + u, sy + v, m, 15));
+        if (pos) {
+          label.style.display = 'block';
+          label.style.transform = 'translate(' + pos[0] + 'px,' + pos[1] + 'px)';
+          block(sx + pos[0], sy + pos[1], m + 2, 16);
+        } else {
+          label.style.display = 'none';
+        }
+      } else {
+        label.style.display = '';
+        label.style.transform = 'translate(0px,-24px)';
+      }
+      continue;
+    }
     // In a cluster, put the large hit target on the offset name and keep the ring on its coordinates.
     const crowded = p.lead && !free(x, y, 13, 13);
     if (
       (crowded ? !free(x, y, 1, 1) : !free(x, y, 10, 10)) ||
-      (this.mode === 'explore' && alpha < 0.12)
+      (p.type !== 'step' && alpha < 0.12)
     ) {
       b.hidden = true;
       continue;

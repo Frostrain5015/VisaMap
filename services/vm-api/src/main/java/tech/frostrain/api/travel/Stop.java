@@ -11,4 +11,4 @@ public record Stop(@NotBlank @Size(max=80) String id,
     @DecimalMin("-90") @DecimalMax("90") double lat,
     @Positive Long cityId, @Min(0) @Max(100) Integer poi,
     @Size(max=80) String entryId, @Size(max=80) String recorded,
-    @Size(max=80) String doc) {}
+    @Size(max=80) String doc, @Size(max=80) String tripId) {}

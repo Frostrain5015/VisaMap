@@ -10533,7 +10533,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.phu-quoc",
-            "message": "须符合富国岛专属入境行程及停留区域要求；前往越南其他地区须另具入境资格。"
+            "message": "符合富国岛直达或过境区续程要求，仅在岛内停留"
           },
           {
             "op": "document.valid",
@@ -10786,7 +10786,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.jeju-direct",
-            "message": "须境外直达济州；前往韩国其他地区须另具入境资格。"
+            "message": "境外直达济州，不前往韩国其他地区"
           },
           {
             "op": "policy.window",
@@ -10926,7 +10926,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.ph-airport",
-            "message": "须经马尼拉NAIA或宿务MCIA入境，并无适用政策所排除的移民不良记录。"
+            "message": "经马尼拉 NAIA 或宿务 MCIA 入境，且无移民不良记录"
           },
           {
             "op": "document.valid",
@@ -12660,7 +12660,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.hk-transit",
-            "message": "须符合中国护照真实过境条件：7天内前往第三地且有已确认续程及入境资格，或属于境外经香港返回大陆／澳门的适用过境行程。"
+            "message": "7 天内凭确认续程票经香港前往第三地，或由境外经港返回内地或澳门"
           },
           {
             "op": "policy.window",
@@ -12721,7 +12721,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.mo-transit",
-            "message": "须持7天内经澳门机场前往外国或由外国经澳门返回的确认机票及适用入境资格，并符合此前过境记录限制。"
+            "message": "7 天内凭确认机票经澳门机场往返外国，且无违规过境记录"
           },
           {
             "op": "document.valid",
@@ -12870,7 +12870,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.tw-overseas-departure",
-            "message": "必须从中国大陆境外飞往台湾，并符合旅居境外大陆居民观光许可资格。"
+            "message": "从中国大陆境外飞往台湾，且符合海外大陆居民观光许可条件"
           }
         ]
       },
@@ -23873,7 +23873,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.schengen-return",
-            "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+            "message": "如经申根区往返，已具备有效申根入境资格与足够次数"
           },
           {
             "op": "document.issued",
@@ -23975,7 +23975,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.schengen-return",
-            "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+            "message": "如经申根区往返，已具备有效申根入境资格与足够次数"
           },
           {
             "op": "document.issued",
@@ -24109,7 +24109,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.schengen-return",
-            "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+            "message": "如经申根区往返，已具备有效申根入境资格与足够次数"
           },
           {
             "op": "document.issued",
@@ -24233,7 +24233,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.schengen-return",
-            "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+            "message": "如经申根区往返，已具备有效申根入境资格与足够次数"
           },
           {
             "op": "document.issued",
@@ -24297,7 +24297,7 @@
           {
             "op": "fact.confirmed",
             "code": "insurance.ge",
-            "message": "须持覆盖完整旅行的医疗及意外保险，保额至少30000格鲁吉亚拉里，并携带英文或格鲁吉亚文保单。",
+            "message": "已购覆盖全程的医疗意外保险（保额不少于 30000 拉里，附英文保单）",
             "ifRecorded": true
           },
           {
@@ -32577,7 +32577,7 @@
           {
             "op": "fact.confirmed",
             "code": "document.no-israel-record",
-            "message": "护照须无以色列签证或出入境记录。",
+            "message": "护照内无以色列签证或出入境记录",
             "ifRecorded": true
           },
           {
@@ -44089,7 +44089,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.tn-entry",
-            "message": "已备好全程已付款酒店订单及往返机票",
+            "message": "已备好全程已付款酒店订单和往返机票",
             "ifRecorded": true
           },
           {
@@ -44714,7 +44714,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.uy-entry",
-            "message": "持带电子芯片的普通护照，从指定两座机场或三座港口入境"
+            "message": "持电子芯片普通护照，从指定两座机场或三座港口入境"
           },
           {
             "op": "policy.window",
@@ -46331,7 +46331,7 @@
           {
             "op": "fact.confirmed",
             "code": "document.no-israel-record",
-            "message": "护照须无以色列签证或出入境记录。",
+            "message": "护照内无以色列签证或出入境记录",
             "ifRecorded": true
           },
           {
@@ -58944,7 +58944,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.schengen-return",
-            "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+            "message": "如经申根区往返，已具备有效申根入境资格与足够次数"
           },
           {
             "op": "document.issued",
@@ -59031,7 +59031,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.schengen-return",
-            "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+            "message": "如经申根区往返，已具备有效申根入境资格与足够次数"
           },
           {
             "op": "document.issued",
@@ -76724,7 +76724,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.mo-hksar-transit",
-            "message": "仅凭香港特区护照须符合前往第三国家或地区的过境行程及适用签证资格；身份证／回港证路径应单独录入。"
+            "message": "仅凭特区护照经澳门过境前往第三地，且持目的地有效入境资格"
           },
           {
             "op": "policy.window",
@@ -86068,7 +86068,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.schengen-return",
-            "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+            "message": "如经申根区往返，已具备有效申根入境资格与足够次数"
           },
           {
             "op": "document.issued",
@@ -86153,7 +86153,7 @@
           {
             "op": "fact.confirmed",
             "code": "journey.schengen-return",
-            "message": "如经申根区往返，须具备独立有效的申根入境资格和足够入境次数；不经申根区的行程可确认不需要此资格。"
+            "message": "如经申根区往返，已具备有效申根入境资格与足够次数"
           },
           {
             "op": "document.issued",

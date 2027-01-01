@@ -73,56 +73,42 @@ record Rules(JsonNode archive, JsonNode traveler, JsonNode document, JsonNode au
         return false;
     }
 
-    record Interval(long start, long end) {}
     private final class Quota {
+        final String windowKind;
+        final int windowValue;
         final JsonNode window, members;
-        final List<Interval> merged = new ArrayList<>();
+        final List<StayWindow.Interval> merged;
         LocalDate anchor;
         Quota(JsonNode r) {
             String set = str(r,"setId");
             window = r.get("window");
+            windowKind = str(window,"kind");
+            windowValue = "rolling".equals(windowKind) ? window.get("days").asInt() : window.path("months").asInt(0);
             members = territories.get(set);
-            var intervals = new ArrayList<Interval>();
-            intervals.add(new Interval(entry.toEpochDay(),exit.toEpochDay()));
+            var intervals = new ArrayList<StayWindow.Interval>();
+            intervals.add(new StayWindow.Interval(entry.toEpochDay(),exit.toEpochDay()));
             for (var s : archive.path("stays")) {
                 if (!"planned".equals(str(s,"status")) && id(traveler).equals(str(s,"travelerId"))
                         && has(members,str(s,"jurisdictionId")))
-                    intervals.add(new Interval(date(s,"entryOn").toEpochDay(),date(s,"exitOn").toEpochDay()));
+                    intervals.add(new StayWindow.Interval(date(s,"entryOn").toEpochDay(),date(s,"exitOn").toEpochDay()));
             }
-            intervals.sort(Comparator.comparingLong(Interval::start));
-            for (var interval : intervals) {
-                if (!merged.isEmpty() && interval.start <= merged.getLast().end + 1) {
-                    var last = merged.removeLast();
-                    merged.add(new Interval(last.start,Math.max(last.end,interval.end)));
-                } else merged.add(interval);
-            }
+            merged = StayWindow.merge(intervals);
             var recorded = fact("quota.anchor:" + set);
-            if (recorded == null) anchor = LocalDate.ofEpochDay(merged.getFirst().start);
+            if (recorded == null) anchor = LocalDate.ofEpochDay(merged.getFirst().start());
             else if (recorded.isString() && recorded.asString().matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
                 try { anchor = LocalDate.parse(recorded.asString()); }
                 catch (java.time.DateTimeException ignored) { anchor = null; }
             }
         }
         LocalDate from(LocalDate on) {
-            int months = window.path("months").asInt(0);
-            return switch (str(window,"kind")) {
-                case "rolling" -> on.minusDays(window.get("days").asInt()-1);
-                case "rolling-months" -> on.minusMonths(months).plusDays(1);
-                case "calendar-year" -> on.withDayOfYear(1);
-                default -> anchor == null || on.isBefore(anchor) || !on.isBefore(anchor.plusMonths(months)) ? null : anchor;
-            };
+            return StayWindow.windowStart(windowKind, windowValue, on, anchor);
         }
         String evaluate(int max) {
             if (members == null || DAYS.between(entry,exit) > 3650) return UNKNOWN;
             for (var on=entry; !on.isAfter(exit); on=on.plusDays(1)) {
                 var from = from(on);
                 if (from == null) return UNKNOWN;
-                long count=0;
-                for (var stay : merged) {
-                    if (stay.start > on.toEpochDay()) break;
-                    count += Math.max(0, Math.min(stay.end,on.toEpochDay()) - Math.max(stay.start,from.toEpochDay()) + 1);
-                }
-                if (count > max) return FAIL;
+                if (StayWindow.countDays(merged, from, on) > max) return FAIL;
             }
             return PASS;
         }

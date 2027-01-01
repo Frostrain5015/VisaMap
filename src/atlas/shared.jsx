@@ -4,6 +4,8 @@ import { RES } from './resources.jsx';
 import { summarizePaths, pathPriority } from '../entryPresentation.ts';
 import { icon } from './art.jsx';
 import { Globe2 } from 'lucide-react';
+const DEFAULT_TRIP_ID = 'default-trip';
+const toggleItem = (arr, v) => (arr.includes(v) ? arr.filter((z) => z !== v) : [...arr, v]);
 const day = new Date().toLocaleDateString('sv-SE');
 const profiles = [
   { name: '中国护照', id: 'passport-cn', issuer: 'CN', type: 'ordinary' },
@@ -13,7 +15,7 @@ const profiles = [
 const initial = {
   ids: ['passport-cn'],
   expires: {},
-  include: false,
+  include: true,
   trip: { purpose: 'tourism', startsOn: addDays(day, 1), endsOn: addDays(day, 7) },
 };
 function queryArchive(query) {
@@ -27,7 +29,7 @@ function queryArchive(query) {
     visas: [],
     selectedPassportIds: query.ids,
     defaultPassportId: query.ids[0],
-    includeVisas: false,
+    includeVisas: query.include,
     trip: query.trip,
     reminders: { enabled: false, days: [] },
   };
@@ -35,10 +37,11 @@ function queryArchive(query) {
 function entryGroups(stops) {
   const groups = new Map();
   for (const t of stops) {
-    const k = t.entryId || t.id;
+    const base = t.entryId || t.id;
+    const k = t.tripId ? t.tripId + ':' + base : base;
     let group = groups.get(k);
     if (!group) {
-      group = { ...t, entryId: k, visits: [] };
+      group = { ...t, entryId: base, visits: [] };
       groups.set(k, group);
     }
     group.visits.push(t);
@@ -91,6 +94,9 @@ const shortName = (c) =>
     GB: '英国',
     US: '美国',
     AE: '阿联酋',
+    SCH: '申根区',
+    SCHENGEN: '申根区',
+    'DK-GL-FO': '丹麦及格陵兰法罗',
   })[c] || nameOf(c);
 const within = (n, a, b) => Math.max(a, Math.min(b, n));
 const dat = (s) => s.replaceAll('-', '.'),
@@ -144,6 +150,8 @@ function snapshot(query, result) {
       pending: !!data,
       rows: new Map(),
       stats: { reachableIds: [], addedIds: [] },
+      quotas: [],
+      stopQuotas: {},
       selected,
       data,
       issuers: selected.map((d) => d.issuer),
@@ -162,16 +170,25 @@ function snapshot(query, result) {
     addedIds: reachableIds.filter((id) => !baselineIds.includes(id)),
   };
   const rows = new Map(result.results.map((d) => [d.destinationId, pathInfo(d.paths, data)]));
-  return { rows, stats, selected, data, issuers: selected.map((d) => d.issuer) };
+  return {
+    rows,
+    stats,
+    quotas: result.quotas ?? [],
+    stopQuotas: result.stopQuotas ?? {},
+    selected,
+    data,
+    issuers: selected.map((d) => d.issuer),
+  };
 }
 function FlagImg({ code }) {
   return flagURL(code) ? <img className="flag" src={flagURL(code)} alt="" /> : icon(Globe2, 20);
 }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = () => matchMedia('(max-width: 760px)').matches;
-const dateText = (q) => span(q.trip.startsOn, q.trip.endsOn);
 
 export {
+  DEFAULT_TRIP_ID,
+  toggleItem,
   initial,
   small,
   reduce,
@@ -191,4 +208,5 @@ export {
   match,
   FlagImg,
   dat,
+  span,
 };

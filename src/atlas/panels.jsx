@@ -1,91 +1,71 @@
-import { RES, region } from './resources.jsx';
-import { direct, primaryCity, matchesDestination, cityIndex, cart, lookup, siteKey, cityData, features } from './catalog.jsx';
+import { default as React, useMemo } from 'react';
 import {
-  shortName,
-  nameOf,
-  FlagImg,
-  find,
-  day,
-  entryGroups,
-  initial,
-  profiles,
-  dat,
-  colors,
-  labels,
-} from './shared.jsx';
-import { anchors } from './geometry.jsx';
-import { range, trim, Summary, SideTitle, Weather, Payments, Entry } from './briefing.jsx';
-import { icon, Icon } from './art.jsx';
-import {
-  SlidersHorizontal,
   ArrowLeft,
-  Search,
-  X,
+  Star,
+  CalendarDays,
   ChevronDown,
-  PanelLeftClose,
   ChevronRight,
   ChevronUp,
-  Layers,
-  BookmarkCheck,
-  Bookmark,
-  Pencil,
-  Maximize,
-  MapPin,
-  Stamp,
   Compass,
-  Plus,
-  Trash2,
-  ArrowRight,
-  CalendarDays,
+  Layers,
+  MapPin,
+  Maximize,
+  PanelLeftClose,
+  Pencil,
   Plane,
-  CircleUserRound,
-  BookUser,
-  CreditCard,
-  FileText,
-  LogOut,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Stamp,
+  Trash2,
+  X,
 } from 'lucide-react';
-import { allDestinations } from '../destinations.ts';
-import { useMemo, default as React, useState, useRef, useLayoutEffect } from 'react';
+import { RES } from './resources.jsx';
+import { cityData, cityIndex, hasMultipleCities, lookup, siteKey } from './catalog.jsx';
+import {
+  day,
+  entryGroups,
+  find,
+  FlagImg,
+  match,
+  nameOf,
+  profiles,
+  shortName,
+} from './shared.jsx';
+import { Entry, Payments, range, SideTitle, Summary, trim, Weather } from './briefing.jsx';
+import { icon, Icon } from './art.jsx';
 import { Hero, posters } from './posters.jsx';
 import { CityRow, LocalPrint, SiteNote } from './places.jsx';
-import { daysBetween, addDays } from '../domain.ts';
-const stop = (code, start, end, id, poi = null, cityId = primaryCity[code]) => {
-  let t = cityIndex.get(cityId);
-  return {
-    id,
-    code,
-    start,
-    end,
-    ...(t
-      ? cart(t, null)
-      : {
-          city: shortName(code),
-          lng: anchors.get(code)?.[0] || 0,
-          lat: anchors.get(code)?.[1] || 0,
-        }),
-    poi,
-  };
-};
+import { allDestinations } from '../destinations.ts';
+import { daysBetween } from '../domain.ts';
+import { formatQuotaWindow } from '../entryView.ts';
+
 function DocBar({ a }) {
   const d = a.info.selected[0];
+  const visaCount = a.visas?.length ?? 0;
   return (
-    <button className="doc" onClick={() => a.show('wallet')} aria-label="查询条件">
+    <button className="doc" onClick={() => a.show('wallet')} aria-label="旅行证件与签证">
       <img src={RES.docs[d.type]} alt="" />
       <div className="grow">
         <b>{a.info.selected.length > 1 ? a.info.selected.length + ' 张证件' : d.name}</b>
-        <small>{range(a.query.trip.startsOn, a.query.trip.endsOn)}</small>
+        <small>
+          {visaCount > 0
+            ? '已录 ' + visaCount + ' 张签证' + (a.query.include ? '' : '（未启用）')
+            : '管理护照与已有签证'}
+        </small>
       </div>
       {icon(SlidersHorizontal)}
     </button>
   );
 }
+
 function Explore({ a }) {
   const { info, q, list } = a;
   const all = allDestinations.filter((d) => q || !info.issuers.includes(d.code));
   const found = useMemo(() => (q.trim() ? lookup(q) : []), [q]);
   const items = all.filter((d) =>
     q
-      ? matchesDestination(d, q)
+      ? match(d, q)
       : list === 'extra'
         ? info.stats.addedIds.includes(d.code)
         : list === 'reach'
@@ -145,8 +125,11 @@ function Explore({ a }) {
                   签证新增 +{info.stats.addedIds.length}
                 </button>
               ) : (
-                <button className="link" onClick={() => a.show('wallet')}>
-                  更换证件
+                <button
+                  className="link"
+                  onClick={() => a.show('wallet', undefined, undefined, { sub: 'visas' })}
+                >
+                  添加签证
                 </button>
               )}
             </div>
@@ -166,7 +149,7 @@ function Explore({ a }) {
               .slice(1)
               .map((c) => (c === a.cover ? 'JP' : c))
               .map((c) => (
-                <DestRow a={a} c={c} key={c} city />
+                <DestRow a={a} c={c} key={c} />
               ))}
           </section>
         </div>
@@ -198,7 +181,8 @@ function Explore({ a }) {
     </>
   );
 }
-function DestRow({ a, c, city }) {
+
+function DestRow({ a, c }) {
   return (
     <button
       className="row"
@@ -214,19 +198,21 @@ function DestRow({ a, c, city }) {
     </button>
   );
 }
-function Fave({ a, c, i }) {
+
+function Fave({ a, i }) {
   const on = a.favs.includes(siteKey(a.place, i));
   return (
     <Icon
-      symbol={on ? BookmarkCheck : Bookmark}
+      symbol={Star}
       label={(on ? '取消收藏' : '收藏') + a.place.sites[i][0]}
       active={on}
-      cls={on ? 'marked' : ''}
+      cls={on ? 'marked starMark' : 'starMark'}
       action={() => a.star(a.place, i)}
     />
   );
 }
-function Places({ a, c }) {
+
+function Places({ a }) {
   const r = cityData(a.place);
   return (
     <div className="spots">
@@ -247,12 +233,13 @@ function Places({ a, c }) {
               </small>
             </div>
           </button>
-          <Fave a={a} c={c} i={i} />
+          <Fave a={a} i={i} />
         </div>
       ))}
     </div>
   );
 }
+
 function Detail({ a }) {
   const { sel: c, tab, poi, mode, current: t } = a,
     r = cityData(a.place),
@@ -260,29 +247,51 @@ function Detail({ a }) {
     log = mode === 'trip',
     s = t?.start ?? a.query.trip.startsOn,
     e = t?.end ?? a.query.trip.endsOn;
-  const items = direct(c) && explore && !r?.[10]?.length
-    ? ['入境', ...(r?.[4] ? ['支付'] : [])]
-    : explore && r ? ['景点', '入境', '天气', '支付'] : r ? ['入境', '天气', '支付'] : ['入境'];
+
+  const hasSpots = !!r?.[10]?.length;
+  const items = explore
+    ? [...(hasSpots ? ['景点'] : []), '入境', ...(r?.[4] ? ['支付'] : [])]
+    : r
+      ? ['入境', '天气', '支付']
+      : ['入境'];
   const show = items.includes(tab) ? tab : items[0];
   const spot = r?.[10][poi],
-    title = spot?.[0] ?? t?.city ?? (direct(c) ? shortName(c) : r?.[0] ?? shortName(c));
+    title = spot?.[0] ?? t?.city ?? r?.[0] ?? shortName(c);
   const row = t ? (a.assessments.get(t.id) ?? a.info.rows.get(c)) : a.info.rows.get(c);
+  const usedDoc = t?.doc ? profiles.find((p) => p.id === t.doc)?.name : null;
+  const savedInCity =
+    !explore && !log && a.place
+      ? a.place.sites
+          .map((site, idx) => ({ site, idx }))
+          .filter(({ idx }) => a.favs.includes(siteKey(a.place, idx)))
+      : [];
+
   return (
     <>
       <SideTitle
-        name={spot ? r[0] : log ? '我的旅迹' : explore ? (direct(c) ? '探索' : shortName(c)) : '我的行程'}
+        name={
+          spot
+            ? r[0]
+            : log
+              ? '已走过'
+              : explore
+                ? hasMultipleCities(c)
+                  ? shortName(c)
+                  : '探索'
+                : '计划中'
+        }
         a={a}
         extra={
           spot ? (
-            <Fave a={a} c={c} i={poi} />
+            <Fave a={a} i={poi} />
+          ) : t && log ? (
+            <Icon label="编辑记录" symbol={Pencil} action={() => a.show('editTrip')} />
           ) : t && !log ? (
-            !t.recorded ? (
-              <Icon label="编辑站点" symbol={Pencil} action={() => a.show('edit')} />
-            ) : null
+            <Icon label="编辑站点" symbol={Pencil} action={() => a.show('edit')} />
           ) : null
         }
       />
-      <div className="body detail" key={c + poi} ref={a.scroll}>
+      <div className="body detail" key={c + poi + (t?.id || '')} ref={a.scroll}>
         {(explore || log) && r && (
           <button
             className="scene"
@@ -306,7 +315,7 @@ function Detail({ a }) {
                     ? s.slice(0, 4) + '年 ' + range(s, e)
                     : t
                       ? range(s, e)
-                      : trim(direct(c) ? find(c)?.english : r?.[1] ?? find(c)?.english)}
+                      : trim(r?.[1] ?? find(c)?.english)}
               </small>
             </div>
             {explore && !spot && show !== '入境' && (
@@ -329,16 +338,24 @@ function Detail({ a }) {
                       {icon(MapPin, 17)}
                       {name}
                     </button>
-                    <Fave a={a} c={c} i={i} />
+                    <Fave a={a} i={i} />
                   </div>
                 ),
               )}
             </>
           ) : log ? (
-            <div className="stamp">
-              <Stamp size={27} />
-              <b>{shortName(c)}</b>
-              <span>{daysBetween(s, e) + 1} 天</span>
+            <div className="stampCard">
+              <div className="stamp">
+                <Stamp size={27} />
+                <b>{shortName(c)}</b>
+                <span>{daysBetween(s, e) + 1} 天</span>
+              </div>
+              {usedDoc && (
+                <div className="stampMeta">
+                  <span>使用证件</span>
+                  <b>{usedDoc}</b>
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -348,6 +365,24 @@ function Detail({ a }) {
                   {a.place.sites[t.poi]?.[0]}
                   {icon(ChevronRight, 14)}
                 </button>
+              )}
+              {savedInCity.length > 0 && t && t.poi == null && (
+                <div className="savedLinkBar">
+                  <span>本城收藏</span>
+                  <div className="savedChips">
+                    {savedInCity.map(({ site, idx }) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className="chipBtn"
+                        onClick={() => a.goCity(a.place, idx)}
+                      >
+                        {icon(Star, 13)}
+                        {site[0]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
               {items.length > 1 && (
                 <div className="tabs">
@@ -365,7 +400,7 @@ function Detail({ a }) {
               )}
               <div className="async" data-kind={show} key={show + s + e + a.place?.id}>
                 {show === '景点' ? (
-                  <Places a={a} c={c} />
+                  <Places a={a} />
                 ) : show === '天气' ? (
                   <Weather cityId={a.place?.id} start={s} end={e} />
                 ) : show === '支付' ? (
@@ -387,29 +422,25 @@ function Detail({ a }) {
       </div>
       <div className="actions">
         {log ? (
-          <button
-            className="light"
-            onClick={() => (a.place ? a.goCity(a.place) : a.open(c, 'explore'))}
-          >
-            再去探索 {icon(Compass)}
-          </button>
+          <>
+            <Icon symbol={Trash2} label="删除记录" action={() => a.show('removeTrip')} />
+            <button
+              className="light"
+              onClick={() => (a.place ? a.goCity(a.place) : a.open(c, 'explore'))}
+            >
+              再去探索 {icon(Compass)}
+            </button>
+          </>
         ) : explore ? (
           <button className="primary" onClick={() => a.show('add', c)}>
             {icon(Plus)} 加入行程
           </button>
-        ) : t.recorded ? (
-          <>
-            <Icon symbol={Trash2} label="移除站点" action={() => a.show('remove')} />
-            <button className="light" onClick={() => a.openRecord(t.recorded)}>
-              查看旅迹 {icon(ArrowRight)}
-            </button>
-          </>
         ) : (
           <>
             <Icon symbol={Trash2} label="移除站点" action={() => a.show('remove')} />
             {(a.segment?.end || t.end) <= day ? (
               <button className="primary" onClick={() => a.show('convert')}>
-                {icon(Stamp)} 确认到访
+                {icon(Stamp)} 确认到访并归档
               </button>
             ) : (
               <button className="light" onClick={() => a.show('edit')}>
@@ -422,538 +453,177 @@ function Detail({ a }) {
     </>
   );
 }
-function Plan({ a }) {
-  const { line } = a;
+
+function Travel({ a }) {
+  const isPlan = a.mode === 'plan';
+  const { line, tripList, activeTripId } = a;
+  const activeJourney = tripList.find((j) => j.id === activeTripId);
+  const totalCountries = new Set(a.trips.map((t) => t.code)).size;
+  const totalDays = a.trips.reduce((sum, t) => sum + daysBetween(t.start, t.end) + 1, 0);
+  const quotas = a.info.quotas ?? [];
+
   return (
     <>
       <SideTitle
-        name="我的行程"
+        name="我的旅行"
         a={a}
-        extra={<Icon symbol={SlidersHorizontal} label="查询条件" action={() => a.show('wallet')} />}
+        extra={<Icon symbol={SlidersHorizontal} label="证件与签证" action={() => a.show('wallet')} />}
       />
-      <div className="body inset" ref={a.scroll}>
-        <div className="routeIntro">
-          <div>
-            <strong>{line.length}</strong> 站<small>{entryGroups(line).length} 段停留</small>
-          </div>
-          {line.length > 0 && (
-            <>
-              <div className="routeglyph">
-                <i />
-                {icon(Plane, 19)}
-                <i />
-              </div>
-              <small>{range(line[0].start, line.at(-1).end)}</small>
-            </>
-          )}
-        </div>
-        {line.map((t, i) => (
-          <button key={t.id} className="station" onClick={() => a.open(t.code, 'plan', t.id)}>
-            <span className="index">{i + 1}</span>
-            <FlagImg code={t.code} />
-            <div className="grow">
-              <b>{trim(t.city)}</b>
-              <small>{range(t.start, t.end)}</small>
-              {t.poi != null && <small>{cityIndex.get(t.cityId)?.sites[t.poi]?.[0]}</small>}
-            </div>
-            {t.recorded ? (
-              <span className="state">已到访</span>
-            ) : i && t.entryId && t.entryId === (line[i - 1].entryId || line[i - 1].id) ? (
-              <span className="state">境内</span>
-            ) : (
-              <Summary row={a.assessments.get(t.id)} />
-            )}
-            {icon(ChevronRight, 15)}
-          </button>
-        ))}
-        {!line.length && <p className="empty">从地图选择第一站</p>}
-      </div>
-      <div className="actions">
-        <button className="primary" onClick={() => a.show('choose')}>
-          {icon(Plus)} 添加一站
+      <div className="travelTabs inset">
+        <button className={isPlan ? 'on' : ''} aria-pressed={isPlan} onClick={() => a.reset('plan')}>
+          计划中
+          {a.allLine.length > 0 && <small>{a.allLine.length}</small>}
+        </button>
+        <button
+          className={!isPlan ? 'on' : ''}
+          aria-pressed={!isPlan}
+          onClick={() => a.reset('trip')}
+        >
+          已走过
+          {a.trips.length > 0 && <small>{a.trips.length}</small>}
         </button>
       </div>
-    </>
-  );
-}
-function Journeys({ a }) {
-  const total = new Set(a.trips.map((t) => t.code)).size;
-  return (
-    <>
-      <SideTitle name="我的旅迹" a={a} />
-      <div className="body inset" ref={a.scroll}>
-        <div className="routeIntro">
-          <div>
-            <strong>{total}</strong> 个国家或地区
-          </div>
-          <small>{entryGroups(a.trips).length} 次停留</small>
-        </div>
-        {a.trips.map((t, i) => (
-          <React.Fragment key={t.id}>
-            {(!i || t.start.slice(0, 4) !== a.trips[i - 1].start.slice(0, 4)) && (
-              <h3 className="year">{t.start.slice(0, 4)}</h3>
-            )}
-            <button className="station" onClick={() => a.openRecord(t.id)}>
-              <FlagImg code={t.code} />
-              <div className="grow">
-                <b>{trim(t.city)}</b>
-                <small>{range(t.start, t.end)}</small>
-              </div>
-              <span>{daysBetween(t.start, t.end) + 1} 天</span>
-              {icon(ChevronRight, 16)}
-            </button>
-          </React.Fragment>
-        ))}
-      </div>
-      <div className="actions">
-        <button className="primary" onClick={() => a.show('chooseHistory')}>
-          {icon(Plus)} 记录旅行
-        </button>
-      </div>
-    </>
-  );
-}
-function Dates({ s, e, update, past = false, visit = false }) {
-  return (
-    <div className="dates">
-      {[
-        [s, visit ? '抵达日期' : '入境日期'],
-        [e, visit ? '离开日期' : '离境日期'],
-      ].map(([d, l], i) => (
-        <label key={l}>
-          {l}
-          <input
-            aria-label={l}
-            type="date"
-            id={i ? 'end' : 'start'}
-            value={d}
-            min="1900-01-01"
-            max={past ? day : '2100-12-31'}
-            required
-            onChange={(v) => update(i, v.target.value)}
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
-const includes = (arr, v) => (arr.includes(v) ? arr.filter((z) => z !== v) : [...arr, v]);
-function Modal({ a }) {
-  const { kind, code: c } = a.modal,
-    t = a.current,
-    editing = kind === 'edit' || kind === 'convert',
-    past = kind === 'convert' || kind === 'history',
-    last = a.line.at(-1);
-  const start = editing
-    ? t.start
-    : past
-      ? addDays(day, -5)
-      : kind === 'wallet'
-        ? a.query.trip.startsOn
-        : last
-          ? addDays(last.end, 1)
-          : a.query.trip.startsOn;
-  const end = editing
-    ? t.end
-    : past
-      ? day
-      : kind === 'wallet'
-        ? a.query.trip.endsOn
-        : addDays(start, 2);
-  const [s, ss] = useState(start),
-    [e, se] = useState(end),
-    [ids, setIds] = useState(a.query.ids),
-    [expires, setExpires] = useState(a.query.expires || {}),
-    [filter, change] = useState(''),
-    [tools, setTools] = useState(a.tools),
-    [doc, choose] = useState(a.query.ids[0]);
-  const pending = a.status === 'saving';
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    let d = ref.current;
-    d.showModal();
-    return () => d.close();
-  }, []);
-  const title = {
-    art: a.place?.name,
-    wallet: '旅行证件',
-    tools: '支付工具',
-    add: '加入行程',
-    edit: '编辑站点',
-    history: '记录旅行',
-    convert: '确认到访',
-    remove: '移除站点',
-    account: '个人中心',
-    saved: '我的收藏',
-    choose: '选择目的地',
-    chooseHistory: '选择目的地',
-    legend: '地图图例',
-    exit: '退出登录',
-  }[kind];
-  const key = c || t?.code;
-  const same = kind === 'add' && last?.code === key && !last?.recorded;
-  const [continuing, setContinuing] = useState(same);
-  const multiple = kind === 'convert' && a.segment?.visits.length > 1;
-  const loc = cityIndex.get(
-    a.modal.cityId ??
-      (editing ? t?.cityId : a.sel === key ? a.place?.id : null) ??
-      primaryCity[key],
-  );
-  const selectList = allDestinations
-    .filter(
-      (d) =>
-        !d.parentCode &&
-        (matchesDestination(d, filter) ||
-          region[d.code]?.[0].includes(filter) ||
-          region[d.code]?.[1].toLowerCase().includes(filter.toLowerCase())),
-    )
-    .sort((l, r) => Number(!!region[r.code]) - Number(!!region[l.code]));
-  const i = editing ? a.line.findIndex((k) => k.id === t.id) : a.line.length;
-  const err =
-    !s || !e
-      ? '补全日期'
-      : s > e
-        ? '离境日期早于入境日期'
-        : past && e > day
-          ? '实际停留不能晚于今天'
-          : !past && kind !== 'wallet' && i > 0 && s < a.line[i - 1]?.end
-            ? '入境日期早于上一站离境日'
-            : !past && kind === 'edit' && e > a.line[i + 1]?.start
-              ? '离境日期晚于下一站入境日'
-              : '';
-  const send = () => {
-    if (pending) return;
-    if (kind === 'wallet') {
-      a.setQuery({
-        ids,
-        expires: Object.fromEntries(Object.entries(expires).filter(([, date]) => date)),
-        include: a.query.include,
-        trip: { ...initial.trip, startsOn: s, endsOn: e },
-      });
-      a.close();
-      if (a.list) a.catalog('all');
-      return;
-    }
-    if (kind === 'tools') {
-      a.setTools(tools);
-      a.close();
-      return;
-    }
-    if (kind === 'remove') {
-      a.erase(t);
-      return;
-    }
-    if (kind === 'exit') {
-      a.logout();
-      return;
-    }
-    const row = stop(
-      key,
-      s,
-      e,
-      editing ? t.id : crypto.randomUUID(),
-      editing ? t.poi : a.sel === key && loc?.id === a.place?.id ? a.poi : null,
-      loc?.id,
-    );
-    if (editing) row.entryId = t.entryId;
-    if (same && continuing) row.entryId = last.entryId || last.id;
-    if (past) a.commit({ ...row, doc }, editing);
-    else a.save(row, editing);
-  };
-  const primary = {
-    wallet: '应用',
-    tools: '保存',
-    add: '加入行程',
-    edit: '保存修改',
-    history: '保存旅迹',
-    convert: '保存旅迹',
-    remove: '移除',
-    exit: '退出',
-  }[kind];
-  const hasDates = ['wallet', 'add', 'edit', 'history', 'convert'].includes(kind);
-  const adjust = (i, v) => {
-    if (!i && same && v > addDays(last.end, 1)) setContinuing(false);
-    if (i) se(v);
-    else {
-      ss(v);
-      if (v && e && e < v) se(v);
-    }
-  };
-  return (
-    <dialog
-      className={kind === 'art' && !a.place?.art ? 'geoLightbox' : ''}
-      ref={ref}
-      aria-label={title}
-      onCancel={(ev) => {
-        ev.preventDefault();
-        a.close();
-      }}
-      onClick={(ev) => {
-        if (ev.target === ref.current) a.close();
-      }}
-    >
-      <form
-        aria-busy={pending}
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          if (primary) send();
-        }}
-      >
-        <header>
-          <h2>{title}</h2>
-          <Icon
-            symbol={X}
-            label="关闭"
-            action={(ev) => {
-              ev.preventDefault();
-              a.close();
-            }}
-          />
-        </header>
-        <div className="dialogbody" inert={pending || undefined}>
-          {kind === 'add' && a.poi != null && loc && a.sel === key && (
-            <div className="row">
-              {icon(MapPin)}
-              {loc.sites[a.poi]?.[0]}
-            </div>
-          )}
-          {kind === 'art' && (
-            <div className="zoomArt">
-              <LocalPrint t={a.place} spot={a.place.sites[a.poi]} />
-            </div>
-          )}
-          {kind === 'wallet' && (
-            <>
-              {profiles.map((d) => (
-                <label className="choice" key={d.id}>
-                  <img src={RES.docs[d.type]} alt="" />
-                  <b>{d.name}</b>
-                  <input
-                    type="checkbox"
-                    checked={ids.includes(d.id)}
-                    onChange={() => setIds(includes(ids, d.id))}
-                  />
-                </label>
-              ))}
-              {profiles
-                .filter((p) => ids.includes(p.id))
-                .map((p) => (
-                  <label key={p.id} className="choice">
-                    {p.name}有效期至
-                    <input
-                      aria-label={p.name + '有效期至'}
-                      type="date"
-                      required
-                      value={expires[p.id] || ''}
-                      onChange={(ev) => setExpires({ ...expires, [p.id]: ev.target.value })}
-                    />
-                  </label>
+      {isPlan ? (
+        <>
+          <div className="body inset" ref={a.scroll}>
+            <div className="journeyBar">
+              <div className="journeyPills">
+                {tripList.map((j) => (
+                  <button
+                    key={j.id}
+                    type="button"
+                    className={j.id === activeTripId ? 'journeyPill on' : 'journeyPill'}
+                    onClick={() => a.setActiveTripId(j.id)}
+                  >
+                    {j.name}
+                  </button>
                 ))}
-              <h3>探索日期</h3>
-            </>
-          )}
-          {kind === 'tools' &&
-            ['Visa', 'Mastercard', '银联', '支付宝', '微信支付'].map((x) => (
-              <label className="choice" key={x}>
-                {x}
-                <input
-                  type="checkbox"
-                  checked={tools.includes(x)}
-                  onChange={() => setTools(includes(tools, x))}
-                />
-              </label>
-            ))}
-          {kind === 'account' && (
-            <>
-              <label className="choice">
-                出发前一天站内提醒
-                <input
-                  type="checkbox"
-                  checked={a.reminders}
-                  onChange={(e) => a.setReminders(e.target.checked)}
-                />
-              </label>
-              <div className="identity">
-                {icon(CircleUserRound, 34)}
-                <b>我的账号</b>
-                <small>{dat(day)}</small>
-              </div>
-              {[
-                [BookUser, '旅行证件', 'wallet'],
-                [Bookmark, '我的收藏', 'saved'],
-                [CreditCard, '支付工具', 'tools'],
-                [FileText, '法律声明', 'law'],
-                [LogOut, '退出登录', 'exit'],
-              ].map(([I, l, k]) => (
                 <button
-                  key={k}
                   type="button"
-                  className="row"
-                  onClick={() => (k === 'law' ? a.legal() : a.show(k))}
+                  className="journeyPill add"
+                  onClick={() => a.show('newJourney')}
                 >
-                  {icon(I)}
-                  {l}
-                  <div className="grow" />
+                  {icon(Plus, 13)} 新行程
+                </button>
+              </div>
+              {activeJourney && (
+                <div className="journeyTools">
+                  <button type="button" className="link" onClick={() => a.show('renameJourney')}>
+                    重命名
+                  </button>
+                  {(tripList.length > 1 || line.length > 0) && (
+                    <button
+                      type="button"
+                      className="link dangerLink"
+                      onClick={() => a.show('deleteJourney')}
+                    >
+                      删除行程
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="routeIntro">
+              <div>
+                <strong>{line.length}</strong> 站<small>{entryGroups(line).length} 段停留</small>
+              </div>
+              {line.length > 0 && (
+                <>
+                  <div className="routeglyph">
+                    <i />
+                    {icon(Plane, 19)}
+                    <i />
+                  </div>
+                  <small>{range(line[0].start, line.at(-1).end)}</small>
+                </>
+              )}
+            </div>
+            {line.map((t, i) => (
+              <button key={t.id} className="station" onClick={() => a.open(t.code, 'plan', t.id)}>
+                <span className="index">{i + 1}</span>
+                <FlagImg code={t.code} />
+                <div className="grow">
+                  <b>{trim(t.city)}</b>
+                  <small>{range(t.start, t.end)}</small>
+                  {t.poi != null && <small>{cityIndex.get(t.cityId)?.sites[t.poi]?.[0]}</small>}
+                </div>
+                {i && t.entryId && t.entryId === (line[i - 1].entryId || line[i - 1].id) ? (
+                  <span className="state">境内</span>
+                ) : (
+                  <Summary row={a.assessments.get(t.id)} />
+                )}
+                {icon(ChevronRight, 15)}
+              </button>
+            ))}
+            {!line.length && <p className="empty">从探索或下方按钮添加这一趟的第一站</p>}
+          </div>
+          <div className="actions">
+            <button className="primary" onClick={() => a.show('choose')}>
+              {icon(Plus)} 添加一站
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="body inset" ref={a.scroll}>
+            <div className="routeIntro">
+              <div>
+                <strong>{totalCountries}</strong> 个国家或地区
+              </div>
+              <small>
+                {entryGroups(a.trips).length} 次停留　{totalDays} 天
+              </small>
+            </div>
+            {quotas.length > 0 && (
+              <section className="quotaLedger" aria-label="近期累计停留额度">
+                <h3>近期累计额度</h3>
+                {quotas.map((q) => {
+                  const pct = Math.min(100, Math.round((q.usedDays / Math.max(1, q.maxDays)) * 100));
+                  const warn = q.usedDays > q.maxDays || q.maxDays - q.usedDays <= 15;
+                  return (
+                    <div key={q.setId} className={warn ? 'quotaRow warnRow' : 'quotaRow'}>
+                      <div className="quotaHead">
+                        <b>{shortName(q.setId)}</b>
+                        <small>
+                          {formatQuotaWindow(q.windowKind, q.windowValue)}已用 {q.usedDays} 天 / 上限{' '}
+                          {q.maxDays} 天
+                        </small>
+                      </div>
+                      <div className="quotaTrack">
+                        <i style={{ width: pct + '%' }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            )}
+            {a.trips.map((t, i) => (
+              <React.Fragment key={t.id}>
+                {(!i || t.start.slice(0, 4) !== a.trips[i - 1].start.slice(0, 4)) && (
+                  <h3 className="year">{t.start.slice(0, 4)}</h3>
+                )}
+                <button className="station" onClick={() => a.openRecord(t.id)}>
+                  <FlagImg code={t.code} />
+                  <div className="grow">
+                    <b>{trim(t.city)}</b>
+                    <small>{range(t.start, t.end)}</small>
+                  </div>
+                  <span>{daysBetween(t.start, t.end) + 1} 天</span>
                   {icon(ChevronRight, 16)}
                 </button>
-              ))}
-            </>
-          )}
-          {kind === 'saved' &&
-            (a.favs.length ? (
-              a.favs.map((v) => {
-                const t = features.find((t) => t.sites.some((s) => s.uid === v));
-                if (!t) return null;
-                const idx = t.sites.findIndex((s) => s.uid === v);
-                return (
-                  <button type="button" className="row" key={v} onClick={() => a.goCity(t, idx)}>
-                    <FlagImg code={t.code} />
-                    {t.sites[idx][0]}
-                    <div className="grow" />
-                    <small>{t.name}</small>
-                    {icon(ChevronRight, 16)}
-                  </button>
-                );
-              })
-            ) : (
-              <p className="empty">还没有收藏的景点</p>
+              </React.Fragment>
             ))}
-          {kind === 'legend' &&
-            [
-              'free',
-              'owned',
-              'arrival',
-              'required',
-              'pending',
-              'unknown',
-              'fail',
-              'home',
-              'permit',
-              'eta',
-              'excluded',
-            ].map((z) => (
-              <div className="row" key={z}>
-                <i className="chip" style={{ background: colors[z] }} />
-                {labels[z]}
-              </div>
-            ))}
-          {kind.startsWith('choose') && (
-            <>
-              <input
-                className="lookup"
-                aria-label="搜索目的地"
-                type="search"
-                placeholder="搜索国家或城市"
-                value={filter}
-                onChange={(ev) => change(ev.target.value)}
-              />
-              {lookup(filter, null, true).map(({ t }) => (
-                <button
-                  type="button"
-                  key={t.id}
-                  className="row"
-                  onClick={() => a.show(kind === 'choose' ? 'add' : 'history', t.code, t.id)}
-                >
-                  <FlagImg code={t.code} />
-                  {t.name}
-                  <div className="grow" />
-                  <small>{trim(shortName(t.code))}</small>
-                  {icon(Plus, 16)}
-                </button>
-              ))}
-              {selectList.map((d) => (
-                <button
-                  type="button"
-                  key={d.code}
-                  className="row"
-                  onClick={() => a.show(kind === 'choose' ? 'add' : 'history', d.code)}
-                >
-                  <FlagImg code={d.code} />
-                  {trim(shortName(d.code))}
-                  <div className="grow" />
-                  {!direct(d.code) && <small>{region[d.code]?.[0] || ''}</small>}
-                  {icon(Plus, 16)}
-                </button>
-              ))}
-              {!selectList.length && !lookup(filter, null, true).length && (
-                <p className="empty">未找到目的地</p>
-              )}
-            </>
-          )}
-          {kind === 'remove' && <p>从行程中移除{trim(t.city)}，保留已有旅迹</p>}
-          {hasDates && kind !== 'wallet' && (
-            <div className="identity">
-              <FlagImg code={key} />
-              <b>{multiple ? shortName(key) : (loc?.name ?? trim(shortName(key)))}</b>
-              {past && <small>实际停留</small>}
-            </div>
-          )}
-          {same && (
-            <label className="choice">
-              与上一站{last.city}同一次入境
-              <input
-                type="checkbox"
-                checked={continuing}
-                onChange={() => setContinuing(!continuing)}
-              />
-            </label>
-          )}
-          {multiple
-            ? a.segment.visits.map((v) => (
-                <div className="row" key={v.id}>
-                  {v.city}
-                  <div className="grow" />
-                  {range(v.start, v.end)}
-                </div>
-              ))
-            : hasDates && (
-                <>
-                  <Dates
-                    visit={kind === 'add' || kind === 'edit'}
-                    s={s}
-                    e={e}
-                    update={adjust}
-                    past={past}
-                  />
-                  {!!err && <p className="warn">{err}</p>}
-                  {kind === 'wallet' && !ids.length && <p className="warn">至少选择一张证件</p>}
-                </>
-              )}
-          {past && (
-            <label className="choice">
-              使用证件
-              <select value={doc} onChange={(ev) => choose(ev.target.value)}>
-                {profiles.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-        {primary && (
+            {!a.trips.length && <p className="empty">还没有已走过的记录</p>}
+          </div>
           <div className="actions">
-            <button
-              type="submit"
-              aria-live="polite"
-              disabled={pending || (hasDates && (!!err || !ids.length))}
-              className={'primary ' + (kind === 'remove' || kind === 'exit' ? 'danger' : '')}
-            >
-              {pending ? (
-                <>
-                  <i className="spin" />
-                  保存中
-                </>
-              ) : (
-                primary
-              )}
+            <button className="primary" onClick={() => a.show('chooseHistory')}>
+              {icon(Plus)} 补录旅迹
             </button>
           </div>
-        )}
-      </form>
-    </dialog>
+        </>
+      )}
+    </>
   );
 }
 
-export { includes, Detail, Explore, Plan, Journeys, Modal };
+export { Detail, Explore, Travel };

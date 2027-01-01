@@ -13,7 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import tech.frostrain.api.eligibility.Confirmation;
 import tech.frostrain.api.notification.Outbox;
+import tech.frostrain.api.travel.Journey;
 import tech.frostrain.api.travel.Stop;
+import tech.frostrain.api.wallet.Authorization;
 import tech.frostrain.api.wallet.Selection;
 import tech.frostrain.api.gateway.WorkerClients.Notifications;
 import tech.frostrain.contracts.Messages.Inbox;
@@ -26,7 +28,9 @@ public class WorkspaceService {
         @NotNull @Size(max=8) List<@NotBlank @Size(max=30) String> tools,
         @NotNull @Size(max=300) List<@NotNull @Valid Stop> line,
         @NotNull @Size(max=2000) List<@NotNull @Valid Stop> trips,
-        @NotNull @Size(max=500) List<@NotBlank @Size(max=200) String> favs, boolean reminders) {}
+        @NotNull @Size(max=500) List<@NotBlank @Size(max=200) String> favs, boolean reminders,
+        @Size(max=100) List<@NotNull @Valid Journey> journeys,
+        @Size(max=100) List<@NotNull @Valid Authorization> visas) {}
     public record Snapshot(@Min(0) long revision, @NotNull @Valid State state) {}
     private record Stored(String owner, Snapshot snapshot) {}
 
@@ -72,8 +76,15 @@ public class WorkspaceService {
             if (stop.end().isBefore(stop.start()) || !seen.add(stop.id()))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
+        if (next.state.visas != null) {
+            var seenVisas = new HashSet<String>();
+            for (Authorization visa : next.state.visas) {
+                if (!seenVisas.add(visa.id()))
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            }
+        }
         String payload = json.writeValueAsString(next.state);
-        if (payload.length() > 1000000) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE);
+        if (payload.length() > 1000000) throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE);
         long revision = next.revision + 1;
         if (next.revision == 0) {
             try {

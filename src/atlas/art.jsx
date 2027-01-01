@@ -19,11 +19,13 @@ function Brand() {
   return (
     <span className="word">
       <svg viewBox="0 0 34 32" width="33" height="32" fill="none" aria-hidden="true">
-        <path d="M0 5H8.8L17 23L13.5 31Z" fill="#0e3342" />
-        <path d="M13.5 31L26.4 2L34 0L20.3 31Z" fill="#eb552d" />
-        <path d="M12.5 5L22 2.9L17 14.1Z" fill="#ff905e" />
+        <circle cx="17" cy="16" r="13.5" stroke="#0e3342" strokeWidth="2.4" />
+        <circle cx="22.5" cy="10.2" r="4.2" fill="#eb552d" />
+        <path d="M4.2 13.4Q17 8.4 29.8 13.4" stroke="#eb552d" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M5.4 20.5Q17 24.6 28.6 20.5" stroke="#0e3342" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="3 3" />
       </svg>
-      VisaMap
+      <span>Tropic</span>
+      <small className="cnBrand">回归线</small>
     </span>
   );
 }
@@ -275,8 +277,8 @@ function Gate({ login, legal, wait, local, error, retry }) {
       <section className="ticket">
         <Brand />
         <div className="gateTitle">
-          <h1>旅行地图</h1>
-          <span>TRAVEL ATLAS</span>
+          <h1>回归线</h1>
+          <span>TROPIC</span>
         </div>
         <form
           onSubmit={(e) => {

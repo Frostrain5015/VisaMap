@@ -121,11 +121,13 @@ export async function verify(api, password) {
           };
           await wheel(2);
           const city = await button('地图定位京都').boundingBox();
+          assert.ok(await page.locator('.marker[data-code=JP]').isVisible(), 'flag should remain visible before street detail');
           await page.mouse.move(city.x + city.width / 2, city.y + city.height / 2);
           await wheel(6);
           await button('地图定位清水寺').waitFor();
           await page.locator('#attr.detailed').waitFor();
           await page.waitForTimeout(450);
+          assert.equal(await page.locator('.marker[data-code=JP]').isVisible(), false, 'flag should fade out in street detail');
           await shot('street');
           await click('地图定位清水寺');
           await page.locator('h1').filter({ hasText: '清水寺' }).waitFor();
@@ -142,25 +144,38 @@ export async function verify(api, password) {
           assert.equal((await add).status(), 200);
           await page.reload();
           await page.locator('#panel').waitFor();
-          await click('行程');
+          await click('旅行');
           await page.locator('.station').filter({ hasText: '清水寺' }).waitFor();
           await noLegend();
-          await click('收藏夹');
-          await page.locator('dialog .row').filter({ hasText: '清水寺' }).click();
+          // Verify modal city switcher works directly inside Add Stop dialog.
+          await click('添加一站');
+          await page.locator('dialog .row').filter({ hasText: '日本' }).first().click();
+          await page.getByRole('button', { name: '更换城市', exact: true }).click();
+          await page.getByLabel('搜索该国城市').fill('大阪');
+          await page.locator('.cityOption').filter({ hasText: '大阪' }).first().click();
+          await page.locator('dialog .identity b').filter({ hasText: '大阪' }).waitFor();
+          await page.keyboard.press('Escape');
+          await click('探索');
+          await page.locator('.geoPin.starred').filter({ hasText: '清水寺' }).first().click();
           await page.locator('h1').filter({ hasText: '清水寺' }).waitFor();
           await page.keyboard.press('Escape');
+          await click('旅行');
+          await page.locator('.station').filter({ hasText: '京都' }).first().click();
         } else {
           await page.locator('.marker[data-code=JP]').click();
           await page.waitForTimeout(970);
           await click('地图定位京都');
           await page.waitForTimeout(1000);
           await shot('kyoto');
+          await click('旅行');
+          await page.locator('.station').filter({ hasText: '京都' }).first().click();
         }
         await click('天气');
         await page.getByText('Open-Meteo', { exact: true }).waitFor({ timeout: 15500 });
         await page.waitForTimeout(600);
         await shot('forecast');
-        await click('旅迹');
+        await click('旅行');
+        await click('已走过');
         await noLegend();
         await click('个人中心');
         await click('退出登录');

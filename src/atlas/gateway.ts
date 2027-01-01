@@ -1,9 +1,12 @@
 import type { EligibilityV2Response, PolicyBundle } from '../engine/contracts';
+import type { QuotaUsage } from '../entryView';
 
 export interface Assessment extends EligibilityV2Response {
   revision: number;
   baselineIds: string[];
   itinerary: Record<string, EligibilityV2Response['results'][number]>;
+  quotas?: QuotaUsage[];
+  stopQuotas?: Record<string, QuotaUsage>;
 }
 
 export interface Session {
@@ -11,7 +14,23 @@ export interface Session {
   authenticated: boolean;
   local: boolean;
 }
-interface Stop {
+export interface Journey {
+  id: string;
+  name: string;
+}
+export interface VisaRecord {
+  id: string;
+  typeId: string;
+  boundDocumentId: string;
+  issuerId?: string | null;
+  validFrom: string;
+  validUntil: string;
+  entryAllowance: 'single' | 'multiple';
+  perEntryStayDays?: number | null;
+  label?: string | null;
+  issuedOn?: string | null;
+}
+export interface Stop {
   id: string;
   cityId?: number;
   code: string;
@@ -25,6 +44,7 @@ interface Stop {
   doc?: string;
   entryId?: string;
   recorded?: string;
+  tripId?: string;
 }
 interface Fact {
   id: string;
@@ -50,6 +70,8 @@ export interface Workspace {
   trips: Stop[];
   favs: string[];
   reminders: boolean;
+  journeys?: Journey[];
+  visas?: VisaRecord[];
 }
 export interface Snapshot {
   revision: number;
@@ -104,7 +126,7 @@ export class GatewayError extends Error {
 }
 let token = '';
 const channel =
-  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('visamap-session');
+  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('tropic-session');
 function reset() {
   location.replace('/');
 }
@@ -149,7 +171,7 @@ export const gateway = {
     reset();
   },
   directory: () => get<Directory>('atlas'),
-  policy: () => get<Pick<PolicyBundle, 'sources'>>('policies'),
+  policy: () => get<Pick<PolicyBundle, 'sources' | 'authorizationTypes'>>('policies'),
   evaluate: (revision: number, signal: AbortSignal) =>
     get<Assessment>('evaluations?revision=' + revision, { signal }),
   tile: (key: string, signal: AbortSignal) =>

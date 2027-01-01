@@ -119,7 +119,7 @@ try {
   assert.equal((await put(state)).status, 409);
   assert.equal((await (await request('/api/v2/workspace')).json()).state.line[0].city, '京都');
   const policy = await (await request('/api/v2/policies')).json();
-  assert.ok(policy.sources.length && !policy.routes);
+  assert.ok(policy.sources.length && policy.authorizationTypes.length && !policy.routes);
   assert.equal((await request('/api/v2/evaluations?revision=0')).status, 409);
   const evaluation = await (await request('/api/v2/evaluations?revision=1')).json();
   assert.equal(evaluation.revision, 1);
@@ -167,14 +167,51 @@ try {
     worker.kill();
     await exited;
     assert.equal((await request('/api/v2/briefings/1857910/weather')).status, 503);
-    const group = { ...state.line[0], entryId: 'joint' };
-    const next = { ...state, line: [group, { ...group, id: '2', end: '2040-12-31' }] };
+    const group = { ...state.line[0], entryId: 'joint', tripId: 'trip-a' };
+    const pastEnd = new Date(Date.now() - 86400000 * 5).toISOString().slice(0, 10);
+    const pastStart = new Date(Date.now() - 86400000 * 14).toISOString().slice(0, 10);
+    const next = {
+      ...state,
+      query: { ...state.query, include: true },
+      journeys: [{ id: 'trip-a', name: '京都之旅' }],
+      visas: [
+        {
+          id: 'visa-us',
+          typeId: 'US:B1/B2',
+          boundDocumentId: 'passport-cn',
+          issuerId: 'US',
+          validFrom: '2025-01-01',
+          validUntil: '2035-01-01',
+          entryAllowance: 'multiple',
+          perEntryStayDays: 180,
+          label: '美国 B1/B2 访客签证',
+          issuedOn: '2025-01-01',
+        },
+      ],
+      trips: [
+        {
+          id: 'hist-my',
+          code: 'MY',
+          start: pastStart,
+          end: pastEnd,
+          city: '吉隆坡',
+          cityId: 1735161,
+          lng: 101.69,
+          lat: 3.14,
+          doc: 'passport-cn',
+        },
+      ],
+      line: [group, { ...group, id: '2', end: '2040-12-31' }],
+    };
     assert.equal((await put(next, 1)).status, 200);
     const updated = await (await request('/api/v2/evaluations?revision=2')).json();
     assert.deepEqual(updated.itinerary['1'], updated.itinerary['2']);
     assert.notDeepEqual(updated.itinerary['1'], evaluation.itinerary['1']);
-    assert.deepEqual(updated.results, evaluation.results);
-    console.log('PASS real collector outage isolated from workspace writes');
+    assert.ok(updated.results.find((d) => d.destinationId === 'US')?.suggestedPathId);
+    assert.ok(updated.results.find((d) => d.destinationId === 'MX')?.suggestedPathId);
+    assert.ok(!updated.baselineIds.includes('MX'));
+    assert.equal(updated.quotas.find((q) => q.setId === 'MY')?.usedDays, 10);
+    console.log('PASS real collector outage isolated, visa boost and quota ledger verified');
   }
   assert.equal(
     (await request('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-TOKEN': token } }))
