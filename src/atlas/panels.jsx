@@ -1,3 +1,4 @@
+import { PointSearch } from './pointPicker.jsx';
 import { default as React, useMemo } from 'react';
 import {
   ArrowLeft,
@@ -22,16 +23,7 @@ import {
 } from 'lucide-react';
 import { RES } from './resources.jsx';
 import { cityData, cityIndex, hasMultipleCities, lookup, siteKey } from './catalog.jsx';
-import {
-  day,
-  entryGroups,
-  find,
-  FlagImg,
-  match,
-  nameOf,
-  profiles,
-  shortName,
-} from './shared.jsx';
+import { day, entryGroups, find, FlagImg, match, nameOf, profiles, shortName } from './shared.jsx';
 import { Entry, Payments, range, SideTitle, Summary, trim, Weather } from './briefing.jsx';
 import { icon, Icon } from './art.jsx';
 import { Hero, posters } from './posters.jsx';
@@ -78,12 +70,15 @@ function Explore({ a }) {
         {list ? <Icon symbol={ArrowLeft} label="返回" action={a.back} /> : icon(Search, 20)}
         <input
           type="search"
+          maxLength={180}
           placeholder="搜索国家、城市或景点"
           aria-label="搜索国家、城市或景点"
           value={q}
           onChange={(e) => a.search(e.target.value)}
           onFocus={() => a.mobile && a.setStage(2)}
           onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing && !items.length && !found.length)
+              a.scroll.current?.querySelector('.pointTools button')?.click();
             if (e.key === 'Enter' && !e.nativeEvent.isComposing && (items[0] || found[0])) {
               if (
                 items[0] &&
@@ -165,16 +160,16 @@ function Explore({ a }) {
                     ? '可达目的地'
                     : '全部目的地'}
             </h3>
-            <small>{items.length + found.length}</small>
+            {!q && <small>{items.length + found.length}</small>}
           </div>
           <div className="body inset" key={q + list} ref={a.scroll}>
+            {q.trim() && <PointSearch query={q} pick={a.pickPoint} />}
             {items.slice(0, q ? 5 : items.length).map((d) => (
               <DestRow a={a} key={d.code} c={d.code} />
             ))}
             {found.map(({ t, i }) => (
               <CityRow a={a} key={t.id + '-' + i} t={t} i={i} global />
             ))}
-            {items.length || found.length ? null : <p className="empty">未找到匹配的目的地</p>}
           </div>
         </>
       )}
@@ -402,7 +397,10 @@ function Detail({ a }) {
                 {show === '景点' ? (
                   <Places a={a} />
                 ) : show === '天气' ? (
-                  <Weather cityId={a.place?.id} start={s} end={e} />
+                  <>
+                    {t && t.cityId == null && a.place && <small>附近天气　{a.place.name}</small>}
+                    <Weather cityId={a.place?.id} start={s} end={e} />
+                  </>
                 ) : show === '支付' ? (
                   <Payments a={a} r={r?.[4] ? r : null} c={c} />
                 ) : (
@@ -467,10 +465,16 @@ function Travel({ a }) {
       <SideTitle
         name="我的旅行"
         a={a}
-        extra={<Icon symbol={SlidersHorizontal} label="证件与签证" action={() => a.show('wallet')} />}
+        extra={
+          <Icon symbol={SlidersHorizontal} label="证件与签证" action={() => a.show('wallet')} />
+        }
       />
       <div className="travelTabs inset">
-        <button className={isPlan ? 'on' : ''} aria-pressed={isPlan} onClick={() => a.reset('plan')}>
+        <button
+          className={isPlan ? 'on' : ''}
+          aria-pressed={isPlan}
+          onClick={() => a.reset('plan')}
+        >
           计划中
           {a.allLine.length > 0 && <small>{a.allLine.length}</small>}
         </button>
@@ -578,15 +582,18 @@ function Travel({ a }) {
               <section className="quotaLedger" aria-label="近期累计停留额度">
                 <h3>近期累计额度</h3>
                 {quotas.map((q) => {
-                  const pct = Math.min(100, Math.round((q.usedDays / Math.max(1, q.maxDays)) * 100));
+                  const pct = Math.min(
+                    100,
+                    Math.round((q.usedDays / Math.max(1, q.maxDays)) * 100),
+                  );
                   const warn = q.usedDays > q.maxDays || q.maxDays - q.usedDays <= 15;
                   return (
                     <div key={q.setId} className={warn ? 'quotaRow warnRow' : 'quotaRow'}>
                       <div className="quotaHead">
                         <b>{shortName(q.setId)}</b>
                         <small>
-                          {formatQuotaWindow(q.windowKind, q.windowValue)}已用 {q.usedDays} 天 / 上限{' '}
-                          {q.maxDays} 天
+                          {formatQuotaWindow(q.windowKind, q.windowValue)}已用 {q.usedDays} 天 /
+                          上限 {q.maxDays} 天
                         </small>
                       </div>
                       <div className="quotaTrack">

@@ -14,6 +14,6 @@ const docs = Object.fromEntries(
     }),
   ).map(([path, url]) => [path.split('/').at(-1).split('.')[0], url]),
 );
-const RES = { ...directory, flags, docs, vectors: new Set(directory.keys) };
+const RES = { ...directory, flags, docs };
 const { region, primaryCity } = RES;
 export { primaryCity, bundle, RES, region };

@@ -1593,7 +1593,7 @@ input[type='date'] {
     display: grid;
   }
   .workspace.stage2:not(.folded, .zen) #rail,
-  .workspace.stage2:not(.folded, .zen) #attr {
+  .workspace.stage2:not(.folded, .zen) #attr:not(.detailed) {
     visibility: hidden;
     pointer-events: none;
   }
@@ -2490,7 +2490,10 @@ dialog [aria-busy='true'] .primary {
   background: var(--paper);
   border-radius: 50%;
   box-shadow: var(--halo);
-  transition: scale 200ms var(--ease), box-shadow 200ms, border-color 160ms;
+  transition:
+    scale 200ms var(--ease),
+    box-shadow 200ms,
+    border-color 160ms;
 }
 .geoPin.town:not([hidden]) b {
   background: none;
@@ -2499,7 +2502,9 @@ dialog [aria-busy='true'] .primary {
   font-weight: 670;
   -webkit-text-stroke: 3px #f8faf1db;
   paint-order: stroke fill;
-  transition: color 180ms, scale 180ms var(--ease);
+  transition:
+    color 180ms,
+    scale 180ms var(--ease);
 }
 .geoPin.town.secondary:not([hidden]) b {
   font-size: 12px;
@@ -2694,7 +2699,6 @@ dialog [aria-busy='true'] .primary {
     opacity: 1;
   }
 }
-
 
 /* Tropic 回归线 brand, dual-mode Travel panel, simplified entry view, and visa wallet */
 .word .cnBrand {
@@ -3064,7 +3068,8 @@ dialog [aria-busy='true'] .primary {
   color: #e46528;
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 0 1.5px #fffdf6) drop-shadow(0 0 1.5px #fffdf6) drop-shadow(0 2px 4px #112c3c55);
+  filter: drop-shadow(0 0 1.5px #fffdf6) drop-shadow(0 0 1.5px #fffdf6)
+    drop-shadow(0 2px 4px #112c3c55);
 }
 .geoPin.starred i svg {
   width: 22px;
@@ -3105,4 +3110,110 @@ dialog [aria-busy='true'] .primary {
 }
 .geoPin.starred.compact:not(:hover, :focus-visible, .here, .active) b {
   display: none;
+}
+
+.pointTools,
+.pointBar,
+.pointTools button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pointTools {
+  justify-content: space-between;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+.pointTools button {
+  min-height: 44px;
+}
+.pointResult .grow,
+.pointBar b {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pointResult small {
+  display: block;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+.pointCredit {
+  display: block;
+  color: var(--jade);
+  font-size: 12px;
+  margin: 14px 0;
+}
+.pointBar {
+  top: calc(18px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, 94vw);
+  padding: 7px;
+  z-index: 6;
+}
+.pointBar b {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 15px;
+}
+.pointBar button {
+  width: auto;
+  padding: 0 13px;
+  min-height: 44px;
+}
+.pointTarget {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -92%);
+  color: var(--jade);
+  filter: drop-shadow(0 2px 3px #07384059);
+  pointer-events: none;
+}
+.picking #markers,
+.workspace.picking #rail > div:not(:nth-child(2)) {
+  display: none;
+}
+.picking #rail {
+  bottom: 55px;
+}
+#attr.detailed {
+  background: #fffefbe6;
+  padding: 3px 6px;
+  border-radius: 3px;
+  display: flex;
+  font-size: 11px;
+}
+#attr[data-tiles='loading']::before {
+  content: '';
+  height: 8px;
+  width: 8px;
+  border: 1px solid;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+#attr:not([data-tiles='error']) .tileRetry {
+  display: none;
+}
+#attr .tileRetry {
+  font-size: 12px;
+  color: #983810;
+  padding: 0;
+  border: 0;
+}
+@media (max-width: 760px) {
+  .workspace.folded #attr.detailed {
+    bottom: 8px;
+    left: 10px;
+  }
+  #attr.detailed {
+    gap: 4px;
+    flex-wrap: wrap;
+    max-width: calc(100vw - 86px);
+  }
 }

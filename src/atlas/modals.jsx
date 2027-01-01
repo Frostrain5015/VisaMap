@@ -12,15 +12,9 @@ import {
   Plus,
   X,
 } from 'lucide-react';
+import { PointSearch, PointFields } from './pointPicker.jsx';
 import { region } from './resources.jsx';
-import {
-  cart,
-  cityIndex,
-  hasMultipleCities,
-  lookup,
-  primaryCity,
-  siteKey,
-} from './catalog.jsx';
+import { cart, cityIndex, hasMultipleCities, lookup, primaryCity, siteKey } from './catalog.jsx';
 import {
   colors,
   dat,
@@ -148,9 +142,7 @@ function Modal({ a }) {
   );
   const [newTripName, setNewTripName] = useState('');
   const [journeyName, setJourneyName] = useState(() =>
-    kind === 'renameJourney'
-      ? a.tripList.find((j) => j.id === a.activeTripId)?.name || ''
-      : '',
+    kind === 'renameJourney' ? a.tripList.find((j) => j.id === a.activeTripId)?.name || '' : '',
   );
 
   const stopsInTarget = useMemo(
@@ -187,7 +179,10 @@ function Modal({ a }) {
   }, []);
 
   const title = kind === 'art' ? a.place?.name : MODAL_TITLES[kind];
-  const key = c || t?.code;
+  const point = a.modal.point ?? (editing && t.cityId == null ? t : null);
+  const [pointCode, setPointCode] = useState(point?.code || '');
+  const [pointName, setPointName] = useState(point?.city || '');
+  const key = point ? pointCode : c || t?.code;
   const same = kind === 'add' && last?.code === key;
   const [continuing, setContinuing] = useState(same);
   const multiple = kind === 'convert' && a.segment?.visits.length > 1;
@@ -199,8 +194,8 @@ function Modal({ a }) {
   const [cityPicking, setCityPicking] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
   const canPickCity =
-    ['add', 'edit', 'history', 'editTrip'].includes(kind) && hasMultipleCities(key);
-  const loc = cityIndex.get(pickedCityId);
+    !point && ['add', 'edit', 'history', 'editTrip'].includes(kind) && hasMultipleCities(key);
+  const loc = point ? null : cityIndex.get(pickedCityId);
   const cityChoices = useMemo(
     () => (canPickCity && cityPicking ? lookup(cityQuery, key, true) : []),
     [canPickCity, cityPicking, cityQuery, key],
@@ -278,13 +273,25 @@ function Modal({ a }) {
     if (kind === 'deleteJourney') return a.deleteJourney(a.activeTripId);
     if (kind === 'exit') return a.logout();
     if (kind === 'editTrip') {
-      const updated = loc
-        ? { ...t, ...cart(loc, null), start: s, end: e, doc, poi: undefined }
-        : { ...t, start: s, end: e, doc };
+      const updated = point
+        ? { ...t, city: pointName.trim(), start: s, end: e, doc }
+        : loc
+          ? { ...t, ...cart(loc, null), start: s, end: e, doc, poi: undefined }
+          : { ...t, start: s, end: e, doc };
       return a.updateTrip(updated);
     }
 
-    const row = buildStop(key, s, e, editing ? t.id : crypto.randomUUID(), pickedPoi, loc?.id);
+    const row = point
+      ? {
+          id: editing ? t.id : crypto.randomUUID(),
+          code: key,
+          city: pointName.trim(),
+          lng: point.lng,
+          lat: point.lat,
+          start: s,
+          end: e,
+        }
+      : buildStop(key, s, e, editing ? t.id : crypto.randomUUID(), pickedPoi, loc?.id);
     if (editing) row.entryId = t.entryId;
     if (same && continuing && last) row.entryId = last.entryId || last.id;
     if (past) {
@@ -295,12 +302,48 @@ function Modal({ a }) {
         row,
         kind === 'edit',
         targetTripId === '__new__'
-          ? newTripName || (loc?.name || shortName(key)) + '行程'
+          ? newTripName || (pointName.trim().slice(0, 55) || loc?.name || shortName(key)) + '行程'
           : '',
       );
     }
   };
 
+  const destinations = kind.startsWith('choose') && (
+    <>
+      {' '}
+      {lookup(filter, null, true).map(({ t: cityItem }) => (
+        <button
+          type="button"
+          key={cityItem.id}
+          className="row"
+          onClick={() => a.show(kind === 'choose' ? 'add' : 'history', cityItem.code, cityItem.id)}
+        >
+          <FlagImg code={cityItem.code} />
+          {cityItem.name}
+          <div className="grow" />
+          <small>{trim(shortName(cityItem.code))}</small>
+          {icon(Plus, 16)}
+        </button>
+      ))}
+      {selectList.map((d) => (
+        <button
+          type="button"
+          key={d.code}
+          className="row"
+          onClick={() => a.show(kind === 'choose' ? 'add' : 'history', d.code)}
+        >
+          <FlagImg code={d.code} />
+          {trim(shortName(d.code))}
+          <div className="grow" />
+          {hasMultipleCities(d.code) && <small>{region[d.code]?.[0] || ''}</small>}
+          {icon(Plus, 16)}
+        </button>
+      ))}
+      {kind === 'chooseHistory' && !selectList.length && !lookup(filter, null, true).length && (
+        <p className="empty">未找到目的地</p>
+      )}
+    </>
+  );
   const primary = MODAL_PRIMARY_LABELS[kind];
   const hasDates = ['add', 'edit', 'history', 'editTrip', 'convert'].includes(kind);
   const adjust = (idx, v) => {
@@ -448,46 +491,22 @@ function Modal({ a }) {
             ))}
           {kind.startsWith('choose') && (
             <>
-              <input
-                className="lookup"
-                aria-label="搜索目的地"
-                type="search"
-                placeholder="搜索国家或城市"
-                value={filter}
-                onChange={(ev) => change(ev.target.value)}
-              />
-              {lookup(filter, null, true).map(({ t: cityItem }) => (
-                <button
-                  type="button"
-                  key={cityItem.id}
-                  className="row"
-                  onClick={() =>
-                    a.show(kind === 'choose' ? 'add' : 'history', cityItem.code, cityItem.id)
-                  }
-                >
-                  <FlagImg code={cityItem.code} />
-                  {cityItem.name}
-                  <div className="grow" />
-                  <small>{trim(shortName(cityItem.code))}</small>
-                  {icon(Plus, 16)}
-                </button>
-              ))}
-              {selectList.map((d) => (
-                <button
-                  type="button"
-                  key={d.code}
-                  className="row"
-                  onClick={() => a.show(kind === 'choose' ? 'add' : 'history', d.code)}
-                >
-                  <FlagImg code={d.code} />
-                  {trim(shortName(d.code))}
-                  <div className="grow" />
-                  {hasMultipleCities(d.code) && <small>{region[d.code]?.[0] || ''}</small>}
-                  {icon(Plus, 16)}
-                </button>
-              ))}
-              {!selectList.length && !lookup(filter, null, true).length && (
-                <p className="empty">未找到目的地</p>
+              {kind === 'choose' ? (
+                <PointSearch query={filter} change={change} pick={a.pickPoint}>
+                  {destinations}
+                </PointSearch>
+              ) : (
+                <>
+                  <input
+                    className="lookup"
+                    aria-label="搜索目的地"
+                    type="search"
+                    placeholder="搜索国家或城市"
+                    value={filter}
+                    onChange={(ev) => change(ev.target.value)}
+                  />
+                  {destinations}
+                </>
               )}
             </>
           )}
@@ -513,7 +532,23 @@ function Modal({ a }) {
               />
             </label>
           )}
-          {hasDates && (
+          {point && !multiple && (
+            <PointFields
+              point={point}
+              name={pointName}
+              rename={setPointName}
+              code={key}
+              changeCode={
+                editing
+                  ? null
+                  : (code) => {
+                      setPointCode(code);
+                      setContinuing(last?.code === code);
+                    }
+              }
+            />
+          )}
+          {hasDates && !point && (
             <div className="identity">
               <FlagImg code={key} />
               <div className="grow">
@@ -652,7 +687,10 @@ function Modal({ a }) {
               type="submit"
               aria-live="polite"
               disabled={
-                pending || (!!err && kind !== 'wallet') || (kind === 'wallet' && !ids.length)
+                pending ||
+                (point && (!pointName.trim() || !key)) ||
+                (!!err && kind !== 'wallet') ||
+                (kind === 'wallet' && !ids.length)
               }
               className={'primary ' + (DANGER_MODALS.has(kind) ? 'danger' : '')}
             >

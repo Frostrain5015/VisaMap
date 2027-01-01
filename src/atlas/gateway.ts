@@ -32,7 +32,7 @@ export interface VisaRecord {
 }
 export interface Stop {
   id: string;
-  cityId?: number;
+  cityId?: number | null;
   code: string;
   start: string;
   end: string;
@@ -40,7 +40,7 @@ export interface Stop {
   en?: string;
   lng: number;
   lat: number;
-  poi?: number;
+  poi?: number | null;
   doc?: string;
   entryId?: string;
   recorded?: string;
@@ -111,14 +111,12 @@ type Region = [
 ];
 interface Directory {
   world: [string, Point, Point[][][]][];
-  keys: string[];
   gaz: Record<string, RecordCity[]>;
   priority: string[];
   region: Record<string, Region>;
   points: { id: number; name: string; art: string; aliases: string[]; sites: Site[] }[];
   primaryCity: Record<string, number>;
 }
-export type Tile = [string[], [number, number, string][]];
 export class GatewayError extends Error {
   constructor(public readonly status: number) {
     super('HTTP ' + status);
@@ -174,8 +172,6 @@ export const gateway = {
   policy: () => get<Pick<PolicyBundle, 'sources' | 'authorizationTypes'>>('policies'),
   evaluate: (revision: number, signal: AbortSignal) =>
     get<Assessment>('evaluations?revision=' + revision, { signal }),
-  tile: (key: string, signal: AbortSignal) =>
-    get<Tile>('atlas/' + key.replaceAll(',', '/'), { signal }),
   weather: (cityId: number, signal: AbortSignal) =>
     get<Forecast>('briefings/' + cityId + '/weather', { signal }),
   inbox: () => get<Inbox>('inbox'),

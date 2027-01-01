@@ -121,13 +121,20 @@ export async function verify(api, password) {
           };
           await wheel(2);
           const city = await button('地图定位京都').boundingBox();
-          assert.ok(await page.locator('.marker[data-code=JP]').isVisible(), 'flag should remain visible before street detail');
+          assert.ok(
+            await page.locator('.marker[data-code=JP]').isVisible(),
+            'flag should remain visible before street detail',
+          );
           await page.mouse.move(city.x + city.width / 2, city.y + city.height / 2);
           await wheel(6);
           await button('地图定位清水寺').waitFor();
           await page.locator('#attr.detailed').waitFor();
           await page.waitForTimeout(450);
-          assert.equal(await page.locator('.marker[data-code=JP]').isVisible(), false, 'flag should fade out in street detail');
+          assert.equal(
+            await page.locator('.marker[data-code=JP]').isVisible(),
+            false,
+            'flag should fade out in street detail',
+          );
           await shot('street');
           await click('地图定位清水寺');
           await page.locator('h1').filter({ hasText: '清水寺' }).waitFor();
@@ -175,7 +182,38 @@ export async function verify(api, password) {
         await page.waitForTimeout(600);
         await shot('forecast');
         await click('旅行');
-        await click('已走过');
+        // Free pins must survive a real workspace save, edit and archive on both layouts.
+        await click('添加一站');
+        await click('地图选点');
+        await page.locator('.pointTarget').waitFor();
+        if (mobile) await page.touchscreen.tap(153, 342);
+        else await page.mouse.click(630, 448);
+        await click('选这里');
+        const label = '地图选点' + width;
+        await page.getByLabel('地点名称').fill(label);
+        await page.getByLabel('国家或地区', { exact: true }).selectOption('CN');
+        await page.locator('dialog select').last().selectOption('__new__');
+        await page.locator('#start').fill('2024-02-05');
+        await page.locator('#end').fill('2024-02-06');
+        const submitPoint = async () => {
+          const saved = page.waitForResponse(
+            (r) => r.url().endsWith('/workspace') && r.request().method() === 'PUT',
+          );
+          await page.locator('dialog .primary').click();
+          assert.ok((await saved).ok());
+          return page.evaluate(async () => (await (await fetch('/api/v2/workspace')).json()).state);
+        };
+        const point = (await submitPoint()).line.find((t) => t.city === label);
+        assert.ok(Number.isFinite(point.lng) && Number.isFinite(point.lat) && point.cityId == null);
+        await page.locator('.station').filter({ hasText: label }).click();
+        await click('编辑站点');
+        await page.getByLabel('地点名称').fill(label + '改');
+        const edited = (await submitPoint()).line.find((t) => t.city === label + '改');
+        assert.deepEqual([edited.lng, edited.lat], [point.lng, point.lat]);
+        await click('确认到访并归档');
+        const archived = (await submitPoint()).trips.find((t) => t.city === label + '改');
+        assert.deepEqual([archived.lng, archived.lat], [point.lng, point.lat]);
+        await page.locator('.travelTabs button[aria-pressed=true]').filter({hasText:'已走过'}).waitFor();
         await noLegend();
         await click('个人中心');
         await click('退出登录');

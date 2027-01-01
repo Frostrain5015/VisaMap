@@ -29,16 +29,9 @@ import {
 import { useEffect, useState, useRef, useMemo, useLayoutEffect } from 'react';
 import { gateway } from './gateway';
 import { posters, Gallery } from './posters.jsx';
-import {
-  cityIndex,
-  cart,
-  lookup,
-  siteKey,
-  primaryCity,
-  hasMultipleCities,
-  soleCity,
-} from './catalog.jsx';
+import { cityIndex, cart, lookup, siteKey, hasMultipleCities, soleCity } from './catalog.jsx';
 import { Detail, Explore, Travel } from './panels.jsx';
+import { PointPicker, nearbyCity } from './pointPicker.jsx';
 import { Modal } from './modals.jsx';
 import { Atlas } from './chart.jsx';
 import { Country } from './places.jsx';
@@ -168,6 +161,7 @@ function Work({ snapshotData }) {
     chooseCover((c) => posters[(posters.indexOf(c) + dir + posters.length) % posters.length]);
   const [nav, navTo] = useState(emptyNav),
     { mode, sel, cid, id, poi, tab, list, q, fold, zen, stage } = nav;
+  const [picking, setPicking] = useState(null);
   const [modal, popup] = useState(null),
     [law, lawTo] = useState(false),
     [toast, say] = useState(''),
@@ -219,6 +213,7 @@ function Work({ snapshotData }) {
   };
 
   const back = () => {
+    if (picking) return setPicking(null);
     direction.current = -1;
     if (law) {
       lawTo(false);
@@ -349,7 +344,13 @@ function Work({ snapshotData }) {
       : mode === 'trip'
         ? trips.find((t) => t.id === id)
         : null;
-  const place = cityIndex.get(cid ?? current?.cityId ?? (current ? primaryCity[sel] : null));
+  const place = useMemo(
+    () =>
+      current && current.cityId == null
+        ? nearbyCity(current)
+        : cityIndex.get(cid ?? current?.cityId),
+    [cid, current],
+  );
   const city = useMemo(() => current || (place ? cart(place, poi) : null), [current, place, poi]);
   const cards = useMemo(
     () => (sel && !city && mode === 'explore' ? lookup(nav.filter, sel, true).map((x) => x.t) : []),
@@ -443,7 +444,7 @@ function Work({ snapshotData }) {
         ...(arr ?? []),
         {
           id: targetTripId,
-          name: targetTripId === DEFAULT_TRIP_ID ? t.city + '行程' : '新行程',
+          name: targetTripId === DEFAULT_TRIP_ID ? t.city.slice(0, 55) + '行程' : '新行程',
         },
       ]);
     }
@@ -527,6 +528,10 @@ function Work({ snapshotData }) {
 
   const a = {
     ...nav,
+    pickPoint: (point = {}) => {
+      close();
+      setPicking(point);
+    },
     segment,
     goCity,
     place,
@@ -594,6 +599,7 @@ function Work({ snapshotData }) {
 
   events.current = {
     pick,
+    pin: setPicking,
     goCity,
     addCityToPlan: (t) => show('add', t.code, t.id),
     openStop: (t) => open(t.code, mode, t.id),
@@ -644,7 +650,8 @@ function Work({ snapshotData }) {
     }
   }, [mode, sel, city, place, cards, poi, info, stage, fold, zen, trips, activeLine, favs, mobile]);
 
-  const key = mode + ':' + cid + ':' + sel + ':' + id + ':' + poi + ':' + list + ':' + resolvedTripId;
+  const key =
+    mode + ':' + cid + ':' + sel + ':' + id + ':' + poi + ':' + list + ':' + resolvedTripId;
   const busyFocus = useRef(null);
   useLayoutEffect(() => {
     const old = busyFocus.current;
@@ -688,7 +695,7 @@ function Work({ snapshotData }) {
   }, [toast]);
   useEffect(() => {
     const fn = (e) => {
-      if (modal) return;
+      if (modal || (picking && e.key !== 'Escape')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         back();
@@ -747,7 +754,7 @@ function Work({ snapshotData }) {
           stage +
           (sel ? ' selected' : '') +
           (fold ? ' folded' : '') +
-          (zen ? ' zen' : '')
+          (picking ? ' zen picking' : zen ? ' zen' : '')
         }
         inert={law || undefined}
         aria-hidden={law || undefined}
@@ -757,7 +764,7 @@ function Work({ snapshotData }) {
         <div ref={markers} id="markers" />
         <div className="grain" />
         <div ref={tip} id="tip" hidden />
-        {!zen && (
+        {!zen && !picking && (
           <>
             <button
               id="brand"
@@ -839,13 +846,33 @@ function Work({ snapshotData }) {
             )}
           </>
         )}
+        {picking && (
+          <PointPicker
+            seed={picking}
+            map={atlas.current}
+            cancel={() => setPicking(null)}
+            confirm={(point) => {
+              setPicking(null);
+              show('add', point.code, null, { point });
+            }}
+          />
+        )}
         {!broken && <Rail a={a} />}
         <div id="scale" />
         <div id="attr">
+          <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
+            OpenFreeMap
+          </a>
+          <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
+            © OpenMapTiles
+          </a>
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
             © OpenStreetMap
           </a>
           <span>Natural Earth</span>
+          <button className="tileRetry" onClick={() => atlas.current?.tiles.retry()}>
+            重试街道图
+          </button>
         </div>
         {status === 'saving' && (
           <div className="sync" role="status">

@@ -1,278 +1,122 @@
 import { within, reduce } from './shared.jsx';
-import { RES } from './resources.jsx';
-import { wrap } from './geometry.jsx';
-function tilePaths(tile) {
-  if (tile.paths) return tile.paths;
-  tile.paths = tile[0].map((code) => {
-    let path = new Path2D(),
-      bytes = atob(code),
-      j = 0,
-      x = 0,
-      y = 0;
-    function take() {
-      let n = 0,
-        s = 0,
-        a;
-      do {
-        a = bytes.charCodeAt(j++);
-        n |= (a & 127) << s;
-        s += 7;
-      } while (a & 128);
-      return (n >>> 1) ^ -(n & 1);
-    }
-    while (j < bytes.length) {
-      const v = take();
-      x += v >> 1;
-      y += take();
-      if (v & 1) path.moveTo(x, y);
-      else path.lineTo(x, y);
-    }
-    return path;
-  });
-  return tile.paths;
-}
-const soften = (a, b, s) => {
+
+export function soften(a, b, s) {
   const t = within((s - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
-};
-const sheetKey = (z, i, j) => z + ',' + i + ',' + j;
-const atlasPaintCache = new Map(),
-  maskCache = new Map();
-const gaps = [
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [0, 1],
-  [-1, -1],
-  [1, -1],
-  [-1, 1],
-  [1, 1],
-];
-function maskAt(mask, u, v) {
-  let d = 1;
-  for (let i = 0; i < 8; i++) {
-    if (!(mask & (1 << i))) continue;
-    const [a, b] = gaps[i],
-      x = a < 0 ? u : a > 0 ? 1 - u : 0,
-      y = b < 0 ? v : b > 0 ? 1 - v : 0;
-    d = Math.min(d, Math.sqrt(x * x + y * y));
-  }
-  return soften(0.012, 0.43, d);
 }
-function edgeMask(mask, soft = false) {
-  const key = mask + (soft ? 256 : 0);
-  if (maskCache.has(key)) return maskCache.get(key);
-  const el = document.createElement('canvas'),
-    n = 96;
-  el.width = el.height = n;
-  const g = el.getContext('2d'),
-    data = g.createImageData(n, n);
-  for (let i = 0; i < n * n; i++) {
-    const alpha = maskAt(mask, ((i % n) + 0.5) / n, (Math.floor(i / n) + 0.5) / n);
-    data.data[i * 4 + 3] = Math.round(255 * (soft ? 1 - soften(0.2, 1, alpha) : alpha));
-  }
-  g.putImageData(data, 0, 0);
-  maskCache.set(key, el);
-  return el;
+
+// The atlas stores both axes in Mercator degrees. Round shared edges in device pixels.
+function viewport({ lng, lat, s }, w, h, r, z) {
+  const n = 2 ** z,
+    size = (360 * s) / n;
+  const left = (180 + lng) * s - w / 2,
+    top = (180 - lat) * s - h / 2;
+  const edge = (i, start) => Math.round((i * size - start) * r) / r;
+  const cells = [];
+  for (let j = Math.max(0, Math.floor(top / size)); j < Math.min(n, (top + h) / size); j++)
+    for (let i = Math.floor(left / size); i < (left + w) / size; i++) {
+      const x = edge(i, left),
+        y = edge(j, top);
+      cells.push({
+        key: [z, ((i % n) + n) % n, j].join('/'),
+        x,
+        y,
+        w: edge(i + 1, left) - x,
+        h: edge(j + 1, top) - y,
+      });
+    }
+  return cells.sort(
+    (a, b) =>
+      Math.hypot(a.x + size / 2 - w / 2, a.y + size / 2 - h / 2) -
+      Math.hypot(b.x + size / 2 - w / 2, b.y + size / 2 - h / 2),
+  );
 }
-// Cache the blend in the tile itself. No filtering or pixel readback during pan.
-const blurSheet = document.createElement('canvas'),
-  blurInput = document.createElement('canvas');
-function softenBorder(g, mask, n) {
-  const size = 288;
-  const layer = blurSheet.getContext('2d'),
-    hasFilter = 'filter' in layer;
-  const scale = hasFilter ? size : 64;
-  if (blurSheet.width !== size) blurSheet.width = blurSheet.height = size;
-  if (blurInput.width !== scale) blurInput.width = blurInput.height = scale;
-  const temp = blurInput.getContext('2d');
-  temp.drawImage(g.canvas, 0, 0, scale, scale);
-  layer.clearRect(0, 0, size, size);
-  layer.save();
-  if (hasFilter) layer.filter = 'blur(2.7px)';
-  layer.drawImage(blurInput, 0, 0, size, size);
-  layer.filter = 'none';
-  layer.globalCompositeOperation = 'destination-in';
-  layer.drawImage(edgeMask(mask, true), 0, 0, size, size);
-  layer.restore();
-  g.resetTransform();
-  g.drawImage(blurSheet, 0, 0, n, n);
-  g.globalCompositeOperation = 'destination-in';
-  g.drawImage(edgeMask(mask), 0, 0, n, n);
-}
-function stamp(data, z, i, j) {
-  if (atlasPaintCache.has(data)) {
-    const v = atlasPaintCache.get(data);
-    atlasPaintCache.delete(data);
-    atlasPaintCache.set(data, v);
-    return v;
-  }
-  let mask = 0;
-  gaps.forEach(([x, y], n) => {
-    if (!RES.vectors.has(sheetKey(z, (i + x + 2 ** z) % 2 ** z, j + y))) mask |= 1 << n;
-  });
-  const factor = devicePixelRatio > 1.25 ? 1.5 : 1.125,
-    n = (z >= 11 ? 864 : 640) * factor,
-    el = document.createElement('canvas');
-  el.width = el.height = n;
-  const g = el.getContext('2d'),
-    s = n / 4096;
-  g.fillStyle = z === 7 ? '#e2ecdc' : '#f6f1e5';
-  g.fillRect(0, 0, n, n);
-  const paths = tilePaths(data);
-  g.scale(s, s);
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
-  const fill = (index, h) => {
-      g.fillStyle = h;
-      g.fill(paths[index], 'evenodd');
-    },
-    stroke = (index, h, size) => {
-      g.strokeStyle = h;
-      g.lineWidth = (size * factor) / s;
-      g.stroke(paths[index]);
-    };
-  fill(0, '#ebe4d5');
-  fill(1, z === 7 ? '#c4ddc5' : '#c5dac1');
-  fill(2, z === 7 ? '#add6e1' : '#a3d2dc');
-  stroke(3, '#99cdd8', z < 10 ? 1.4 : 2.2);
-  if (z >= 11) {
-    stroke(4, '#e2daca', 1.9);
-    stroke(4, '#fffefb', 1.2);
-    stroke(5, '#acb9b1', 1.45);
-    g.setLineDash([(4 * factor) / s, (5 * factor) / s]);
-    stroke(5, '#fff', 0.82);
-    g.setLineDash([]);
-  }
-  if (z === 7) {
-    stroke(6, '#fcfbeb', 1);
-    stroke(7, '#fffdf5', 1.6);
-  } else if (z === 9) {
-    stroke(6, '#fff', 1.4);
-    stroke(7, '#dabc8d', 2.2);
-    stroke(7, '#ffebc1', 1.55);
-  } else {
-    stroke(6, '#d9cfbf', 3.2);
-    stroke(6, '#fffdf7', 2.15);
-    stroke(7, '#dfbd8c', 4);
-    stroke(7, '#ffe5ac', 3);
-  }
-  if (mask) softenBorder(g, mask, n);
-  const entry = { el, mask };
-  atlasPaintCache.set(data, entry);
-  if (atlasPaintCache.size > (devicePixelRatio > 1.25 ? 22 : 30)) {
-    const first = atlasPaintCache.keys().next().value;
-    atlasPaintCache.delete(first);
-    delete first.paths;
-  }
-  return entry;
-}
-function detailLimit(lng, lat) {
-  const x = wrap(lng, 0) + 180,
-    y = 180 - lat;
-  for (const [z, limit] of [
-    [12, 36000],
-    [11, 36000],
-    [9, 3650],
-    [7, 1200],
-  ]) {
-    const k = 2 ** z / 360;
-    if (RES.vectors.has(sheetKey(z, Math.floor(x * k), Math.floor(y * k)))) return limit;
-  }
-  return 640;
-}
-function paintStreets(m, g, c, w, h, r) {
-  m.tiles.begin();
-  if (c.s < 112) {
-    m.tiles.end();
-    return;
+
+export function paintStreets(m, g, c, w, h, r) {
+  const opacity = soften(115, 215, c.s);
+  const z = within(Math.round(Math.log2((360 * c.s) / 600)), 7, 14);
+  const tiles = m.tiles;
+  tiles.begin();
+  const cells = opacity ? viewport(c, w, h, r, z) : [];
+  for (const cell of cells) cell.layer = tiles.read(cell.key);
+  const moving = m.goal || m.keys.size;
+  tiles.end(!moving);
+  if (!opacity) {
+    m.lastZoom = null;
+    return false;
   }
   const now = performance.now();
-  const cx = wrap(c.lng, 0),
-    labels = [];
-  const levels = [
-    [7, 112, 314],
-    [9, 405, 1060],
-    [11, 1300, 2970],
-    [12, 1690, 3440],
-  ];
-  const batches = [];
-  // Determine the finest complete backing layer. Never paint separate islands over the world.
-  for (let e = levels.length - 1; e >= 0; e--) {
-    const [z, lo, hi] = levels[e],
-      opacity = soften(lo, hi, c.s);
-    if (!opacity) continue;
-    const unit = 360 / 2 ** z,
-      k = unit * c.s,
-      x0 = (cx + 180) / unit,
-      y0 = (180 - c.lat) / unit;
-    const tiles = [];
-    let complete = opacity === 1;
-    for (let i = Math.floor(x0 - w / 2 / k); i <= Math.floor(x0 + w / 2 / k); i++)
-      for (let j = Math.floor(y0 - h / 2 / k); j <= Math.floor(y0 + h / 2 / k); j++) {
-        const key = sheetKey(z, (i + 2 ** z) % 2 ** z, j);
-        const layer = RES.vectors.has(key) && m.tiles.read(key);
-        if (!layer) {
-          complete = false;
-          continue;
-        }
-        const { data, ready } = layer,
-          fade = reduce() ? 1 : soften(0, 260, now - ready);
-        if (fade < 1) {
-          complete = false;
-          m.repaint();
-        }
-        const left = w / 2 + (i - x0) * k,
-          top = h / 2 + (j - y0) * k;
-        const { el, mask } = stamp(data, z, i, j);
-        if (mask && complete) {
-          const a = within(-left / k, 0, 1),
-            b = within(-top / k, 0, 1),
-            d = within((w - left) / k, 0, 1),
-            f = within((h - top) / k, 0, 1);
-          complete = [
-            maskAt(mask, a, b),
-            maskAt(mask, a, f),
-            maskAt(mask, d, b),
-            maskAt(mask, d, f),
-          ].every((x) => x === 1);
-        }
-        tiles.push({ data, left, top, el, mask, fade });
-      }
-    if (tiles.length) batches.push({ z, tiles, k, opacity, hi, lo });
-    if (complete) break;
-  }
-  m.tiles.end();
-  if (!batches.length) return;
+  const labels = [];
   g.save();
-  g.resetTransform();
-  for (const { tiles, k, opacity } of batches.slice().reverse()) {
+  if (c.s > 215 && (moving || cells.some((cell) => !cell.layer))) {
+    g.fillStyle = 'rgba(247,246,235,' + soften(215, 550, c.s) * 0.91 + ')';
+    g.fillRect(0, 0, w, h);
+  }
+  // Reuse the previous zoom during a flight without requesting extra tiles.
+  if (m.lastZoom && m.lastZoom !== z && Math.abs(m.lastZoom - z) <= 2) {
     g.globalAlpha = opacity;
-    for (const { el, left, top, fade } of tiles) {
-      g.globalAlpha = opacity * fade;
-      const x = Math.round(left * r),
-        y = Math.round(top * r);
-      g.drawImage(el, x, y, Math.round((left + k) * r) - x, Math.round((top + k) * r) - y);
+    const previous = viewport(c, w, h, r, m.lastZoom);
+    for (const { key, x, y, w, h } of previous) {
+      const cached = tiles.peek(key);
+      if (cached) g.drawImage(cached.data, x, y, w, h);
     }
   }
-  g.restore();
-  for (const { tiles, k, opacity, z, lo, hi } of batches) {
-    let alpha = soften(lo + (hi - lo) * 0.32, hi, c.s);
-    if (z === 7) alpha *= 1 - soften(490, 970, c.s);
-    if (z === 9) alpha *= 1 - soften(1575, 2960, c.s);
-    if (alpha < 0.04) continue;
-    for (const { data, left, top, mask, fade } of tiles)
-      for (const [u, v, name] of data[1]) {
-        if (!name || name.length > 12 || u < 0 || v < 0 || u >= 4096 || v >= 4096) continue;
-        const x = left + (k * u) / 4096,
-          y = top + (k * v) / 4096;
-        let strength =
-          alpha * fade * (mask ? soften(0.35, 1, maskAt(mask, u / 4096, v / 4096)) : 1);
-        if (strength > 0.07 && x > 0 && y > 0 && x < w && y < h)
-          labels.push([name.split(' / ')[0], x, y, strength]);
-      }
+  let complete = true;
+  for (const { layer, x, y, w, h } of cells) {
+    if (!layer) {
+      complete = false;
+      continue;
+    }
+    const alpha = reduce() ? 1 : soften(0, 240, now - layer.ready);
+    if (alpha < 1) {
+      complete = false;
+      m.repaint();
+    }
+    g.globalAlpha = opacity * alpha;
+    g.drawImage(layer.data, x, y, w, h);
+    for (const label of layer.labels)
+      labels.push({ ...label, x: x + label.x * w, y: y + label.y * h, alpha: alpha * opacity });
   }
+  if (complete) m.lastZoom = z;
+  g.restore();
   return labels;
 }
 
-export { atlasPaintCache, detailLimit, paintStreets, soften };
+export function streetNames(m, g, labels, free, block) {
+  const used = new Set(m.pins.filter((p) => !m.pinNodes.get(p.key)?.hidden).map((p) => p.name));
+  if (m.picking) used.add(m.picking.city);
+  const mobile = m.w < 760;
+  const limit = mobile ? 4 : 10;
+  let count = 0;
+  if (m.picking) {
+    block(m.w / 2, m.h / 2 - 10, 38, 38);
+    block(m.w / 2, 46, Math.min(220, m.w / 2), 42);
+  }
+  g.save();
+  g.lineWidth = 3;
+  g.strokeStyle = '#f9f7ef';
+  g.lineJoin = 'round';
+  g.font = '500 12px AtlasSC,Voyage,sans-serif';
+  for (const { text, x, y, town, alpha } of labels.sort((a, b) => a.rank - b.rank)) {
+    if (count >= limit) break;
+    if (used.has(text) || used.has(text.replace(/市$/, '')) || alpha < 0.05) continue;
+    const half = g.measureText(text).width / 2;
+    if (half > (mobile ? 65 : 95) || !free(x, y, half + 13, 28)) continue;
+    used.add(text);
+    g.globalAlpha = alpha;
+    g.fillStyle = town ? '#657067' : '#195956';
+    const baseline = town ? y : y - 13;
+    g.strokeText(text, x, baseline);
+    g.fillText(text, x, baseline);
+    if (!town) {
+      g.beginPath();
+      g.arc(x, y, 3, 0, 2 * Math.PI);
+      g.stroke();
+      g.fill();
+      m.landmarks.push({ x, y, text, half });
+    }
+    block(x, y, Math.max(half + 20, mobile ? 54 : 74), mobile ? 38 : 48);
+    count++;
+  }
+  g.restore();
+}

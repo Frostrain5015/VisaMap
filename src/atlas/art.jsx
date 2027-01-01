@@ -21,8 +21,19 @@ function Brand() {
       <svg viewBox="0 0 34 32" width="33" height="32" fill="none" aria-hidden="true">
         <circle cx="17" cy="16" r="13.5" stroke="#0e3342" strokeWidth="2.4" />
         <circle cx="22.5" cy="10.2" r="4.2" fill="#eb552d" />
-        <path d="M4.2 13.4Q17 8.4 29.8 13.4" stroke="#eb552d" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M5.4 20.5Q17 24.6 28.6 20.5" stroke="#0e3342" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="3 3" />
+        <path
+          d="M4.2 13.4Q17 8.4 29.8 13.4"
+          stroke="#eb552d"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M5.4 20.5Q17 24.6 28.6 20.5"
+          stroke="#0e3342"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeDasharray="3 3"
+        />
       </svg>
       <span>Tropic</span>
       <small className="cnBrand">回归线</small>
@@ -335,7 +346,8 @@ function Legal({ close }) {
         <h2>数据与隐私</h2>
         <p>
           登录后，行程、旅迹、收藏、证件选择和偏好保存至账号。查询天气时，采集服务向 Open-Meteo
-          发送城市坐标。开启站内提醒后，通知服务接收匿名标识和出发日期。
+          发送城市坐标。开启站内提醒后，通知服务接收匿名标识和出发日期。浏览街道图时，浏览器向
+          OpenFreeMap 请求当前视野的图块。主动搜索地点时，搜索词会发送给 Photon（komoot）。
         </p>
         <h2>来源与许可</h2>
         <p>
@@ -347,21 +359,13 @@ function Legal({ close }) {
           <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
             CC BY 4.0
           </a>
-          ）。局部道路和水系来自{' '}
-          <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
-            OpenFreeMap
-          </a>
-          ，©{' '}
-          <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
-            OpenMapTiles
-          </a>
-          ，©{' '}
+          ）。街道图由 OpenFreeMap 提供，采用 OpenMapTiles。街道图与地点搜索数据来自{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
             OpenStreetMap 贡献者
           </a>
-          （ODbL 1.0）。本地街区图仅覆盖部分热门城市。旗帜来自 flag-icons，图标来自
-          Lucide。证件封面来自 Wikimedia Commons，署名见项目来源清单。使用 Archivo 与 Noto Sans SC
-          字体子集，均为 SIL Open Font License 1.1。天气来自 Open-Meteo。
+          （ODbL 1.0）。旗帜来自 flag-icons，图标来自 Lucide。证件封面来自 Wikimedia
+          Commons，署名见项目来源清单。使用 Archivo 与 Noto Sans SC 字体子集，均为 SIL Open Font
+          License 1.1。天气来自 Open-Meteo。
         </p>
       </article>
     </main>

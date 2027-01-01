@@ -2,8 +2,8 @@ import { RES } from './resources.jsx';
 import { allDestinations, flagCodeFor } from '../destinations.ts';
 import { find, flagURL, shortName, within, small, day, nameOf, reduce, colors } from './shared.jsx';
 import { StreetTiles } from './tiles';
-import { atlasPaintCache, detailLimit, paintStreets, soften } from './streets.jsx';
-import { project, proj, anchors, wrap, shapes, shapesByCode, pi } from './geometry.jsx';
+import { paintStreets, streetNames, soften } from './streets.jsx';
+import { project, unproj, proj, anchors, wrap, shapes, shapesByCode, pi } from './geometry.jsx';
 import { featuredBy, features, mapTowns, siteKey } from './catalog.jsx';
 import { journeyRoutes } from '../journeyMap.ts';
 import { trim } from './briefing.jsx';
@@ -121,7 +121,8 @@ class Atlas {
       this.pattern = null;
       if (this.ready) {
         this.cache = {};
-        this.target(this.selected, false);
+        if (!this.picking) this.target(this.selected, false);
+        else this.draw();
       }
     };
     this.resize();
@@ -181,7 +182,7 @@ class Atlas {
       listen(layer, 'pointermove', (e) => {
         const [x, y] = pointer(e);
         if (!this.keys.has(e.pointerId)) {
-          if (e.pointerType === 'mouse' && !this.keys.size && !this.frame) {
+          if (!this.picking && e.pointerType === 'mouse' && !this.keys.size && !this.frame) {
             this.cursor = [x, y];
             this.showTip(this.hit(x, y), [x, y]);
           }
@@ -203,9 +204,47 @@ class Atlas {
       this.keys.delete(e.pointerId);
       if (!this.keys.size) {
         canvas.classList.remove('moving');
+        this.repaint();
         if (!this.drag && e.type === 'pointerup') {
+          const [tapX, tapY] = pointer(e);
+          const landmark = this.landmarks?.find(
+            (p) => Math.abs(tapX - p.x) < p.half + 5 && Math.abs(tapY - p.y + 8) < 15,
+          );
+          if (landmark && this.mode !== 'trip' && !this.downPin) {
+            const { x, y, text } = landmark,
+              { lng, lat, s } = this.cam;
+            this.call.current.pin({
+              lng: wrap(lng + (x - this.w / 2) / s, 0),
+              lat: unproj(lat - (y - this.h / 2) / s),
+              code: this.hit(x, y, true),
+              city: text,
+            });
+            return;
+          }
+          if (this.picking) {
+            const [x, y] = pointer(e);
+            const { lng, lat, s } = this.cam;
+            this.fly(
+              { lng: lng + (x - this.w / 2) / s, lat: lat - (y - this.h / 2) / s, s },
+              true,
+              230,
+              true,
+            );
+            return;
+          }
           if (this.downPin) {
             this.pins.find((p) => p.key === this.downPin)?.action();
+            return;
+          }
+          if (this.mode === 'plan' && this.cam.s >= 1500) {
+            const [x, y] = pointer(e),
+              { lng, lat, s } = this.cam;
+            this.call.current.pin({
+              lng: wrap(lng + (x - this.w / 2) / s, 0),
+              lat: unproj(lat - (y - this.h / 2) / s),
+              code: this.hit(x, y),
+              city: '',
+            });
             return;
           }
           const code = this.downCode || this.hit(...pointer(e));
@@ -256,7 +295,6 @@ class Atlas {
   dispose() {
     this.tiles.dispose();
     cancelAnimationFrame(this.paintFrame);
-    atlasPaintCache.clear();
     this.ev.abort();
     this.ro.disconnect();
     this.stop();
@@ -266,7 +304,19 @@ class Atlas {
     this.hideTip();
     this.call.current.pick(code);
   }
+  centerPoint() {
+    const c = this.goal || this.cam;
+    return {
+      lng: wrap(c.lng, 0),
+      lat: unproj(c.lat),
+      code: this.hit(
+        this.w / 2 + (c.lng - this.cam.lng) * this.cam.s,
+        this.h / 2 + (this.cam.lat - c.lat) * this.cam.s,
+      ),
+    };
+  }
   get zone() {
+    if (this.picking) return { x: this.w / 2, y: this.h / 2, w: this.w, h: this.h };
     const top = small() ? 64 : 86,
       right = small() ? 16 : 68;
     let left = small() ? 10 : 22,
@@ -324,7 +374,7 @@ class Atlas {
   }
   center([lng, lat], scale) {
     const { x, y } = this.zone,
-      s = within(scale, this.min, 36000);
+      s = within(scale, this.min, 80000);
     return { lng: lng - (x - this.w / 2) / s, lat: lat + (y - this.h / 2) / s, s };
   }
   target(code, motion = true) {
@@ -514,13 +564,7 @@ class Atlas {
     const { lng, lat, s } = from,
       px = lng + (x - this.w / 2) / s,
       py = lat - (y - this.h / 2) / s;
-    const limit =
-      this.mode === 'explore' || this.mode === 'plan'
-        ? detailLimit(px, py)
-        : this.place
-          ? 36000
-          : 280;
-    const t = within(f * s, this.min, Math.max(s, limit));
+    const t = within(f * s, this.min, 80000);
     return { lng: px - (a - this.w / 2) / t, lat: py + (b - this.h / 2) / t, s: t };
   }
   adjust(...args) {
@@ -588,8 +632,9 @@ class Atlas {
     const c = this.cam;
     return [this.w / 2 + (wrap(lng, c.lng) - c.lng) * c.s, this.h / 2 + (c.lat - proj(lat)) * c.s];
   }
-  hit(x, y) {
-    if (!this.cam || (this.mode === 'explore' && this.cam.s > 300)) return '';
+  hit(x, y, precise = false) {
+    if (!this.cam || (!precise && !this.picking && this.mode === 'explore' && this.cam.s > 300))
+      return '';
     const c = this.cam;
     const lng = wrap(c.lng + (x - this.w / 2) / c.s, 0),
       lat = c.lat - (y - this.h / 2) / c.s;
@@ -653,6 +698,7 @@ class Atlas {
   }
   showTip(code, point) {
     if (
+      this.cam?.s > 195 ||
       (this.mode === 'explore' && this.flagFade() < 0.35) ||
       !code ||
       code === this.selected ||
@@ -693,8 +739,8 @@ class Atlas {
     const { ctx: g, cam: c, w, h, dpr: r } = this,
       trip = this.mode === 'trip',
       s = c.s;
-    const south = -proj(62),
-      north = proj(83),
+    const south = -proj(85),
+      north = proj(85),
       halfH = h / 2 / s;
     if (small()) {
       c.lat = within(c.lat, south - h / 6 / s, north + h / 6 / s);
@@ -810,6 +856,8 @@ class Atlas {
       g.stroke(f.path);
     }
     g.setTransform(r, 0, 0, r, 0, 0);
+    const streets = paintStreets(this, g, c, w, h, r);
+    document.getElementById('attr')?.classList.toggle('detailed', streets);
     if (trip) {
       g.setLineDash([5, 5]);
       g.lineWidth = 1.65;
@@ -885,8 +933,6 @@ class Atlas {
         g.fill();
       }
     }
-    const streets = paintStreets(this, g, c, w, h, r);
-    document.getElementById('attr')?.classList.toggle('detailed', !!streets);
     const taken = [];
     const block = (x, y, m, n) => taken.push([x, y, m, n]);
     for (const id of ['panel', 'brand', 'modes', 'accounts', 'rail', 'restore', 'attr', 'mini']) {
@@ -1008,27 +1054,8 @@ class Atlas {
     g.textBaseline = 'middle';
     g.fillStyle = trip ? '#8a794caa' : '#538599bb';
     g.font = '500 ' + (small() ? 11 : 13) + 'px "AtlasSC","Microsoft YaHei", sans-serif';
-    if (streets) {
-      g.save();
-      const used = new Set(
-        this.pins
-          .filter((p) => !this.pinNodes.get(p.key).hidden)
-          .flatMap((p) => [p.name, p.name + '市']),
-      );
-      g.fillStyle = '#657067';
-      g.font = '500 12px AtlasSC,Voyage,sans-serif';
-      g.strokeStyle = '#f6f1e5';
-      g.lineWidth = 3;
-      for (const [label, x, y, alpha] of streets) {
-        if (used.has(label) || !free(x, y, Math.max(32, label.length * 5), 18)) continue;
-        used.add(label);
-        g.globalAlpha = alpha;
-        g.strokeText(label, x, y);
-        g.fillText(label, x, y);
-        block(x, y, Math.max(44, label.length * 5), 25);
-      }
-      g.restore();
-    }
+    this.landmarks = [];
+    if (streets) streetNames(this, g, streets, free, block);
     if (s > 4.3 && !streets) {
       for (let j = 0; j < seas.length; j++) {
         if ((j >= 5 && s < 8.8) || (j === seas.length - 1 && s < 40)) continue;
@@ -1069,17 +1096,13 @@ class Atlas {
 }
 
 function cityFrame(m, city, town) {
+  if (city.cityId == null && m.mode !== 'explore')
+    return m.center(project([city.lng, city.lat]), 24000);
   let q = m.zone,
     sites = town?.sites || [],
     poi = m.poi != null && m.mode === 'explore',
     pts = sites.map((s) => [s[3], proj(s[4])]);
-  if (!pts.length)
-    return m.center(
-      project([city.lng, city.lat]),
-      town?.featured
-        ? 5500
-        : within(m.cam?.s || 105, 105, Math.min(1000, detailLimit(city.lng, proj(city.lat)))),
-    );
+  if (!pts.length) return m.center(project([city.lng, city.lat]), 5500);
   let xs = pts.map((p) => p[0]),
     ys = pts.map((p) => p[1]),
     x1 = Math.min(...xs),
@@ -1101,7 +1124,7 @@ Atlas.prototype.highlight = function (key) {
   for (const [k, b] of this.pinNodes) b.classList.toggle('active', k === key);
 };
 Atlas.prototype.flagFade = function () {
-  if (this.mode !== 'explore') return 1;
+  if (this.mode !== 'explore' && this.mode !== 'trip') return 1;
   // Keep country flags visible until coarse map transitions into detailed city street tiles (s >= 112).
   return 1 - soften(105, 195, this.cam.s);
 };
@@ -1164,8 +1187,7 @@ Atlas.prototype.syncPins = function () {
         seen.add(t.id);
         const [x, y] = this.xy([t.lng, t.lat]);
         if (x < -24 || x > this.w + 24 || y < -24 || y > this.h + 24) return;
-        const local =
-          s > 930 && !priority && !t.featured && detailLimit(t.lng, proj(t.lat)) === 36000;
+        const local = s > 930 && !priority && !t.featured;
         const alpha =
           fade *
           (start ? soften(start, start * 1.42, s) : 1) *
@@ -1206,14 +1228,15 @@ Atlas.prototype.syncPins = function () {
     // Also surface clickable cities when zoomed in during itinerary planning so users can add stops directly from the map.
     const s = this.cam.s,
       fade = this.townFade();
-    if (fade > 0) {
+    if (fade > 0 && s < 1650) {
       const seen = new Set(plannedCityIds);
       for (const { town: t, start } of mapTowns(this)) {
         if (seen.has(t.id)) continue;
         seen.add(t.id);
         const [x, y] = this.xy([t.lng, t.lat]);
         if (x < -24 || x > this.w + 24 || y < -24 || y > this.h + 24) continue;
-        const alpha = fade * (start ? soften(start, start * 1.42, s) : 1);
+        const alpha =
+          fade * (1 - soften(930, 1650, s)) * (start ? soften(start, start * 1.42, s) : 1);
         if (alpha < 0.08) continue;
         add(
           'plan-c' + t.id,
@@ -1243,9 +1266,7 @@ Atlas.prototype.syncPins = function () {
   this.pins = pins.sort(
     (a, b) =>
       Number(b.here) - Number(a.here) ||
-      (inStreets
-        ? Number(b.starred) - Number(a.starred)
-        : Number(a.starred) - Number(b.starred)),
+      (inStreets ? Number(b.starred) - Number(a.starred) : Number(a.starred) - Number(b.starred)),
   );
   const signature = pins
     .map((p) => p.key + (p.here ? '!' : '') + (p.minor ? '~' : '') + (p.starred ? '*' : ''))
