@@ -1,3 +1,4 @@
+import { regionLabel, regionNames } from '../regionNames.ts';
 import { useEffect, useRef, useState } from 'react';
 import { MapPin, LocateFixed, Search } from 'lucide-react';
 import { allDestinations } from '../destinations.ts';
@@ -100,10 +101,11 @@ export function PointSearch({ query, change, pick, children }) {
           Math.abs(lat) > 85
         )
           return [];
-        const city = p.name || [p.street, p.housenumber].filter(Boolean).join(' ');
+        const city = regionLabel(p.name || [p.street, p.housenumber].filter(Boolean).join(' '));
         if (!city) return [];
         const code = p.countrycode?.toUpperCase();
-        const address = [...new Set([p.street, p.city, p.state, p.country])]
+        const country = regionNames.get(code) ?? p.country;
+        const address = [...new Set([p.street, p.city, p.state, country].map(regionLabel))]
           .filter((x) => x && x !== city)
           .join(', ');
         return [{ city: city.slice(0, 180), code, lng, lat, address }];

@@ -1,3 +1,4 @@
+import { regionNames } from '../regionNames.ts';
 import { addDays } from '../domain.ts';
 import { allDestinations, flagCodeFor } from '../destinations.ts';
 import { RES } from './resources.jsx';
@@ -83,11 +84,9 @@ const labels = {
 const countries = new Map(allDestinations.map((d) => [d.code, d]));
 const find = (c) => countries.get(c),
   flagURL = (c) => RES.flags[flagCodeFor(c)],
-  nameOf = (c) => find(c)?.name ?? c;
+  nameOf = (c) => regionNames.get(c) ?? find(c)?.name ?? c;
 const shortName = (c) =>
   ({
-    HK: '香港',
-    MO: '澳门',
     CN: '中国',
     KR: '韩国',
     KP: '朝鲜',
@@ -103,10 +102,12 @@ const dat = (s) => s.replaceAll('-', '.'),
   span = (a, b) =>
     a.slice(0, 4) === b.slice(0, 4) ? dat(a) + ' — ' + dat(b).slice(5) : dat(a) + ' — ' + dat(b);
 const match = (d, q) =>
-  [d.name, d.english, d.code, ...(d.aliases || [])]
-    .join(' ')
-    .toLowerCase()
-    .includes(q.trim().toLowerCase());
+  q.trim() === '中国'
+    ? d.code === 'CN'
+    : [nameOf(d.code), d.name, d.english, d.code, ...(d.aliases || [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(q.trim().toLowerCase());
 const conditionalLabels = {
   'journey.hk-transit': '过境免签',
   'journey.mo-transit': '过境免签',

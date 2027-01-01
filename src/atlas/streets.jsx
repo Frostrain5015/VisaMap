@@ -1,3 +1,4 @@
+import { regionLabel } from '../regionNames.ts';
 import { within, reduce } from './shared.jsx';
 
 export function soften(a, b, s) {
@@ -97,8 +98,9 @@ export function streetNames(m, g, labels, free, block) {
   g.strokeStyle = '#f9f7ef';
   g.lineJoin = 'round';
   g.font = '500 12px AtlasSC,Voyage,sans-serif';
-  for (const { text, x, y, town, alpha } of labels.sort((a, b) => a.rank - b.rank)) {
+  for (const { text: raw, x, y, town, alpha } of labels.sort((a, b) => a.rank - b.rank)) {
     if (count >= limit) break;
+    const text = regionLabel(raw);
     if (used.has(text) || used.has(text.replace(/市$/, '')) || alpha < 0.05) continue;
     const half = g.measureText(text).width / 2;
     if (half > (mobile ? 65 : 95) || !free(x, y, half + 13, 28)) continue;

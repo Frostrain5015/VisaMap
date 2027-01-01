@@ -44,6 +44,15 @@ export async function verify(api, password) {
         if (!mobile) {
           const search = page.getByPlaceholder('搜索国家、城市或景点');
           const panel = page.locator('#panel');
+          for (const [code, alias] of [['HK', '香港'], ['MO', '澳门'], ['TW', '台湾']]) {
+            const display = '中国' + alias;
+            for (const q of [alias, display]) {
+              await search.fill(q);
+              await panel.locator('.row').getByText(display, { exact: true }).first().waitFor();
+            }
+            const marker = page.locator('.marker[data-code=' + code + ']');
+            assert.ok((await marker.getAttribute('aria-label'))?.startsWith(display + '，'));
+          }
           for (const [name, site] of [
             ['香港', '太平山顶'],
             ['澳门', '大三巴牌坊'],

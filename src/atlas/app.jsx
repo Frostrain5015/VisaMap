@@ -1,3 +1,4 @@
+import { displayStops } from '../regionNames.ts';
 import { Icon, Brand, icon, Legal } from './art.jsx';
 import {
   Minimize,
@@ -90,7 +91,9 @@ function Work({ snapshotData }) {
       visas: [],
     },
   );
-  const { query, tools, line, trips, favs, reminders } = state;
+  const { query, tools, favs, reminders } = state;
+  const line = useMemo(() => displayStops(state.line), [state.line]);
+  const trips = useMemo(() => displayStops(state.trips), [state.trips]);
   const journeys = state.journeys ?? [];
   const visas = state.visas ?? [];
   const setQuery = setter('query'),
