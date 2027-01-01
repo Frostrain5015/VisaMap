@@ -2472,8 +2472,48 @@ dialog [aria-busy='true'] .primary {
   color: inherit;
   text-underline-offset: 3px;
 }
-.geoPin:not(.sight, .step) i {
-  background: #c54d30;
+.geoPin.town {
+  --ring: #115654;
+  --diameter: 11px;
+  --rim: 2px;
+  --halo: 0 0 0 1.5px #fffefb, 0 1px 4px #0e39494d;
+}
+.geoPin.town.secondary {
+  --diameter: 8px;
+  --rim: 2px;
+  --ring: #477070;
+}
+.geoPin.town i {
+  width: var(--diameter);
+  height: var(--diameter);
+  border: var(--rim) solid var(--ring);
+  background: var(--paper);
+  border-radius: 50%;
+  box-shadow: var(--halo);
+  transition: scale 200ms var(--ease), box-shadow 200ms, border-color 160ms;
+}
+.geoPin.town:not([hidden]) b {
+  background: none;
+  box-shadow: none;
+  color: #18494c;
+  font-weight: 670;
+  -webkit-text-stroke: 3px #f8faf1db;
+  paint-order: stroke fill;
+  transition: color 180ms, scale 180ms var(--ease);
+}
+.geoPin.town.secondary:not([hidden]) b {
+  font-size: 12px;
+  font-weight: 540;
+  color: #3b6266;
+}
+.geoPin.town:is(.here, .active, :hover, :focus-visible) {
+  --ring: #00685c;
+  --halo: 0 0 0 2px white, 0 0 0 6px #08685e36, 0 2px 5px #0e394942;
+}
+.geoPin.town:is(.here, .active, :hover, :focus-visible):not([hidden]) b {
+  color: #005348;
+  -webkit-text-stroke-color: #fff;
+  scale: 1.06;
 }
 @media (prefers-reduced-motion: no-preference) {
   .geoPin:not([hidden]) b {
@@ -2569,47 +2609,19 @@ dialog [aria-busy='true'] .primary {
 #markers {
   overflow: clip;
 }
-.geoPin em {
-  height: 1px;
+.geoPin.town em {
   position: absolute;
-  background: #984929;
-  transform-origin: left center;
   left: 50%;
   top: 50%;
-  pointer-events: none;
+  height: 1px;
+  transform-origin: left center;
+  background: var(--ring);
+  box-shadow: 0 0 0 1px #fffefa99;
   z-index: -1;
-}
-.geoPin em:after {
-  content: '';
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  right: -2px;
-  top: -2px;
-  background: #842f23;
-  border: 1px solid white;
-  border-radius: 50%;
 }
 .law a {
   color: var(--jade);
 }
-.geoPin.led i {
-  background: var(--ink);
-  width: 6px;
-  height: 6px;
-  border: none;
-}
-.geoPin.led em:after {
-  height: 9px;
-  width: 9px;
-  background: #d9532a;
-  right: -4px;
-  top: -5px;
-}
-.geoPin.led em {
-  background: #183847;
-}
-
 .locator {
   position: absolute;
   inset: 0;
@@ -2643,21 +2655,6 @@ dialog [aria-busy='true'] .primary {
 #attr.detailed span,
 #attr:not(.detailed) a {
   display: none;
-}
-.geoPin.secondary:not(.here, .active, :hover, :focus-visible) i {
-  background: #26555b;
-  width: 10px;
-  height: 10px;
-}
-.geoPin.secondary:not(.here, .active, :hover, :focus-visible) b {
-  background: transparent;
-  box-shadow: none;
-  text-shadow:
-    0 0 3px white,
-    0 0 4px #fff,
-    0 1px 3px #fff;
-  color: #173541;
-  font-size: 13px;
 }
 .geoPin.sight.local i {
   width: 18px;

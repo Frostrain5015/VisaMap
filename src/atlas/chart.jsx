@@ -830,16 +830,7 @@ class Atlas {
     document.getElementById('attr')?.classList.toggle('detailed', !!streets);
     const taken = [];
     const block = (x, y, m, n) => taken.push([x, y, m, n]);
-    for (const id of [
-      'panel',
-      'brand',
-      'modes',
-      'accounts',
-      'rail',
-      'restore',
-      'attr',
-      'mini',
-    ]) {
+    for (const id of ['panel', 'brand', 'modes', 'accounts', 'rail', 'restore', 'attr', 'mini']) {
       const e = document.getElementById(id);
       if (!e || !e.offsetHeight) continue;
       const box = e.getBoundingClientRect();
@@ -1185,7 +1176,7 @@ Atlas.prototype.plotPins = function (free, block) {
   const budget = small() ? 7 : Math.min(20, Math.max(9, Math.floor((this.w * this.h) / 77500)));
   for (const p of this.pins) {
     const b = this.pinNodes.get(p.key);
-    let [x, y] = this.xy(p.pt);
+    const [x, y] = this.xy(p.pt);
     const alpha = p.alpha;
     if (p.minor && (count >= budget || !free(x, y, small() ? 42 : 59, small() ? 34 : 44))) {
       b.hidden = true;
@@ -1195,29 +1186,17 @@ Atlas.prototype.plotPins = function (free, block) {
     b.style.pointerEvents = alpha > 0.34 ? 'auto' : 'none';
     let leader = b.querySelector('em');
     if (leader) leader.hidden = true;
-    if (p.lead && !free(x, y, 13, 13) && x > 0 && x < this.w && y > 0 && y < this.h) {
-      const dx = -24,
-        dy = 36;
-      if (free(x + dx, y + dy, 14, 14)) {
-        if (!leader) {
-          leader = document.createElement('em');
-          b.insertBefore(leader, b.lastChild);
-        }
-        leader.hidden = false;
-        leader.style.cssText = 'transform:rotate(-56.3deg);width:43px';
-        x += dx;
-        y += dy;
-      }
-    }
-    b.classList.toggle('led', !!leader && !leader.hidden);
-    if (!free(x, y, 10, 10) || (this.mode === 'explore' && alpha < 0.12)) {
+    // In a cluster, put the large hit target on the offset name and keep the ring on its coordinates.
+    const crowded = p.lead && !free(x, y, 13, 13);
+    if (
+      (crowded ? !free(x, y, 1, 1) : !free(x, y, 10, 10)) ||
+      (this.mode === 'explore' && alpha < 0.12)
+    ) {
       b.hidden = true;
       continue;
     }
-    count++;
-    b.hidden = false;
-    b.style.transform =
-      'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0) translate(-50%,-50%)';
+    let bx = x,
+      by = y;
     const m = Math.min(
         123,
         Math.ceil(
@@ -1226,15 +1205,17 @@ Atlas.prototype.plotPins = function (free, block) {
             : p.name.length * 4) + 12,
         ),
       ),
-      dy = p.index ? 35 : 27,
-      dx = (p.index ? 20 : 14) + m;
+      dy = p.type === 'town' ? 21 : p.index ? 35 : 27,
+      dx = (p.type === 'town' ? 9 : p.index ? 20 : 14) + m;
     const label = b.lastChild;
+    b.firstChild.style.translate = '';
     let ok = false;
-    for (const [u, v] of leader && !leader.hidden
+    for (const [u, v] of crowded
       ? [
-          [0, dy],
-          [-dx, 0],
-          [dx, 0],
+          [-24, 40],
+          [24, 40],
+          [-24, -40],
+          [24, -40],
         ]
       : [
           [0, -dy],
@@ -1243,12 +1224,35 @@ Atlas.prototype.plotPins = function (free, block) {
           [0, dy],
         ]) {
       if (!free(x + u, y + v, m, 15)) continue;
-      label.style.transform = 'translate(' + u + 'px,' + v + 'px)';
+      if (crowded) {
+        if (!leader) {
+          leader = document.createElement('em');
+          b.insertBefore(leader, label);
+        }
+        bx += u;
+        by += v;
+        const offset = -u + 'px ' + -v + 'px';
+        b.firstChild.style.translate = offset;
+        leader.hidden = false;
+        leader.style.translate = offset;
+        leader.style.transform = 'rotate(' + Math.atan2(v, u) + 'rad)';
+        leader.style.width = Math.hypot(u, v) - 13 + 'px';
+      }
+      label.style.transform = crowded ? 'none' : 'translate(' + u + 'px,' + v + 'px)';
       block(x + u, y + v, m + 2, 16);
       ok = true;
       break;
     }
-    block(x, y, p.index ? 20 : 13, p.index ? 20 : 13);
+    if (crowded && !ok) {
+      b.hidden = true;
+      continue;
+    }
+    count++;
+    b.hidden = false;
+    b.style.transform =
+      'translate3d(' + Math.round(bx) + 'px,' + Math.round(by) + 'px,0) translate(-50%,-50%)';
+    const radius = crowded ? 6 : p.index ? 20 : 13;
+    block(x, y, radius, radius);
     label.style.display = ok ? 'block' : 'none';
   }
 };
