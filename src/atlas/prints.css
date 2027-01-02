@@ -1,0 +1,77 @@
+.printImage {
+  object-fit: cover;
+}
+.printImage.pending {
+  opacity: 0;
+}
+.printImage.ready {
+  animation: revealPrint 0.23s ease-out;
+}
+@keyframes revealPrint {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .printImage.ready {
+    animation: none;
+  }
+}
+.printUnavailable {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #173d48;
+  color: #fff7eb;
+  font-size: 13px;
+}
+.sheetgrid button {
+  min-width: 0;
+}
+.sheetgrid .under {
+  max-width: 100%;
+}
+.sheetgrid .under b {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.gallery .art {
+  aspect-ratio: 2.25;
+}
+.gallery .meta h2 {
+  overflow-wrap: anywhere;
+}
+
+.tile:has(.printImage) .grain,
+.art:has(.printImage) .grain,
+.scene:has(.printImage) .grain,
+.postcard:has(.printImage) .grain {
+  mix-blend-mode: overlay;
+  opacity: 0.32;
+}
+.tile:has(.pending),
+.art:has(.pending),
+.scene:has(.pending),
+.miniPrint:has(.pending) {
+  background: #adc8c2;
+}
+.gallery .meta > div:first-child {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .gallery .meta h2 {
+    font-size: clamp(15px, 4.3vw, 20px);
+  }
+  .gallery .meta > .ico,
+  .gallery .meta > small {
+    flex-shrink: 0;
+  }
+  .gallery .meta > div:first-child {
+    min-height: 48px;
+  }
+}

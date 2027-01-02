@@ -1,0 +1,1 @@
+export { posters } from './printIndex';

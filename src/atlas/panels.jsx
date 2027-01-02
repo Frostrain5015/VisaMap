@@ -1,3 +1,4 @@
+import { printFor } from './printIndex';
 import { PointSearch } from './pointPicker.jsx';
 import { default as React, useMemo } from 'react';
 import {
@@ -290,8 +291,12 @@ function Detail({ a }) {
         {(explore || log) && r && (
           <button
             className="scene"
-            aria-label={a.place.art ? '打开目的地海报' : '放大位置图'}
-            onClick={() => a.show(a.place.art === c ? 'gallery' : 'art')}
+            aria-label={printFor(a.place, spot) ? '打开目的地海报' : '放大位置图'}
+            onClick={() => {
+              const entry = printFor(a.place, spot);
+              if (entry) a.show('gallery', c, a.place.id, { printKey: entry.key });
+              else a.show('art');
+            }}
           >
             <LocalPrint t={a.place} spot={spot} />
             <div className="grain" />

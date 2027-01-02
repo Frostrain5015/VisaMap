@@ -178,7 +178,7 @@ function Modal({ a }) {
     return () => d.close();
   }, []);
 
-  const title = kind === 'art' ? a.place?.name : MODAL_TITLES[kind];
+  const title = kind === 'art' ? (a.place?.sites[a.poi]?.[0] ?? a.place?.name) : MODAL_TITLES[kind];
   const point = a.modal.point ?? (editing && t.cityId == null ? t : null);
   const [pointCode, setPointCode] = useState(point?.code || '');
   const [pointName, setPointName] = useState(point?.city || '');
@@ -357,7 +357,7 @@ function Modal({ a }) {
 
   return (
     <dialog
-      className={kind === 'art' && !a.place?.art ? 'geoLightbox' : ''}
+      className={kind === 'art' ? 'geoLightbox' : ''}
       ref={ref}
       aria-label={title}
       onCancel={(ev) => {

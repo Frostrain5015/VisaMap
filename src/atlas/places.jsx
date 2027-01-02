@@ -11,8 +11,9 @@ import {
 import { FlagImg, shortName, find } from './shared.jsx';
 import { region, RES } from './resources.jsx';
 import { territories } from './catalog.jsx';
-import { default as React, useRef, useLayoutEffect } from 'react';
-import { designs, Poster, seq } from './posters.jsx';
+import { useRef, useLayoutEffect } from 'react';
+import { printFor } from './printIndex';
+import { PrintImage } from './PrintImage.jsx';
 import { project, wrap, proj, shapes, anchors, pi } from './geometry.jsx';
 function Country({ a }) {
   const code = a.sel,
@@ -108,9 +109,9 @@ function CityRow({ a, t, i, global }) {
       onMouseEnter={() => a.atlas.current?.highlight('c' + t.id)}
       onMouseLeave={() => a.atlas.current?.highlight('')}
     >
-      {t.featured ? (
+      {printFor(t, t.sites[i]) ? (
         <div className="miniPrint">
-          <LocalPrint t={t} spot={t.sites[i]} />
+          <LocalPrint t={t} spot={t.sites[i]} lazy />
         </div>
       ) : (
         <FlagImg code={t.code} />
@@ -153,202 +154,13 @@ function SiteNote({ a, spot }) {
     </div>
   );
 }
-function LocalPrint({ t, spot }) {
-  const id = 'atlas' + React.useId().replace(/[^a-z0-9]/gi, '');
-  if (!t.art) return <Locator t={t} />;
-  if (designs[t.art]) return <Poster c={t.art} />;
-  let kind =
-    (spot &&
-      {
-        金阁寺: 'pagoda',
-        二条城: 'castle',
-        岚山竹林: 'lake',
-        清水寺: 'pagoda',
-        通天阁: 'snow',
-        道顿堀: 'harbour',
-      }[spot[0]]) ||
-    t.art;
-  const harbor = kind === 'harbour',
-    town = kind === 'town';
-  const winter = kind === 'snow',
-    pond = kind === 'lake',
-    red = kind === 'torii',
-    castle = kind === 'castle',
-    tower = kind === 'pagoda';
-  const bottom = red
-    ? '#ffa358'
-    : winter
-      ? '#e2c9bc'
-      : pond
-        ? '#e9e3ae'
-        : castle
-          ? '#ffc997'
-          : '#ffb970';
-  const ink = red ? '#491e37' : winter ? '#162e52' : '#153f46',
-    mid = red ? '#993446' : winter ? '#396d94' : pond ? '#317671' : '#296267';
-  return (
-    <svg
-      className="print"
-      viewBox="0 0 720 320"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={id} x2="0" y2="1">
-          <stop stopColor={red ? '#c13e40' : winter ? '#445a89' : pond ? '#83c3b2' : '#70959f'} />
-          <stop offset=".62" stopColor={bottom} />
-        </linearGradient>
-      </defs>
-      <rect width="720" height="320" fill={'url(#' + id + ')'} />
-      <circle cx={red ? 504 : 219} cy="113" r="72" fill={castle ? '#ef622e' : '#fff2bb'} />
-      <path
-        fill="#fff4bc"
-        opacity=".65"
-        d="M22 105h59q19-17 43-9 31-23 61 0h30l30 9ZM400 73h39q28-26 69-5h30l33 5Z"
-      />
-      {seq(3, (n) => (
-        <path
-          fill={[mid, mid, ink][n]}
-          opacity={n === 0 ? 0.4 : n === 1 ? 0.75 : 1}
-          d={
-            'M-40 280' +
-            Array.from(
-              { length: 29 },
-              (_, i) =>
-                'L' +
-                (i * 28 - 30) +
-                ' ' +
-                (155 + 34 * n + Math.sin(i * 0.64 + n * 2) * 21 + Math.sin(i * 2.4) * 8),
-            ).join('') +
-            'V320H0Z'
-          }
-        />
-      ))}
-      {(pond || castle || winter || harbor) && (
-        <>
-          <path d="M0 235H720V320H0Z" fill={mid} />
-          {seq(60, (i) => (
-            <path
-              stroke={i % 2 ? ink : bottom}
-              opacity=".58"
-              strokeWidth="2"
-              d={
-                'M' + ((i * 53) % 720) + ' ' + (240 + ((i * 17) % 80)) + 'h' + (5 + ((i * 9) % 37))
-              }
-            />
-          ))}
-        </>
-      )}
-      {(town || harbor) && (
-        <>
-          {seq(16, (i) => (
-            <g transform={'translate(' + i * 43 + ' 239)'}>
-              <rect
-                y={-50 - ((i * 17) % 68)}
-                width="46"
-                height={50 + ((i * 17) % 68)}
-                fill={['#a75235', '#f2b770', '#f3d3ab', mid][i % 4]}
-              />
-              <path d={'M-3 ' + (-48 - ((i * 17) % 68)) + 'l26-22 26 22Z'} fill={ink} />
-              {seq(3, (j) => (
-                <rect x={5 + j * 13} y="-36" width="7" height="14" fill={ink} />
-              ))}
-            </g>
-          ))}
-          {harbor && <path d="M331 255H422L409 270H343ZM374 244V129L329 244Z" fill="#fffcda" />}
-        </>
-      )}
-      {(red || pond) &&
-        seq(red ? 6 : 1, (i) => (
-          <g
-            transform={
-              red
-                ? 'translate(' +
-                  (265 + 181 * (1 - 0.63 ** i)) +
-                  ' ' +
-                  (300 - 60 * (1 - 0.63 ** i)) +
-                  ') scale(' +
-                  0.68 ** i +
-                  ')'
-                : 'translate(450 250) scale(.68)'
-            }
-          >
-            <path
-              fill="#e9491c"
-              stroke={ink}
-              strokeWidth="6"
-              d="M-116 0l12-204h25L-89 0ZM116 0l-12-204h-25L89 0ZM-155-174H155V-153H-155Z M-174 -218Q0 -195 174 -218L160 -194Q0 -177 -160 -194Z"
-            />
-            <path
-              fill={ink}
-              d="M-192-230Q0-205 192-230L178-213Q0-192-178-213ZM-12-200H12V-164H-12ZM-124 -36H-80V0H-124ZM124-36H80V0H124Z"
-            />
-          </g>
-        ))}
-      {spot?.[0] === '清水寺' && (
-        <g transform="translate(195 198)">
-          <g fill="#672d25">
-            {seq(10, (i) => (
-              <rect x={i * 26 - 123} y="0" width="10" height="140" />
-            ))}
-            {seq(5, (i) => (
-              <rect x="-130" y={12 + i * 25} width="259" height="7" />
-            ))}
-          </g>
-          <path fill="#eb8446" d="M-133 4V-57H96V4Z" />
-          {seq(9, (i) => (
-            <rect x={i * 23 - 123} y="-50" width="14" height="44" fill="#763735" />
-          ))}
-          <path
-            fill={ink}
-            d="M-160-48Q-83-38-58-107H40Q66-44 128-50L100-32H-140Z M-142 0H148V12H-142Z"
-          />
-          <path stroke="#dc542c" strokeWidth="6" d="M-140-13H145" />
-        </g>
-      )}
-      {(castle || tower) && (
-        <g transform="translate(448 247)">
-          <path d="M-138 0L-99-43H99L138 0Z" fill={ink} />
-          {seq(castle ? 4 : 5, (i) => (
-            <g transform={'translate(0 ' + (-32 - i * 34) + ') scale(' + (1 - i * 0.117) + ' 1)'}>
-              <rect x="-90" y="-36" width="180" height="42" fill={tower ? '#ec6733' : '#fff1cc'} />
-              <rect x="-90" y="-36" width="64" height="42" fill={tower ? '#a63528' : '#abbcaf'} />
-              {seq(8, (j) => (
-                <rect fill={ink} x={j * 21 - 78} y="-19" width="8" height="15" />
-              ))}
-              <path d="M-124-28Q-65-26 0-66Q65-26 124-28L105-19H-105Z" fill={ink} />
-              <path d="M-110-25H110" stroke="#f7c676" strokeWidth="3" />
-            </g>
-          ))}
-          <path d="M-4-220L0-242L4-220Z" fill={ink} />
-        </g>
-      )}
-      {winter && (
-        <g fill={ink}>
-          <path d="M0 232H720V247H0Z M417 231L444 70H456L483 231H468L450 120L432 231ZM424 77H476V106H424ZM448 27H452V79H448Z" />
-          {seq(32, (i) => (
-            <rect x={i * 23} y={160 + ((i * 13) % 61)} width="22" height={75 - ((i * 13) % 61)} />
-          ))}
-          <path fill="#ffac49" d="M427 86H473V92H427Z" />
-        </g>
-      )}
-      {seq(17, (i) => (
-        <path
-          fill={ink}
-          d="M0 0L24-90 50 0Z"
-          transform={
-            'translate(' +
-            (i < 8 ? i * 17 : 710 - (i - 8) * 14) +
-            ' ' +
-            (235 + ((i * 49) % 56)) +
-            ') scale(1 ' +
-            (0.4 + ((i * 3) % 8) / 10) +
-            ')'
-          }
-        />
-      ))}
-      <path fill={ink} d="M0 242L180 297L380 311L590 282L720 243V320H0Z" />
-    </svg>
+function LocalPrint({ t, spot, lazy = false }) {
+  const entry = printFor(t, spot);
+  const locator = <Locator t={spot ? { ...t, name: spot[0], lng: spot[3], lat: spot[4] } : t} />;
+  return entry ? (
+    <PrintImage key={entry.key} entry={entry} lazy={lazy} fallback={locator} />
+  ) : (
+    locator
   );
 }
 
@@ -558,7 +370,7 @@ function Locator({ t }) {
       active = false;
       watch.disconnect();
     };
-  }, [t.id]);
+  }, [t.id, t.lng, t.lat, t.name, t.code]);
   return (
     <img
       ref={box}

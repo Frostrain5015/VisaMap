@@ -1,3 +1,4 @@
+import { cityPrints } from './printIndex';
 import { RES, region } from './resources.jsx';
 import { find, shortName } from './shared.jsx';
 import { proj, wrap } from './geometry.jsx';
@@ -106,9 +107,7 @@ for (const [code, towns] of Object.entries(territories)) {
   if (!towns.length) continue;
   if (!CITY_STATE_CODES.has(code) && towns.length > 1) continue;
   const center =
-    cityIndex.get(primaryCity[code]) ??
-    towns.find((t) => t.en === find(code)?.english) ??
-    towns[0];
+    cityIndex.get(primaryCity[code]) ?? towns.find((t) => t.en === find(code)?.english) ?? towns[0];
   primaryCity[code] = center.id;
   center.aliases.push(center.name, center.en, shortName(code), find(code).english);
   center.name = shortName(code);
@@ -127,6 +126,18 @@ for (const [code, towns] of Object.entries(territories)) {
 
 const hasMultipleCities = (code) => (territories[code]?.length ?? 0) > 1;
 const soleCity = (code) => (territories[code]?.length === 1 ? territories[code][0] : null);
+
+// A new print can promote an existing gazetteer city without fabricating sites or travel data.
+for (const [id, print] of cityPrints) {
+  const town = cityIndex.get(id);
+  if (!town || town.code !== print.code) continue;
+  town.aliases.push(print.name);
+  if (!town.featured) {
+    town.name = print.name;
+    town.featured = true;
+    features.push(town);
+  }
+}
 
 const featuredBy = (c) => features.filter((x) => x.code === c);
 const allCities = Object.values(territories)
