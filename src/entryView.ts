@@ -1,3 +1,4 @@
+/** 入境政策详情页结构化视图构建器：将引擎条件、确认项、材料与额度合并为清晰的核对清单 */
 import type { ConditionResult, EvaluatedPath } from './engine/contracts';
 
 export interface QuotaUsage {
@@ -28,6 +29,11 @@ export interface EntryView {
   policyDeadline: string | null;
   quotaNotice: string | null;
   blockers: string[];
+  blockerGroups: {
+    doc: string[];
+    auth: string[];
+    other: string[];
+  };
   confirmations: EntryConfirmationItem[];
   preparations: string[];
   details: string[];
@@ -62,8 +68,7 @@ const PREPARATION_RE =
 const QUOTA_DUPLICATE_RE =
   /(?:180\s*天内|每\s*180\s*天|任意\s*180\s*天|12\s*个月|6\s*个月|自然年).*累计.*(?:不超过|最多).*\d+\s*天/;
 
-const PASSPORT_VALIDITY_NOTE_RE =
-  /护照.*(?:剩余|有效).*?(?:\d+\s*(?:天|个月)|有效期)/;
+const PASSPORT_VALIDITY_NOTE_RE = /护照.*(?:剩余|有效).*?(?:\d+\s*(?:天|个月)|有效期)/;
 
 function extractIsoDate(message: string): string | null {
   const m = message.match(/(\d{4}-\d{2}-\d{2})/);
@@ -80,7 +85,9 @@ function extractPolicyDeadline(notes: readonly { text: string }[]): {
   matchedNoteText: string;
 } | null {
   for (const note of notes) {
-    const m = note.text.match(/(?:措施|免签|政策|延长|有效期)至\s*(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+    const m = note.text.match(
+      /(?:措施|免签|政策|延长|有效期)至\s*(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/,
+    );
     if (m) {
       return {
         label: `政策至 ${Number(m[1])} 年 ${Number(m[2])} 月 ${Number(m[3])} 日`,
@@ -91,12 +98,16 @@ function extractPolicyDeadline(notes: readonly { text: string }[]): {
   return null;
 }
 
-function isRedundantWithConfirmations(text: string, confirmations: EntryConfirmationItem[]): boolean {
+function isRedundantWithConfirmations(
+  text: string,
+  confirmations: EntryConfirmationItem[],
+): boolean {
   if (!confirmations.length) return false;
   const compact = text.replace(/[\s，,。；;、（）()]/g, '');
   for (const item of confirmations) {
     const code = item.condition.code;
-    if (code === 'journey.ph-airport' && /马尼拉|宿务|NAIA|MCIA|不良记录/.test(compact)) return true;
+    if (code === 'journey.ph-airport' && /马尼拉|宿务|NAIA|MCIA|不良记录/.test(compact))
+      return true;
     if (code === 'journey.jeju-direct' && /济州|直达|韩国其他地区/.test(compact)) return true;
     if (code === 'journey.phu-quoc' && /富国岛|越南其他地区/.test(compact)) return true;
     if (code === 'journey.hk-transit' && /过境|续程/.test(compact)) return true;
@@ -206,6 +217,7 @@ export function buildEntryView(
       policyDeadline: null,
       quotaNotice: null,
       blockers: [],
+      blockerGroups: { doc: [], auth: [], other: [] },
       confirmations: [],
       preparations: [],
       details: [],
@@ -265,11 +277,15 @@ export function buildEntryView(
 
   // 4. Blockers: only non-passing checks, with duplicate document.valid merged to the strictest date
   const blockers: string[] = [];
+  const blockerGroups = { doc: [] as string[], auth: [] as string[], other: [] as string[] };
   const seenBlockers = new Set<string>();
-  const addBlocker = (text: string | null) => {
+  const addBlocker = (code: string, text: string | null) => {
     if (!text || seenBlockers.has(text)) return;
     seenBlockers.add(text);
     blockers.push(text);
+    if (code.startsWith('document.')) blockerGroups.doc.push(text);
+    else if (code.startsWith('authorization.')) blockerGroups.auth.push(text);
+    else blockerGroups.other.push(text);
   };
 
   const failingDocValid = checks.filter(
@@ -281,7 +297,7 @@ export function buildEntryView(
       const db = extractIsoDate(b.message) ?? '';
       return db.localeCompare(da);
     })[0];
-    addBlocker(formatBlocker(strictest, quotaUsage));
+    addBlocker(strictest.code, formatBlocker(strictest, quotaUsage));
   }
 
   for (const check of checks) {
@@ -289,7 +305,7 @@ export function buildEntryView(
     if (check.input?.kind === 'confirmation') continue;
     if (check.state === 'pass') continue;
     if (check.state === 'not_applicable' && check.code !== 'document.applicable') continue;
-    addBlocker(formatBlocker(check, quotaUsage));
+    addBlocker(check.code, formatBlocker(check, quotaUsage));
   }
 
   // 5. Policy deadline (temporary waiver end date)
@@ -354,6 +370,7 @@ export function buildEntryView(
     policyDeadline,
     quotaNotice,
     blockers,
+    blockerGroups,
     confirmations,
     preparations,
     details,

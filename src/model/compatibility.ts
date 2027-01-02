@@ -1,3 +1,4 @@
+/** v2 工作区模型向 v1 归档结构的兼容投影工具 */
 import type { AppData, Passport, Visa } from '../domain';
 import { isTravelPurpose, parseAppData, PASSPORT_NAME_BY_TYPE } from '../domain';
 import { findVisaType } from '../visaTypes';
@@ -6,7 +7,7 @@ import type { ArchiveV2 } from './v2';
 /** Compatibility projection only. Full V2 data travels with it so unknown types are never dropped. */
 export function projectArchiveV1(archive: ArchiveV2): AppData | null {
   const passports: Passport[] = archive.documents
-    .filter((d) => d.state !== 'archived' && ['ordinary', 'hkmo', 'hksar'].includes(d.typeId))
+    .filter((d) => d.state !== 'archived' && ['ordinary', 'hkmo'].includes(d.typeId))
     .map((d) => ({
       id: d.id,
       issuer: d.issuerId,

@@ -1,5 +1,10 @@
+/**
+ * 品牌视觉、图标封装与登录门户组件（Gate / Brand / Print / Icon）：
+ * 承载 Tropic 回归线圆标 SVG、首页登录卡片与底部 ICP 备案信息。
+ */
 import { default as React } from 'react';
-import { ArrowRight, ArrowLeft } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { Legal } from './legal.jsx';
 const icon = (I, size = 18) => <I size={size} strokeWidth={1.8} aria-hidden="true" />;
 function Icon({ symbol, label, action, cls = '', active, disabled = false }) {
   return (
@@ -15,28 +20,46 @@ function Icon({ symbol, label, action, cls = '', active, disabled = false }) {
     </button>
   );
 }
-function Brand() {
+function Brand({ markOnly = false }) {
+  const maskId = 'tropic-sun-' + React.useId().replace(/[^a-z0-9]/gi, '');
   return (
     <span className="word">
-      <svg viewBox="0 0 34 32" width="33" height="32" fill="none" aria-hidden="true">
-        <circle cx="17" cy="16" r="13.5" stroke="#0e3342" strokeWidth="2.4" />
-        <circle cx="22.5" cy="10.2" r="4.2" fill="#eb552d" />
-        <path
-          d="M4.2 13.4Q17 8.4 29.8 13.4"
-          stroke="#eb552d"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M5.4 20.5Q17 24.6 28.6 20.5"
-          stroke="#0e3342"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeDasharray="3 3"
-        />
+      <svg
+        className="brandMark"
+        viewBox="0 0 32 32"
+        width="34"
+        height="34"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <mask id={maskId}>
+            <rect width="32" height="32" fill="#fff" />
+            <circle cx="22.4" cy="12.7" r="4.1" fill="#000" />
+          </mask>
+        </defs>
+        <g mask={'url(#' + maskId + ')'}>
+          <circle cx="16" cy="16" r="11" stroke="#0e3342" strokeWidth="1.95" />
+          <ellipse
+            cx="16"
+            cy="16"
+            rx="5"
+            ry="11"
+            transform="rotate(18 16 16)"
+            stroke="#0e3342"
+            strokeWidth="1.2"
+            strokeOpacity="0.28"
+          />
+          <path
+            d="M 3.2 18.8 Q 15.8 10.6 28.8 14.4"
+            stroke="#e0532c"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+          />
+        </g>
+        <circle cx="22.4" cy="12.7" r="2.75" fill="#e0532c" />
       </svg>
-      <span>Tropic</span>
-      <small className="cnBrand">回归线</small>
+      {!markOnly && <span className="enBrand">Tropic</span>}
     </span>
   );
 }
@@ -286,10 +309,10 @@ function Gate({ login, legal, wait, local, error, retry }) {
       <Print large />
       <div className="grain" />
       <section className="ticket">
-        <Brand />
+        <Brand markOnly />
         <div className="gateTitle">
-          <h1>回归线</h1>
-          <span>TROPIC</span>
+          <h1>Tropic</h1>
+          <span>回归线</span>
         </div>
         <form
           onSubmit={(e) => {
@@ -308,7 +331,13 @@ function Gate({ login, legal, wait, local, error, retry }) {
             />
           )}
           <button className="primary" type="submit" disabled={wait}>
-            {wait ? '正在连接' : retry ? '重新加载' : local ? '登录本地账号' : '使用 Frost ID 登录'}{' '}
+            {wait
+              ? '正在加载 Tropic'
+              : retry
+                ? '重新加载'
+                : local
+                  ? '登录本地账号'
+                  : '使用 Frost ID 登录'}{' '}
             {wait ? <i className="spin" /> : icon(ArrowRight, 20)}
           </button>
           {error && (
@@ -318,56 +347,27 @@ function Gate({ login, legal, wait, local, error, retry }) {
           )}
         </form>
         <div className="gateFoot">
-          <span>{local ? '本地开发' : 'Frost ID'}</span>
-          <button onClick={legal} disabled={wait}>
-            法律声明
-          </button>
+          {local && <span>本地开发</span>}
+          <div className="gateLegalLinks">
+            <button type="button" onClick={() => legal('terms')} disabled={wait}>
+              用户协议
+            </button>
+            <button type="button" onClick={() => legal('privacy')} disabled={wait}>
+              隐私政策
+            </button>
+          </div>
         </div>
       </section>
       <div className="caption">
-        <strong>富士山</strong>
-        <span>35°21′ N　138°44′ E</span>
+        <a
+          className="gateIcp"
+          href="https://beian.miit.gov.cn/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          浙ICP备2026040257号-1
+        </a>
       </div>
-    </main>
-  );
-}
-function Legal({ close }) {
-  return (
-    <main className="law">
-      <article>
-        <button className="back" onClick={close}>
-          {icon(ArrowLeft)} 返回
-        </button>
-        <h1>法律声明</h1>
-        <h2>入境与出行</h2>
-        <p>
-          地图颜色和核对结果仅反映已发布规则与所选条件，不构成法律意见或入境保证。请在出发前向目的地及过境地主管机关和承运人核实最新要求。天气、商户受理、开放时间和票价可能变化，请以实际服务方公布的信息为准。
-        </p>
-        <h2>数据与隐私</h2>
-        <p>
-          登录后，行程、旅迹、收藏、证件选择和偏好保存至账号。查询天气时，采集服务向 Open-Meteo
-          发送城市坐标。开启站内提醒后，通知服务接收匿名标识和出发日期。浏览街道图时，浏览器向
-          OpenFreeMap 请求当前视野的图块。主动搜索地点时，搜索词会发送给 Photon（komoot）。
-        </p>
-        <h2>来源与许可</h2>
-        <p>
-          世界地图采用 Natural Earth 与项目地区边界。城市目录改编自{' '}
-          <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
-            GeoNames cities500
-          </a>
-          （
-          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-            CC BY 4.0
-          </a>
-          ）。街道图由 OpenFreeMap 提供，采用 OpenMapTiles。街道图与地点搜索数据来自{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-            OpenStreetMap 贡献者
-          </a>
-          （ODbL 1.0）。旗帜来自 flag-icons，图标来自 Lucide。证件封面来自 Wikimedia
-          Commons，署名见项目来源清单。使用 Archivo 与 Noto Sans SC 字体子集，均为 SIL Open Font
-          License 1.1。天气来自 Open-Meteo。
-        </p>
-      </article>
     </main>
   );
 }

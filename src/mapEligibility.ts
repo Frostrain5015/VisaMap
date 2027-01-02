@@ -1,3 +1,4 @@
+/** 旧版多证件综合地图可达性计算器（保留用于回归测试） */
 import type { Destination, Eligibility, Passport, Trip, Visa, NonTourismStatus } from './domain';
 import { getEligibility, TRAVEL_PURPOSES, visaSupportsPurpose, STATUS } from './domain';
 import { travelDocumentApplies } from './regionalTravel';

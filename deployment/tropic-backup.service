@@ -1,0 +1,8 @@
+[Unit]
+Description=Tropic PostgreSQL backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tropic/current/deployment/tropic-backup.sh
+UMask=0077

@@ -1,29 +1,46 @@
+import { Connections, MailPreferences } from './connections.jsx';
+/**
+ * 应用弹窗容器（Modal）：
+ * 承载行程新增/编辑/转化、分组管理、个人中心（我的信息/通知设置）、支付工具与地图图例等二级对话框。
+ */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bell,
   Star,
   BookUser,
   Check,
+  ChevronLeft,
   ChevronRight,
   CircleUserRound,
   CreditCard,
+  ExternalLink,
   FileText,
+  Home,
+  IdCard,
   LogOut,
+  Mail,
   MapPin,
-  Plus,
+  Plug,
   X,
 } from 'lucide-react';
-import { PointSearch, PointFields } from './pointPicker.jsx';
-import { region } from './resources.jsx';
-import { cart, cityIndex, hasMultipleCities, lookup, primaryCity, siteKey } from './catalog.jsx';
+import {
+  cart,
+  cityIndex,
+  hasMultipleCities,
+  primaryCity,
+  regionCity,
+  siteKey,
+} from './catalog.jsx';
 import {
   colors,
   dat,
   day,
-  DEFAULT_TRIP_ID,
+  defaultDocFor,
+  find,
   FlagImg,
   initial,
+  isDomestic,
   labels,
-  match,
   profiles,
   shortName,
   toggleItem,
@@ -31,10 +48,10 @@ import {
 import { anchors } from './geometry.jsx';
 import { range, trim } from './briefing.jsx';
 import { icon, Icon } from './art.jsx';
-import { LocalPrint } from './places.jsx';
+import { LocalPrint, Locator } from './places.jsx';
 import { PassportDocumentsTab, VisaSubModule } from './wallet.jsx';
-import { allDestinations } from '../destinations.ts';
-import { addDays } from '../domain.ts';
+import { TripDateRangePicker, hasTripOverlap } from './dateRangePicker.jsx';
+import { addDays } from '../atlasHelpers.ts';
 
 const buildStop = (code, start, end, id, poi = null, cityId = primaryCity[code]) => {
   const t = cityIndex.get(cityId);
@@ -54,47 +71,23 @@ const buildStop = (code, start, end, id, poi = null, cityId = primaryCity[code])
   };
 };
 
-function Dates({ s, e, update, past = false, visit = false }) {
-  return (
-    <div className="dates">
-      {[
-        [s, visit ? '抵达日期' : '入境日期'],
-        [e, visit ? '离开日期' : '离境日期'],
-      ].map(([d, l], i) => (
-        <label key={l}>
-          {l}
-          <input
-            aria-label={l}
-            type="date"
-            id={i ? 'end' : 'start'}
-            value={d}
-            min="1900-01-01"
-            max={past ? day : '2100-12-31'}
-            required
-            onChange={(v) => update(i, v.target.value)}
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
-
 const MODAL_TITLES = {
   wallet: '证件与签证',
   tools: '支付工具',
-  add: '加入行程',
-  edit: '编辑站点',
+  add: '添加到行程',
+  edit: '编辑行程',
   history: '补录旅迹',
   editTrip: '编辑旅迹',
   convert: '确认到访并归档',
-  remove: '移除站点',
+  remove: '移除行程',
   removeTrip: '删除旅迹',
-  newJourney: '新建行程',
-  renameJourney: '重命名行程',
-  deleteJourney: '删除行程',
+  newGroup: '新建分组',
+  renameGroup: '重命名分组',
+  deleteGroup: '解散分组',
   account: '个人中心',
-  choose: '选择目的地',
-  chooseHistory: '选择目的地',
+  profile: '我的信息',
+  notifications: '通知设置',
+  connections: '管理 Agent 连接',
   legend: '地图图例',
   exit: '退出登录',
 };
@@ -102,21 +95,21 @@ const MODAL_TITLES = {
 const MODAL_PRIMARY_LABELS = {
   wallet: '应用',
   tools: '保存',
-  add: '加入行程',
+  add: '添加到行程',
   edit: '保存修改',
   history: '保存旅迹',
   editTrip: '保存修改',
   convert: '确认并归档',
   remove: '移除',
   removeTrip: '删除记录',
-  newJourney: '创建行程',
-  renameJourney: '保存名称',
-  deleteJourney: '删除行程',
+  newGroup: '创建分组',
+  renameGroup: '保存名称',
+  deleteGroup: '解散分组',
   exit: '退出',
 };
 
-const DANGER_MODALS = new Set(['remove', 'removeTrip', 'deleteJourney', 'exit']);
-const PAYMENT_TOOLS = ['Visa', 'Mastercard', '银联', '支付宝', '微信支付'];
+const DANGER_MODALS = new Set(['remove', 'removeTrip', 'deleteGroup', 'exit']);
+const PAYMENT_TOOLS = ['Visa / Mastercard', '银联', '支付宝', '微信支付'];
 const LEGEND_STATES = [
   'free',
   'owned',
@@ -132,33 +125,47 @@ const LEGEND_STATES = [
 ];
 
 function Modal({ a }) {
-  const { kind, code: c, sub } = a.modal,
+  const { kind, code: c, sub, draft } = a.modal,
     t = a.current,
     editing = kind === 'edit' || kind === 'convert' || kind === 'editTrip',
     past = kind === 'convert' || kind === 'history' || kind === 'editTrip';
 
-  const [targetTripId, setTargetTripId] = useState(
-    () => (kind === 'edit' ? t?.tripId : null) || a.activeTripId || DEFAULT_TRIP_ID,
+  const modalGroupId = a.modal.groupId || a.activeGroupId || '';
+  const [targetGroupId, setTargetGroupId] = useState(() =>
+    draft?.targetGroupId !== undefined
+      ? draft.targetGroupId
+      : kind === 'edit'
+        ? t?.tripId && a.validGroupIds?.has(t.tripId)
+          ? t.tripId
+          : ''
+        : a.activeGroupId || '',
   );
-  const [newTripName, setNewTripName] = useState('');
-  const [journeyName, setJourneyName] = useState(() =>
-    kind === 'renameJourney' ? a.tripList.find((j) => j.id === a.activeTripId)?.name || '' : '',
+  const [newGroupName, setNewGroupName] = useState(() => draft?.newGroupName ?? '');
+  const [reminderDays, setReminderDays] = useState(() =>
+    draft?.reminderDays != null
+      ? draft.reminderDays
+      : editing && t?.id
+        ? Number(a.stopReminders?.[t.id] || 0)
+        : 0,
   );
+  const [groupName, setGroupName] = useState(() =>
+    kind === 'renameGroup' ? a.groupList?.find((g) => g.id === modalGroupId)?.name || '' : '',
+  );
+  const [pickedMemberIds, setPickedMemberIds] = useState([]);
 
   const stopsInTarget = useMemo(
-    () => a.allLine.filter((x) => (x.tripId || DEFAULT_TRIP_ID) === targetTripId),
-    [a.allLine, targetTripId],
+    () =>
+      targetGroupId && targetGroupId !== '__new__'
+        ? a.allLine.filter((x) => x.tripId === targetGroupId)
+        : [],
+    [a.allLine, targetGroupId],
   );
-  const last = targetTripId === '__new__' ? null : stopsInTarget.at(-1);
+  const last = stopsInTarget.at(-1) ?? null;
 
-  const start = editing
-    ? t.start
-    : past
-      ? addDays(day, -5)
-      : last
-        ? addDays(last.end, 1)
-        : addDays(day, 1);
-  const end = editing ? t.end : past ? day : addDays(start, 2);
+  const start =
+    draft?.start ??
+    (editing ? t.start : past ? addDays(day, -5) : last ? addDays(last.end, 1) : addDays(day, 1));
+  const end = draft?.end ?? (editing ? t.end : past ? day : addDays(start, 2));
 
   const [s, ss] = useState(start),
     [e, se] = useState(end),
@@ -166,9 +173,10 @@ function Modal({ a }) {
     [expires, setExpires] = useState(a.query.expires || {}),
     [includeVisas, setIncludeVisas] = useState(a.query.include),
     [walletTab, setWalletTab] = useState(sub === 'visas' ? 'visas' : 'docs'),
-    [filter, change] = useState(''),
     [tools, setTools] = useState(a.tools),
-    [doc, choose] = useState((editing && t?.doc) || a.query.ids[0]);
+    [doc, choose] = useState(
+      draft?.doc ?? ((editing && t?.doc) || defaultDocFor(c || t?.code, a.query.ids)),
+    );
 
   const pending = a.status === 'saving';
   const ref = useRef(null);
@@ -178,28 +186,21 @@ function Modal({ a }) {
     return () => d.close();
   }, []);
 
-  const title = kind === 'art' ? (a.place?.sites[a.poi]?.[0] ?? a.place?.name) : MODAL_TITLES[kind];
-  const point = a.modal.point ?? (editing && t.cityId == null ? t : null);
-  const [pointCode, setPointCode] = useState(point?.code || '');
-  const [pointName, setPointName] = useState(point?.city || '');
-  const key = point ? pointCode : c || t?.code;
-  const same = kind === 'add' && last?.code === key;
+  const title = MODAL_TITLES[kind];
+  const key = c || t?.code;
+  const countryCode = find(key)?.parentCode || key;
+  const domestic = isDomestic(countryCode);
+  const same = kind === 'add' && !domestic && last?.code === key;
   const [continuing, setContinuing] = useState(same);
   const multiple = kind === 'convert' && a.segment?.visits.length > 1;
   const initialCityId =
     a.modal.cityId ??
-    (editing ? t?.cityId : a.sel === key ? a.place?.id : null) ??
-    primaryCity[key];
-  const [pickedCityId, setPickedCityId] = useState(initialCityId);
-  const [cityPicking, setCityPicking] = useState(false);
-  const [cityQuery, setCityQuery] = useState('');
-  const canPickCity =
-    !point && ['add', 'edit', 'history', 'editTrip'].includes(kind) && hasMultipleCities(key);
-  const loc = point ? null : cityIndex.get(pickedCityId);
-  const cityChoices = useMemo(
-    () => (canPickCity && cityPicking ? lookup(cityQuery, key, true) : []),
-    [canPickCity, cityPicking, cityQuery, key],
-  );
+    (editing ? t?.cityId : a.sel === countryCode ? a.place?.id : null) ??
+    regionCity(key)?.id ??
+    primaryCity[countryCode] ??
+    null;
+  const canPickCity = ['add', 'edit', 'history', 'editTrip'].includes(kind);
+  const loc = initialCityId != null ? cityIndex.get(initialCityId) : null;
   const savedSpotsHere = useMemo(() => {
     if (kind !== 'add' || !loc?.sites) return [];
     return loc.sites
@@ -207,52 +208,93 @@ function Modal({ a }) {
       .filter(({ idx }) => a.favs.includes(siteKey(loc, idx)));
   }, [kind, loc, a.favs]);
   const [pickedPoi, setPickedPoi] = useState(() =>
-    editing ? (t?.poi ?? null) : a.sel === key && loc?.id === a.place?.id ? a.poi : null,
+    draft
+      ? draft.cityId === initialCityId
+        ? draft.pickedPoi
+        : null
+      : editing
+        ? (t?.poi ?? null)
+        : a.sel === countryCode && loc?.id === a.place?.id
+          ? a.poi
+          : null,
   );
-  const chooseCity = (cityObj) => {
-    setPickedCityId(cityObj.id);
-    setCityPicking(false);
-    setCityQuery('');
-    if (cityObj.id !== loc?.id) setPickedPoi(null);
-  };
+  const openCitySwitch = () =>
+    a.startCitySelect({
+      purpose:
+        kind === 'edit'
+          ? 'editPlan'
+          : kind === 'editTrip'
+            ? 'editHistory'
+            : kind === 'history'
+              ? 'history'
+              : 'plan',
+      filterCode: hasMultipleCities(countryCode) ? countryCode : '',
+      returnModal: {
+        kind,
+        code: key,
+        cityId: initialCityId,
+        draft: {
+          start: s,
+          end: e,
+          doc,
+          targetGroupId,
+          newGroupName,
+          reminderDays,
+          pickedPoi,
+          cityId: initialCityId,
+        },
+      },
+    });
 
-  const selectList = allDestinations
-    .filter(
-      (d) =>
-        !d.parentCode &&
-        (match(d, filter) ||
-          region[d.code]?.[0].includes(filter) ||
-          region[d.code]?.[1].toLowerCase().includes(filter.toLowerCase())),
-    )
-    .sort((l, r) => Number(!!region[r.code]) - Number(!!region[l.code]));
+  const occupiedStops = useMemo(() => {
+    const excludeId = editing ? t?.id : null;
+    const pool = past ? a.trips : [...a.allLine, ...a.trips];
+    return pool.filter((item) => item && item.id !== excludeId && item.start && item.end);
+  }, [editing, t?.id, past, a.allLine, a.trips]);
 
-  const i = kind === 'edit' ? stopsInTarget.findIndex((k) => k.id === t.id) : stopsInTarget.length;
+  const missingExpiryDoc =
+    kind === 'wallet'
+      ? profiles.find((p) => !p.domesticOnly && ids.includes(p.id) && !expires[p.id])
+      : null;
+  const requiresCity = ['add', 'edit', 'history', 'editTrip'].includes(kind);
+  const validatesDates = requiresCity || kind === 'convert';
   const err =
     kind === 'wallet'
       ? !ids.length
         ? '至少选择一张证件'
-        : ''
-      : kind === 'newJourney' || kind === 'renameJourney'
-        ? !journeyName.trim()
-          ? '请输入行程名称'
+        : missingExpiryDoc
+          ? '请填写' + missingExpiryDoc.name + '有效期'
           : ''
-        : !s || !e
-          ? '补全日期'
-          : s > e
-            ? '离境日期早于入境日期'
-            : past && e > day
-              ? '实际停留不能晚于今天'
-              : !past && targetTripId !== '__new__' && i > 0 && s < stopsInTarget[i - 1]?.end
-                ? '入境日期早于上一站离境日'
-                : !past && kind === 'edit' && e > stopsInTarget[i + 1]?.start
-                  ? '离境日期晚于下一站入境日'
-                  : '';
+      : kind === 'newGroup' || kind === 'renameGroup'
+        ? !groupName.trim()
+          ? '请输入分组名称'
+          : ''
+        : (kind === 'add' || kind === 'edit') && targetGroupId === '__new__' && !newGroupName.trim()
+          ? '请输入分组名称'
+          : validatesDates
+            ? requiresCity && !loc
+              ? '请选择具体城市'
+              : !s
+                ? '请选择出发日期'
+                : !e
+                  ? '请选择离开日期'
+                  : s > e
+                    ? domestic
+                      ? '离开日期早于抵达日期'
+                      : '离境日期早于入境日期'
+                    : past && e > day
+                      ? '实际停留不能晚于今天'
+                      : hasTripOverlap(s, e, occupiedStops)
+                        ? '所选日期与其他行程重叠'
+                        : ''
+            : '';
 
   const send = () => {
     if (pending) return;
     if (kind === 'wallet') {
+      const normalizedIds = ids.includes('id-cn') ? ids : ['id-cn', ...ids];
       a.setQuery({
-        ids,
+        ids: normalizedIds,
         expires: Object.fromEntries(Object.entries(expires).filter(([, date]) => date)),
         include: includeVisas,
         trip: a.query.trip ?? initial.trip,
@@ -268,92 +310,31 @@ function Modal({ a }) {
     }
     if (kind === 'remove') return a.erase(t);
     if (kind === 'removeTrip') return a.eraseTrip(t);
-    if (kind === 'newJourney') return a.createJourney(journeyName);
-    if (kind === 'renameJourney') return a.renameJourney(a.activeTripId, journeyName);
-    if (kind === 'deleteJourney') return a.deleteJourney(a.activeTripId);
+    if (kind === 'newGroup') return a.createGroup(groupName, pickedMemberIds);
+    if (kind === 'renameGroup') return a.renameGroup(modalGroupId, groupName);
+    if (kind === 'deleteGroup') return a.dissolveGroup(modalGroupId);
     if (kind === 'exit') return a.logout();
     if (kind === 'editTrip') {
-      const updated = point
-        ? { ...t, city: pointName.trim(), start: s, end: e, doc }
-        : loc
-          ? { ...t, ...cart(loc, null), start: s, end: e, doc, poi: undefined }
-          : { ...t, start: s, end: e, doc };
-      return a.updateTrip(updated);
+      if (!loc) return;
+      return a.updateTrip({ ...t, ...cart(loc, null), start: s, end: e, doc, poi: undefined });
     }
 
-    const row = point
-      ? {
-          id: editing ? t.id : crypto.randomUUID(),
-          code: key,
-          city: pointName.trim(),
-          lng: point.lng,
-          lat: point.lat,
-          start: s,
-          end: e,
-        }
-      : buildStop(key, s, e, editing ? t.id : crypto.randomUUID(), pickedPoi, loc?.id);
+    if (requiresCity && !loc) return;
+    const row = buildStop(key, s, e, editing ? t.id : crypto.randomUUID(), pickedPoi, loc?.id);
     if (editing) row.entryId = t.entryId;
     if (same && continuing && last) row.entryId = last.entryId || last.id;
     if (past) {
       a.commit({ ...row, doc }, kind === 'convert');
     } else {
-      if (targetTripId !== '__new__') row.tripId = targetTripId;
-      a.save(
-        row,
-        kind === 'edit',
-        targetTripId === '__new__'
-          ? newTripName || (pointName.trim().slice(0, 55) || loc?.name || shortName(key)) + '行程'
-          : '',
-      );
+      row.tripId = targetGroupId && targetGroupId !== '__new__' ? targetGroupId : null;
+      row.reminderDays = Number(reminderDays || 0);
+      a.save(row, kind === 'edit', targetGroupId === '__new__' ? newGroupName.trim() : '');
     }
   };
 
-  const destinations = kind.startsWith('choose') && (
-    <>
-      {' '}
-      {lookup(filter, null, true).map(({ t: cityItem }) => (
-        <button
-          type="button"
-          key={cityItem.id}
-          className="row"
-          onClick={() => a.show(kind === 'choose' ? 'add' : 'history', cityItem.code, cityItem.id)}
-        >
-          <FlagImg code={cityItem.code} />
-          {cityItem.name}
-          <div className="grow" />
-          <small>{trim(shortName(cityItem.code))}</small>
-          {icon(Plus, 16)}
-        </button>
-      ))}
-      {selectList.map((d) => (
-        <button
-          type="button"
-          key={d.code}
-          className="row"
-          onClick={() => a.show(kind === 'choose' ? 'add' : 'history', d.code)}
-        >
-          <FlagImg code={d.code} />
-          {trim(shortName(d.code))}
-          <div className="grow" />
-          {hasMultipleCities(d.code) && <small>{region[d.code]?.[0] || ''}</small>}
-          {icon(Plus, 16)}
-        </button>
-      ))}
-      {kind === 'chooseHistory' && !selectList.length && !lookup(filter, null, true).length && (
-        <p className="empty">未找到目的地</p>
-      )}
-    </>
-  );
   const primary = MODAL_PRIMARY_LABELS[kind];
   const hasDates = ['add', 'edit', 'history', 'editTrip', 'convert'].includes(kind);
-  const adjust = (idx, v) => {
-    if (!idx && same && last && v > addDays(last.end, 1)) setContinuing(false);
-    if (idx) se(v);
-    else {
-      ss(v);
-      if (v && e && e < v) se(v);
-    }
-  };
+  const accountSub = kind === 'profile' || kind === 'notifications' || kind === 'connections';
 
   return (
     <dialog
@@ -376,7 +357,20 @@ function Modal({ a }) {
         }}
       >
         <header>
-          <h2>{title}</h2>
+          <div className="modalHeadTitle">
+            {accountSub && (
+              <button
+                type="button"
+                className="modalBack"
+                aria-label="返回个人中心"
+                title="返回个人中心"
+                onClick={() => a.show('account')}
+              >
+                {icon(ChevronLeft, 20)}
+              </button>
+            )}
+            <h2>{title}</h2>
+          </div>
           <Icon
             symbol={X}
             label="关闭"
@@ -430,10 +424,12 @@ function Modal({ a }) {
                 <VisaSubModule
                   a={a}
                   ids={ids}
+                  setIds={setIds}
                   include={includeVisas}
                   setInclude={setIncludeVisas}
                 />
               )}
+              {!!err && <p className="warn">{err}</p>}
             </>
           )}
           {kind === 'tools' &&
@@ -449,39 +445,102 @@ function Modal({ a }) {
             ))}
           {kind === 'account' && (
             <>
-              <label className="choice">
-                出发前一天站内提醒
-                <input
-                  type="checkbox"
-                  checked={a.reminders}
-                  onChange={(e) => a.setReminders(e.target.checked)}
-                />
-              </label>
               <div className="identity">
                 {icon(CircleUserRound, 34)}
                 <b>我的账号</b>
                 <small>{dat(day)}</small>
               </div>
-              {[
-                [BookUser, '证件与签证', 'wallet'],
-                [CreditCard, '支付工具', 'tools'],
-                [FileText, '法律声明', 'law'],
-                [LogOut, '退出登录', 'exit'],
-              ].map(([I, l, k]) => (
-                <button
-                  key={k}
-                  type="button"
-                  className="row"
-                  onClick={() => (k === 'law' ? a.legal() : a.show(k))}
-                >
-                  {icon(I)}
-                  {l}
-                  <div className="grow" />
-                  {icon(ChevronRight, 16)}
-                </button>
-              ))}
+              <button type="button" className="row" onClick={() => a.show('profile')}>
+                {icon(IdCard)}
+                我的信息
+                <div className="grow" />
+                {a.homeCity ? (
+                  <small>{a.homeCity.name}</small>
+                ) : (
+                  <small className="docMissing">请设置常住地</small>
+                )}
+                {icon(ChevronRight, 16)}
+              </button>
+              <a
+                className="row"
+                href="https://frostrain.tech/dashboard"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {icon(ExternalLink)}
+                管理 Frost ID
+                <div className="grow" />
+                {icon(ChevronRight, 16)}
+              </a>
+              <button type="button" className="row" onClick={() => a.show('notifications')}>
+                {icon(Bell)}
+                通知设置
+                <div className="grow" />
+                {icon(ChevronRight, 16)}
+              </button>
+              <button type="button" className="row" onClick={() => a.show('connections')}>
+                {icon(Plug)}
+                管理 Agent 连接
+                <div className="grow" />
+                {icon(ChevronRight, 16)}
+              </button>
+              <button type="button" className="row" onClick={() => a.legal('terms')}>
+                {icon(FileText)}
+                用户协议与隐私政策
+                <div className="grow" />
+                {icon(ChevronRight, 16)}
+              </button>
+              <button type="button" className="row" onClick={() => a.show('exit')}>
+                {icon(LogOut)}
+                退出登录
+                <div className="grow" />
+                {icon(ChevronRight, 16)}
+              </button>
             </>
           )}
+          {kind === 'profile' && (
+            <div className="profileSheet">
+              <div className="homeCityBox">
+                <div className="row homeCityRow">
+                  {icon(Home)}
+                  <div className="grow">
+                    <b>常住地</b>
+                    <small className={a.homeCity ? '' : 'docMissing'}>
+                      {a.homeCity
+                        ? trim(shortName(a.homeCity.code)) + ' ' + a.homeCity.name
+                        : '未设置，填写后用于地图标注与航线起点'}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() =>
+                      a.startCitySelect({
+                        purpose: 'home',
+                        returnModal: { kind: 'profile' },
+                      })
+                    }
+                  >
+                    {a.homeCity ? '更换' : '去设置'}
+                  </button>
+                </div>
+              </div>
+              <button type="button" className="row" onClick={() => a.show('wallet')}>
+                {icon(BookUser)}
+                证件与签证
+                <div className="grow" />
+                {icon(ChevronRight, 16)}
+              </button>
+              <button type="button" className="row" onClick={() => a.show('tools')}>
+                {icon(CreditCard)}
+                支付工具
+                <div className="grow" />
+                {icon(ChevronRight, 16)}
+              </button>
+            </div>
+          )}
+          {kind === 'notifications' && <MailPreferences a={a} />}
+          {kind === 'connections' && <Connections a={a} Locator={Locator} />}
           {kind === 'legend' &&
             LEGEND_STATES.map((z) => (
               <div className="row" key={z}>
@@ -489,131 +548,92 @@ function Modal({ a }) {
                 {labels[z]}
               </div>
             ))}
-          {kind.startsWith('choose') && (
-            <>
-              {kind === 'choose' ? (
-                <PointSearch query={filter} change={change} pick={a.pickPoint}>
-                  {destinations}
-                </PointSearch>
-              ) : (
-                <>
-                  <input
-                    className="lookup"
-                    aria-label="搜索目的地"
-                    type="search"
-                    placeholder="搜索国家或城市"
-                    value={filter}
-                    onChange={(ev) => change(ev.target.value)}
-                  />
-                  {destinations}
-                </>
-              )}
-            </>
-          )}
-          {kind === 'remove' && <p>从当前行程移除{trim(t.city)}，不影响已走过记录</p>}
+          {kind === 'remove' && <p>移除{trim(t.city)}的计划行程，不影响已走过记录</p>}
           {kind === 'removeTrip' && (
             <p>删除{trim(t.city)}的已走过记录，同时重算受影响的累计停留额度</p>
           )}
-          {kind === 'deleteJourney' && (
+          {kind === 'deleteGroup' && (
             <p>
-              删除行程「{a.tripList.find((j) => j.id === a.activeTripId)?.name}」及其所有未出发站点
+              解散分组「{a.groupList?.find((g) => g.id === modalGroupId)?.name}
+              」，组内行程将保留为独立行程
             </p>
           )}
-          {(kind === 'newJourney' || kind === 'renameJourney') && (
-            <label className="field">
-              行程名称
-              <input
-                type="text"
-                maxLength={60}
-                placeholder="例如 五一关西之旅"
-                value={journeyName}
-                onChange={(ev) => setJourneyName(ev.target.value)}
-                required
-              />
-            </label>
+          {(kind === 'newGroup' || kind === 'renameGroup') && (
+            <>
+              <label className="field">
+                分组名称
+                <input
+                  type="text"
+                  maxLength={60}
+                  placeholder="例如 东南亚之旅"
+                  value={groupName}
+                  onChange={(ev) => setGroupName(ev.target.value)}
+                  required
+                />
+              </label>
+              {kind === 'newGroup' && a.allLine.length > 0 && (
+                <div className="groupPickList">
+                  <span className="groupPickTitle">编入该分组的行程（可选）</span>
+                  {a.allLine.map((item) => (
+                    <label key={item.id} className="choice">
+                      <FlagImg code={item.code} />
+                      <div className="grow">
+                        <b>{trim(item.city)}</b>
+                        <small>{range(item.start, item.end)}</small>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={pickedMemberIds.includes(item.id)}
+                        onChange={() => setPickedMemberIds(toggleItem(pickedMemberIds, item.id))}
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
+            </>
           )}
-          {point && !multiple && (
-            <PointFields
-              point={point}
-              name={pointName}
-              rename={setPointName}
-              code={key}
-              changeCode={
-                editing
-                  ? null
-                  : (code) => {
-                      setPointCode(code);
-                      setContinuing(last?.code === code);
-                    }
-              }
-            />
-          )}
-          {hasDates && !point && (
+          {hasDates && (
             <div className="identity">
               <FlagImg code={key} />
               <div className="grow">
                 <b>{multiple ? shortName(key) : (loc?.name ?? trim(shortName(key)))}</b>
-                {past && <small>实际停留</small>}
+                {!multiple && !loc ? (
+                  <small>请选择具体城市</small>
+                ) : past ? (
+                  <small>实际停留</small>
+                ) : null}
               </div>
               {canPickCity && (
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => setCityPicking((open) => !open)}
-                >
-                  {cityPicking ? '收起' : '更换城市'}
+                <button type="button" className="link" onClick={openCitySwitch}>
+                  {loc ? '更换城市' : '选择城市'}
                 </button>
               )}
             </div>
           )}
-          {canPickCity && cityPicking && (
-            <div className="cityPicker">
-              <input
-                className="lookup"
-                type="search"
-                aria-label="搜索该国城市"
-                placeholder={'搜索' + shortName(key) + '城市'}
-                value={cityQuery}
-                onChange={(ev) => setCityQuery(ev.target.value)}
-              />
-              <div className="cityOptions">
-                {cityChoices.map(({ t: item }) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={item.id === pickedCityId ? 'cityOption on' : 'cityOption'}
-                    onClick={() => chooseCity(item)}
-                  >
-                    <b>{item.name}</b>
-                    {item.en && item.en !== item.name && <small>{item.en}</small>}
-                  </button>
-                ))}
-                {!cityChoices.length && <p className="empty">没有匹配的城市</p>}
-              </div>
-            </div>
-          )}
-          {kind === 'add' && a.tripList.length > 0 && (
+          {(kind === 'add' || kind === 'edit') && (
             <label className="field">
-              加入行程
-              <select value={targetTripId} onChange={(ev) => setTargetTripId(ev.target.value)}>
-                {a.tripList.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.name}
+              所属分组（可选）
+              <select value={targetGroupId} onChange={(ev) => setTargetGroupId(ev.target.value)}>
+                <option value="">不分组（独立行程）</option>
+                {(a.groupList ?? []).map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
                   </option>
                 ))}
-                <option value="__new__">新建一趟行程</option>
+                <option value="__new__">+ 新建分组…</option>
               </select>
             </label>
           )}
-          {kind === 'add' && targetTripId === '__new__' && (
+          {(kind === 'add' || kind === 'edit') && targetGroupId === '__new__' && (
             <label className="field">
-              新行程名称
+              分组名称
               <input
                 type="text"
                 maxLength={60}
-                placeholder={(loc?.name || shortName(key)) + '行程'}
-                value={newTripName}
-                onChange={(ev) => setNewTripName(ev.target.value)}
+                placeholder="例如 东南亚之旅"
+                value={newGroupName}
+                onChange={(ev) => setNewGroupName(ev.target.value)}
+                required
               />
             </label>
           )}
@@ -658,16 +678,40 @@ function Modal({ a }) {
               ))
             : hasDates && (
                 <>
-                  <Dates
-                    visit={kind === 'add' || kind === 'edit'}
-                    s={s}
-                    e={e}
-                    update={adjust}
+                  <TripDateRangePicker
+                    start={s}
+                    end={e}
+                    occupied={occupiedStops}
                     past={past}
+                    startLabel={kind === 'add' || kind === 'edit' || domestic ? '出发' : '入境'}
+                    endLabel={kind === 'add' || kind === 'edit' || domestic ? '离开' : '离境'}
+                    onChange={(nextStart, nextEnd) => {
+                      ss(nextStart);
+                      se(nextEnd);
+                      if (same && last && nextStart && nextStart > addDays(last.end, 1))
+                        setContinuing(false);
+                    }}
                   />
                   {!!err && <p className="warn">{err}</p>}
                 </>
               )}
+          {(kind === 'add' || kind === 'edit') && (
+            <label className="choice">
+              <span>出发提醒</span>
+              <select
+                value={String(reminderDays)}
+                onChange={(ev) => setReminderDays(Number(ev.target.value))}
+              >
+                <option value="0">不提醒</option>
+                <option value="1">出发前 1 天</option>
+                <option value="3">出发前 3 天</option>
+                {reminderDays > 0 && ![1, 3, 7].includes(reminderDays) && (
+                  <option value={reminderDays}>出发前 {reminderDays} 天</option>
+                )}
+                <option value="7">出发前 7 天</option>
+              </select>
+            </label>
+          )}
           {past && (
             <label className="choice">
               使用证件
@@ -686,12 +730,7 @@ function Modal({ a }) {
             <button
               type="submit"
               aria-live="polite"
-              disabled={
-                pending ||
-                (point && (!pointName.trim() || !key)) ||
-                (!!err && kind !== 'wallet') ||
-                (kind === 'wallet' && !ids.length)
-              }
+              disabled={pending || !!err}
               className={'primary ' + (DANGER_MODALS.has(kind) ? 'danger' : '')}
             >
               {pending ? (

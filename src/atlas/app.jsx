@@ -1,5 +1,11 @@
+/**
+ * Tropic 回归线应用主入口组件：
+ * 统筹登录门户、工作区状态同步、层级导航、地图交互事件与弹窗/侧栏渲染。
+ */
 import { displayStops } from '../regionNames.ts';
+import { daysBetween } from '../atlasHelpers.ts';
 import { Icon, Brand, icon, Legal } from './art.jsx';
+import { NotifyHost, useNotify } from './notify.jsx';
 import {
   Minimize,
   Maximize,
@@ -10,13 +16,13 @@ import {
   Globe2,
   Compass,
   Briefcase,
-  BookUser,
+  Star,
   UserRound,
-  PanelLeftOpen,
 } from 'lucide-react';
-import { useWorkspace } from './useWorkspace';
+import { useWorkspace, normalizeWorkspace, isEvaluationReady } from './useWorkspace';
 import {
   DEFAULT_TRIP_ID,
+  day,
   toggleItem,
   initial,
   small,
@@ -27,28 +33,42 @@ import {
   within,
   shortName,
 } from './shared.jsx';
-import { useEffect, useState, useRef, useMemo, useLayoutEffect } from 'react';
+import { useEffect, useState, useRef, useMemo, useLayoutEffect, lazy, Suspense } from 'react';
 import { gateway } from './gateway';
-import { posters, Gallery } from './posters.jsx';
-import { cityIndex, cart, lookup, siteKey, hasMultipleCities, soleCity } from './catalog.jsx';
-import { Detail, Explore, Travel } from './panels.jsx';
+import { posters } from './posterCatalog.jsx';
+
+const Gallery = lazy(() => import('./posters.jsx').then((m) => ({ default: m.Gallery })));
+import {
+  cityIndex,
+  cart,
+  lookup,
+  nearestCity,
+  siteKey,
+  hasMultipleCities,
+  soleCity,
+  regionCity,
+  territories,
+} from './catalog.jsx';
+import { trim } from './briefing.jsx';
+import { Detail, Explore, Travel, CitySelectPanel, FavoritesPanel } from './panels.jsx';
 import { PointPicker, nearbyCity } from './pointPicker.jsx';
 import { Modal } from './modals.jsx';
 import { Atlas } from './chart.jsx';
 import { Country } from './places.jsx';
+import { ensureCities, ensureProvinces, matchCnCityObject } from './cnDivisions.jsx';
 
 const emptyNav = {
   mode: 'explore',
   sel: '',
+  cnProv: null,
   cid: null,
   filter: '',
   id: null,
   poi: null,
-  tab: '',
+  sub: '',
   list: '',
   q: '',
   stage: 0,
-  fold: false,
   zen: false,
 };
 
@@ -69,33 +89,70 @@ function Rail({ a }) {
         <Icon label="缩小" symbol={Minus} action={() => m()?.zoom(1 / 1.5)} />
       </div>
       <div className="surface">
-        <Icon label="重新定位" symbol={LocateFixed} action={() => m()?.target(a.sel)} />
+        <Icon
+          label="定位当前位置"
+          symbol={LocateFixed}
+          cls={a.locating ? 'locating' : ''}
+          action={a.locateMe}
+        />
         <Icon label="世界地图" symbol={Globe2} action={() => m()?.world()} />
       </div>
     </div>
   );
 }
 
-function Work({ snapshotData }) {
+const defaultWorkspace = {
+  query: initial,
+  facts: [],
+  tools: [],
+  line: [],
+  trips: [],
+  favs: [],
+  reminders: false,
+  journeys: [],
+  visas: [],
+  homeCityId: null,
+};
+
+/**
+ * 首屏主体数据预加载：在撤除启动海报前并行拉取入境评估、支付适配提示并等待字体就绪，
+ * 确保主地图首帧直接以完整配色呈现，不出现未着色灰斜线闪烁。
+ */
+async function preloadWork(snapshotData) {
+  const normalized = normalizeWorkspace(snapshotData?.state ?? null, defaultWorkspace);
+  const shouldEvaluate = Boolean(snapshotData?.revision) && isEvaluationReady(normalized);
+  const evalPromise = shouldEvaluate
+    ? gateway.evaluate(snapshotData.revision).catch(() => null)
+    : Promise.resolve(null);
+  const payPromise = gateway.post('briefings/payments', normalized.tools).catch(() => ({}));
+  const fontsPromise =
+    typeof document !== 'undefined' && document.fonts?.ready
+      ? Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 800))])
+      : Promise.resolve();
+  const [initialEvaluation, initialPayAlerts] = await Promise.all([
+    evalPromise,
+    payPromise,
+    fontsPromise,
+  ]);
+  return { initialEvaluation, initialPayAlerts };
+}
+
+function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null }) {
   const { state, setter, status, retry, result, failed, retryEvaluation } = useWorkspace(
     snapshotData,
-    {
-      query: initial,
-      facts: [],
-      tools: [],
-      line: [],
-      trips: [],
-      favs: [],
-      reminders: false,
-      journeys: [],
-      visas: [],
-    },
+    defaultWorkspace,
+    initialEvaluation,
   );
   const { query, tools, favs, reminders } = state;
   const line = useMemo(() => displayStops(state.line), [state.line]);
   const trips = useMemo(() => displayStops(state.trips), [state.trips]);
   const journeys = state.journeys ?? [];
   const visas = state.visas ?? [];
+  const homeCityId = state.homeCityId ?? null;
+  const homeCity = useMemo(
+    () => (homeCityId != null ? (cityIndex.get(homeCityId) ?? null) : null),
+    [homeCityId],
+  );
   const setQuery = setter('query'),
     setFacts = setter('facts'),
     setTools = setter('tools'),
@@ -103,17 +160,8 @@ function Work({ snapshotData }) {
     setTrips = setter('trips'),
     setFavs = setter('favs'),
     setJourneys = setter('journeys'),
-    setVisas = setter('visas');
-
-  useEffect(() => {
-    if (!reminders) return;
-    gateway
-      .inbox()
-      .then((item) => {
-        if (item.due) say('即将出发　' + item.departure);
-      })
-      .catch(() => {});
-  }, [reminders]);
+    setVisas = setter('visas'),
+    setHomeCityId = setter('homeCityId');
 
   const logout = async () => {
     close();
@@ -128,46 +176,95 @@ function Work({ snapshotData }) {
     }
   };
 
-  // Multi-trip organization: group planned stops (excluding legacy already-recorded stubs) by tripId
+  // One city = one planned trip; preserve user's manual order in `line`.
   const plannedStops = useMemo(() => line.filter((s) => !s.recorded), [line]);
-  const tripList = useMemo(() => {
-    const list = journeys.map((j) => ({ ...j }));
-    const known = new Set(list.map((j) => j.id));
-    for (const s of plannedStops) {
-      const tid = s.tripId || DEFAULT_TRIP_ID;
-      if (!known.has(tid)) {
-        known.add(tid);
-        list.push({
-          id: tid,
-          name: tid === DEFAULT_TRIP_ID ? '默认行程' : s.city + '行程',
-        });
-      }
-    }
-    return list;
-  }, [journeys, plannedStops]);
-
-  const [activeTripId, setActiveTripId] = useState(() => tripList[0]?.id ?? DEFAULT_TRIP_ID);
-  const resolvedTripId = useMemo(() => {
-    if (tripList.some((j) => j.id === activeTripId)) return activeTripId;
-    return tripList[0]?.id ?? DEFAULT_TRIP_ID;
-  }, [tripList, activeTripId]);
+  const groupList = useMemo(
+    () => (journeys ?? []).filter((j) => j && j.id && j.id !== DEFAULT_TRIP_ID),
+    [journeys],
+  );
+  const validGroupIds = useMemo(() => new Set(groupList.map((g) => g.id)), [groupList]);
+  const [activeGroupId, setActiveGroupId] = useState('');
+  const resolvedGroupId = useMemo(
+    () => (activeGroupId && validGroupIds.has(activeGroupId) ? activeGroupId : ''),
+    [activeGroupId, validGroupIds],
+  );
 
   const activeLine = useMemo(
-    () => plannedStops.filter((s) => (s.tripId || DEFAULT_TRIP_ID) === resolvedTripId),
-    [plannedStops, resolvedTripId],
+    () =>
+      resolvedGroupId ? plannedStops.filter((s) => s.tripId === resolvedGroupId) : plannedStops,
+    [plannedStops, resolvedGroupId],
   );
 
   const [travelSub, setTravelSub] = useState('plan');
+  const [exploreScope, setExploreScopeState] = useState('intl');
+  const intlPosters = useMemo(() => posters.filter((c) => c !== 'CN'), []);
   const [cover, chooseCover] = useState('JP'),
     touch = useRef(0);
   const shift = (dir) =>
-    chooseCover((c) => posters[(posters.indexOf(c) + dir + posters.length) % posters.length]);
+    chooseCover(
+      (c) => intlPosters[(intlPosters.indexOf(c) + dir + intlPosters.length) % intlPosters.length],
+    );
   const [nav, navTo] = useState(emptyNav),
-    { mode, sel, cid, id, poi, tab, list, q, fold, zen, stage } = nav;
+    { mode, sel, cid, id, poi, sub, list, q, zen, stage } = nav;
   const [picking, setPicking] = useState(null);
-  const [modal, popup] = useState(null),
-    [law, lawTo] = useState(false),
-    [toast, say] = useState(''),
+  const [citySelect, setCitySelect] = useState(null);
+  const [favView, setFavView] = useState(false);
+  const [userLoc, setUserLoc] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const stopReminders = useMemo(
+    () =>
+      Object.fromEntries(line.filter((t) => t.reminderDays > 0).map((t) => [t.id, t.reminderDays])),
+    [line],
+  );
+  // 旧版本仅在浏览器记录提前天数，只迁移当前账号仍存在且从未设置过的计划。
+  useEffect(() => {
+    try {
+      const legacy = JSON.parse(localStorage.getItem('tropic-stop-reminders-v1') || '{}');
+      const imported = line.map((t) =>
+        t.reminderDays == null && [1, 3, 7].includes(legacy?.[t.id])
+          ? { ...t, reminderDays: legacy[t.id] }
+          : t,
+      );
+      if (imported.some((t, i) => t !== line[i])) {
+        setLine(imported);
+        setter('reminders')(true);
+      }
+    } catch {
+      /* 浏览器禁止访问本地存储时保留服务端设置 */
+    }
+  }, []);
+  const [payAlerts, setPayAlerts] = useState(initialPayAlerts);
+  const preloadedToolsRef = useRef(initialPayAlerts !== null ? tools : null);
+  useEffect(() => {
+    if (preloadedToolsRef.current === tools) {
+      preloadedToolsRef.current = null;
+      return;
+    }
+    let active = true;
+    setPayAlerts(null);
+    gateway
+      .post('briefings/payments', tools)
+      .then((data) => {
+        if (active) setPayAlerts(data);
+      })
+      .catch(() => {
+        if (active) setPayAlerts({});
+      });
+    return () => {
+      active = false;
+    };
+  }, [tools]);
+  const notify = useNotify();
+  const say = (text, opts) =>
+    notify.light(typeof text === 'string' ? { text, tone: 'success', ...opts } : text);
+  const [modal, popup] = useState(() =>
+      location.search === '?drafts'
+        ? { kind: 'connections' }
+        : location.search === '?settings'
+          ? { kind: 'notifications' }
+          : null,
+    ),
+    [law, lawTo] = useState(''),
     [mobile, mobileTo] = useState(small),
     [broken, fail] = useState(false);
   const canvas = useRef(null),
@@ -176,50 +273,212 @@ function Work({ snapshotData }) {
     atlas = useRef(null),
     events = useRef(null),
     scroll = useRef(null),
-    stack = useRef([]),
-    restore = useRef(0),
     pane = useRef(null),
     swipe = useRef(null),
     direction = useRef(1);
 
+  // === 导航、探索域与覆层统一控制 ===
   const change = (patch) => navTo((n) => ({ ...n, ...patch }));
+  const clearOverlays = () => {
+    setCitySelect(null);
+    setFavView(false);
+    setPicking(null);
+  };
+  const switchExploreScope = (nextScope) => {
+    setExploreScopeState(nextScope);
+    if (nav.list) change({ list: '' });
+    if (scroll.current) scroll.current.scrollTop = 0;
+    if (nextScope === 'cn') {
+      ensureProvinces();
+      atlas.current?.target('CN');
+    } else {
+      atlas.current?.world();
+    }
+  };
   const push = (patch) => {
     direction.current = 1;
-    stack.current.push([
-      nav,
-      scroll.current?.scrollTop ?? 0,
-      atlas.current?.goal || atlas.current?.cam,
-    ]);
-    change({ stage: 1, fold: false, zen: false, ...patch });
+    change({ stage: 1, zen: false, ...patch });
   };
   const close = () => popup(null),
     show = (kind, code, cityId, extra) => popup({ kind, code, cityId, ...extra });
   const setStage = (stage) => change({ stage });
 
+  const startCitySelect = (opts) => {
+    close();
+    setFavView(false);
+    direction.current = 1;
+    const next = {
+      purpose: opts.purpose,
+      filterCode: opts.filterCode || '',
+      cnProv: opts.cnProv || null,
+      q: '',
+      returnModal: opts.returnModal || null,
+    };
+    setCitySelect(next);
+    if (mobile) setStage(1);
+    if (next.filterCode) {
+      requestAnimationFrame(() => atlas.current?.target(next.filterCode));
+    }
+  };
+
+  const cancelCitySelect = () => {
+    const ret = citySelect?.returnModal;
+    direction.current = -1;
+    setCitySelect(null);
+    if (ret) popup(ret);
+  };
+
+  const confirmCitySelect = (pickedCity) => {
+    if (!pickedCity || !citySelect) return;
+    const { purpose, returnModal } = citySelect;
+    direction.current = -1;
+    setCitySelect(null);
+    if (purpose === 'home') {
+      setHomeCityId(pickedCity.id);
+      say('常住地已设为 ' + pickedCity.name);
+      if (returnModal) popup(returnModal);
+      return;
+    }
+    if (purpose === 'plan') {
+      show(
+        'add',
+        pickedCity.policyCode || pickedCity.code,
+        pickedCity.id,
+        returnModal?.draft ? { draft: returnModal.draft } : undefined,
+      );
+      return;
+    }
+    if (purpose === 'history') {
+      show(
+        'history',
+        pickedCity.policyCode || pickedCity.code,
+        pickedCity.id,
+        returnModal?.draft ? { draft: returnModal.draft } : undefined,
+      );
+      return;
+    }
+    if (purpose === 'editPlan') {
+      show('edit', pickedCity.policyCode || pickedCity.code, pickedCity.id, {
+        draft: returnModal?.draft,
+      });
+      return;
+    }
+    if (purpose === 'editHistory') {
+      show('editTrip', pickedCity.policyCode || pickedCity.code, pickedCity.id, {
+        draft: returnModal?.draft,
+      });
+      return;
+    }
+  };
+
+  const toggleFavView = () => {
+    if (favView) {
+      closeFavView();
+      return;
+    }
+    close();
+    setCitySelect(null);
+    direction.current = 1;
+    setFavView(true);
+    if (zen) change({ zen: false, stage: 1 });
+    else if (mobile) setStage(1);
+  };
+
+  const closeFavView = () => {
+    direction.current = -1;
+    setFavView(false);
+    atlas.current?.highlight('');
+  };
+
+  const openFav = (t, i) => {
+    if (!t) return;
+    setFavView(false);
+    atlas.current?.highlight('');
+    goCity(t, i);
+  };
+
+  /** 调用浏览器定位 API，在地图上以呼吸点标记当前位置并按需轻提示设置常住地 */
+  const locateMe = () => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      notify.light({ text: '当前浏览器不支持定位', tone: 'warn' });
+      return;
+    }
+    if (locating) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const lng = pos.coords.longitude;
+        const lat = pos.coords.latitude;
+        setUserLoc({ lng, lat });
+        atlas.current?.focusPoint(lng, lat);
+        // 仅在用户尚未设置常住地且本设备尚未弹出过该轻提示时提示一次
+        if (!homeCityId) {
+          let prompted = false;
+          try {
+            prompted = Boolean(localStorage.getItem('tropic-home-loc-prompted'));
+          } catch {}
+          if (!prompted) {
+            const hit = nearestCity(lng, lat);
+            if (hit) {
+              const regionName = hit.code === 'CN' ? '中国' : trim(shortName(hit.code));
+              const label = regionName === hit.name ? hit.name : regionName + hit.name;
+              try {
+                localStorage.setItem('tropic-home-loc-prompted', '1');
+              } catch {}
+              notify.light({
+                id: 'home-loc',
+                tone: 'info',
+                text: '检测到您当前正位于' + label + '，是否将其设置为您的常住地？',
+                secondary: { label: '暂不' },
+                action: {
+                  label: '设为常住地',
+                  onClick: () => {
+                    setHomeCityId(hit.id);
+                    say('常住地已设为 ' + hit.name);
+                  },
+                },
+                sticky: true,
+              });
+            }
+          }
+        }
+      },
+      (err) => {
+        setLocating(false);
+        if (err.code === 1)
+          notify.light({ text: '未获得定位权限，请在浏览器中允许定位', tone: 'warn' });
+        else if (err.code === 3) notify.light({ text: '定位超时，请稍后重试', tone: 'warn' });
+        else notify.light({ text: '暂时无法获取当前位置', tone: 'warn' });
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    );
+  };
+
   const reset = (nextMode) => {
+    clearOverlays();
     const resolved = nextMode === 'travel' ? travelSub : nextMode;
     if (resolved === 'plan' || resolved === 'trip') setTravelSub(resolved);
     if (resolved === 'explore' && atlas.current) {
       atlas.current.recenter = true;
       atlas.current.restore = null;
-      atlas.current.returnTo = null;
       if (!sel && nav.mode === resolved) {
         atlas.current.recenter = false;
         atlas.current.target('');
       }
     }
     direction.current = 1;
-    restore.current = 0;
-    stack.current = [];
     navTo({ ...emptyNav, mode: resolved, stage: resolved === 'explore' ? 0 : 1 });
     close();
   };
 
   const back = () => {
     if (picking) return setPicking(null);
+    if (citySelect) return cancelCitySelect();
+    if (favView) return closeFavView();
     direction.current = -1;
     if (law) {
-      lawTo(false);
+      lawTo('');
       show('account');
       return;
     }
@@ -227,41 +486,72 @@ function Work({ snapshotData }) {
       close();
       return;
     }
-    if (zen || fold) {
-      change({ zen: false, fold: false });
+    if (zen) {
+      change({ zen: false });
       return;
     }
-    if (stack.current.length) {
-      const [old, y, cam] = stack.current.pop();
-      if (atlas.current && cam) atlas.current.returnTo = cam;
-      restore.current = y;
-      if (old.mode === 'plan' || old.mode === 'trip') setTravelSub(old.mode);
-      navTo(old);
+    // 严格按信息层级向上一级返回，不回跳此前浏览过的其他城市
+    if (poi != null) {
+      change({ poi: null, sub: '', stage: 1 });
       return;
     }
-    if (q || list) {
-      change({ q: '', list: '', stage: 0 });
+    if (sub) {
+      change({ sub: '', stage: 1 });
       return;
     }
-    if (sel) {
-      reset(mode);
+    if (mode === 'explore') {
+      if (cid != null) {
+        if (hasMultipleCities(sel)) {
+          navTo({
+            ...emptyNav,
+            mode: 'explore',
+            sel,
+            cnProv: sel === 'CN' ? nav.cnProv : null,
+            stage: 1,
+          });
+        } else {
+          navTo({ ...emptyNav, mode: 'explore', stage: 0 });
+        }
+        return;
+      }
+      if (sel === 'CN' && nav.cnProv) {
+        navTo({ ...emptyNav, mode: 'explore', sel: 'CN', cnProv: null, stage: 1 });
+        return;
+      }
+      if (sel) {
+        navTo({ ...emptyNav, mode: 'explore', stage: 0 });
+        return;
+      }
+      if (q || list) {
+        navTo({ ...emptyNav, mode: 'explore', stage: 0 });
+        return;
+      }
+    } else if (sel || id != null) {
+      navTo({ ...emptyNav, mode, stage: 1 });
       return;
     }
     if (mobile && stage) {
       setStage(0);
       return;
     }
-    change({ fold: true });
   };
 
-  const depth = stack.current.length,
+  const depth =
+      (favView ? 1 : 0) +
+      (citySelect ? 1 : 0) +
+      (picking ? 1 : 0) +
+      (sel ? 1 : q || list ? 1 : 0) +
+      (sel === 'CN' && nav.cnProv && cid == null ? 1 : 0) +
+      (cid != null && hasMultipleCities(sel) ? 1 : 0) +
+      (sub ? 1 : 0) +
+      (poi != null ? 1 : 0),
     backRef = useRef(null),
     prior = useRef(0),
     popping = useRef(false);
   backRef.current = back;
   useEffect(() => {
     const handle = () => {
-      if (stack.current.length) {
+      if (prior.current > 0) {
         popping.current = true;
         backRef.current();
       }
@@ -279,11 +569,7 @@ function Work({ snapshotData }) {
     } catch {}
   }, [depth]);
 
-  const foldPanel = () => {
-    if (mobile && stage > 0) setStage(0);
-    else change({ fold: true });
-    document.activeElement?.blur();
-  };
+  const openSub = (nextSub) => push({ sub: nextSub });
   const search = (q) => change({ q, stage: 2 });
   const catalog = (list) => {
     if (nav.list) change({ list });
@@ -291,41 +577,45 @@ function Work({ snapshotData }) {
   };
   const open = (sel, m = 'explore', id = null, poi = null) => {
     close();
+    clearOverlays();
     document.activeElement?.blur();
     if (m === 'plan' || m === 'trip') setTravelSub(m);
-    const onlyCity = m === 'explore' ? soleCity(sel) : null;
-    if (onlyCity) return goCity(onlyCity, poi);
+    if (m === 'explore') {
+      const subCity = regionCity(sel);
+      if (subCity) return goCity(subCity, poi);
+      const onlyCity = soleCity(sel);
+      if (onlyCity) return goCity(onlyCity, poi);
+    }
     if (sel === nav.sel && m === nav.mode && nav.cid == null && nav.id === id) {
       atlas.current?.target(sel);
       return;
     }
-    push({ ...emptyNav, mode: m, sel, id, poi, stage: 1 });
+    direction.current = 1;
+    navTo({ ...emptyNav, mode: m, sel, id, poi, stage: 1 });
   };
   const goCity = (t, i = null) => {
     if (!t) return;
     close();
+    clearOverlays();
     document.activeElement?.blur();
     direction.current = 1;
-    const country = { ...emptyNav, mode: 'explore', sel: t.code, stage: 1 };
-    const v = { ...country, cid: t.id };
-    const isParent = mode === 'explore' && sel === t.code && !cid;
     if (mode === 'explore' && cid === t.id) {
-      if (poi === i) {
+      if (poi === i && !sub) {
         atlas.current?.target(sel);
         return;
       }
-      if (poi == null && i != null) push({ poi: i, stage: 1, fold: false, zen: false });
-      else change({ poi: i, stage: 1, fold: false, zen: false });
+      change({ poi: i, sub: '', stage: 1, zen: false });
       return;
     }
-    stack.current.push([
-      nav,
-      scroll.current?.scrollTop ?? 0,
-      atlas.current?.goal || atlas.current?.cam,
-    ]);
-    if (!isParent && hasMultipleCities(t.code)) stack.current.push([country, 0]);
-    if (i != null) stack.current.push([v, 0]);
-    navTo({ ...v, poi: i });
+    navTo({
+      ...emptyNav,
+      mode: 'explore',
+      sel: t.code,
+      cnProv: t.code === 'CN' && sel === 'CN' ? nav.cnProv : null,
+      cid: t.id,
+      poi: i,
+      stage: 1,
+    });
   };
   const filterCities = (filter) => {
     if (scroll.current) scroll.current.scrollTop = 0;
@@ -336,11 +626,6 @@ function Work({ snapshotData }) {
     if (t) open(t.code, 'trip', id);
   };
   const focus = (i) => goCity(place, i);
-  const changeTab = (tab) => {
-    if (scroll.current)
-      scroll.current.scrollTo({ top: 0, behavior: reduce() ? 'instant' : 'smooth' });
-    change({ tab, stage: stage === 0 ? 1 : stage });
-  };
   const current =
     mode === 'plan'
       ? plannedStops.find((t) => t.id === id)
@@ -356,8 +641,13 @@ function Work({ snapshotData }) {
   );
   const city = useMemo(() => current || (place ? cart(place, poi) : null), [current, place, poi]);
   const cards = useMemo(
-    () => (sel && !city && mode === 'explore' ? lookup(nav.filter, sel, true).map((x) => x.t) : []),
-    [sel, city, mode, nav.filter],
+    () =>
+      sel && !city && mode === 'explore'
+        ? lookup(nav.filter, sel, true, sel === 'CN' ? nav.cnProv?.adcode || '' : '').map(
+            (x) => x.t,
+          )
+        : [],
+    [sel, city, mode, nav.filter, nav.cnProv],
   );
   const info = useMemo(() => snapshot(query, result), [query, result]);
   const assessments = useMemo(() => {
@@ -369,20 +659,98 @@ function Work({ snapshotData }) {
   }, [info, result]);
 
   const pick = (code) => {
+    if (favView) return;
+    const subCity = regionCity(code);
+    if (citySelect) {
+      if (subCity) {
+        confirmCitySelect(subCity);
+        return;
+      }
+      const only = soleCity(code);
+      if (only) {
+        confirmCitySelect(only);
+        return;
+      }
+      if (territories[code]?.length) {
+        setCitySelect((cur) => (cur ? { ...cur, filterCode: code, cnProv: null, q: '' } : cur));
+        atlas.current?.target(code);
+      }
+      return;
+    }
     if (mode === 'explore' && place && code === sel) {
       back();
       return;
     }
     if (mode === 'plan') {
-      show('add', code);
+      if (subCity) show('add', subCity.policyCode || subCity.code, subCity.id);
+      else {
+        const only = soleCity(code);
+        if (only) show('add', code, only.id);
+        else if (territories[code]?.length) startCitySelect({ purpose: 'plan', filterCode: code });
+      }
     } else if (mode === 'trip') {
       const r = trips.find((t) => t.code === code);
       if (r) openRecord(r.id);
       else open(code);
-    } else if (code !== sel || poi != null) open(code);
+    } else if (subCity) goCity(subCity);
+    else if (code !== sel || poi != null) open(code);
     else atlas.current?.target(sel);
   };
 
+  const pickCnProvince = (prov) => {
+    if (favView) return;
+    ensureProvinces();
+    ensureCities();
+    if (citySelect) {
+      setCitySelect((cur) => (cur ? { ...cur, filterCode: 'CN', cnProv: prov, q: '' } : cur));
+      atlas.current?.focusBounds(prov, 28, 68);
+      return;
+    }
+    if (mode === 'plan') {
+      startCitySelect({ purpose: 'plan', filterCode: 'CN', cnProv: prov });
+      atlas.current?.focusBounds(prov, 28, 68);
+      return;
+    }
+    if (mode === 'trip') {
+      atlas.current?.focusBounds(prov, 28, 68);
+      return;
+    }
+    if (sel === 'CN' && !cid && nav.cnProv?.adcode === prov.adcode) {
+      atlas.current?.target('CN');
+      return;
+    }
+    push({ ...emptyNav, mode: 'explore', sel: 'CN', cnProv: prov, stage: 1 });
+  };
+
+  const pickCnCity = (cityDiv) => {
+    if (favView) return;
+    const matched = matchCnCityObject(cityDiv);
+    if (citySelect) {
+      if (matched) confirmCitySelect(matched);
+      return;
+    }
+    if (mode === 'plan') {
+      if (matched) show('add', 'CN', matched.id);
+      return;
+    }
+    if (mode === 'trip') {
+      const found = trips.find(
+        (t) =>
+          t.code === 'CN' &&
+          ((matched && t.cityId === matched.id) ||
+            t.city === cityDiv.name ||
+            t.city === cityDiv.fullName ||
+            Math.hypot(t.lng - cityDiv.cx, t.lat - cityDiv.cy) < 0.7),
+      );
+      if (found) openRecord(found.id);
+      else if (matched) goCity(matched);
+      return;
+    }
+    if (matched) goCity(matched);
+    else open('CN');
+  };
+
+  const clearCnProv = () => change({ cnProv: null, filter: '' });
   const segment =
     mode === 'plan' && current
       ? entryGroups(activeLine).find((g) => g.visits.includes(current))
@@ -405,60 +773,81 @@ function Work({ snapshotData }) {
     ]);
   };
 
-  const createJourney = (name) => {
+  const createGroup = (name, memberIds = []) => {
     const clean = name.trim();
     if (!clean) return;
     const item = { id: crypto.randomUUID(), name: clean };
-    setJourneys((arr) => [...(arr ?? []), item]);
-    setActiveTripId(item.id);
+    setJourneys((arr) => [...(arr ?? []).filter((j) => j.id !== DEFAULT_TRIP_ID), item]);
+    if (memberIds.length) {
+      const pickSet = new Set(memberIds);
+      setLine((arr) => arr.map((s) => (pickSet.has(s.id) ? { ...s, tripId: item.id } : s)));
+    }
+    setActiveGroupId(item.id);
     close();
-    say('已创建行程 ' + clean);
+    say('已创建分组 ' + clean);
   };
 
-  const renameJourney = (tripId, name) => {
+  const renameGroup = (groupId, name) => {
     const clean = name.trim();
     if (!clean) return;
-    setJourneys((arr) => {
-      const list = arr ?? [];
-      if (list.some((j) => j.id === tripId))
-        return list.map((j) => (j.id === tripId ? { ...j, name: clean } : j));
-      return [...list, { id: tripId, name: clean }];
+    setJourneys((arr) => (arr ?? []).map((j) => (j.id === groupId ? { ...j, name: clean } : j)));
+    close();
+    say('已重命名分组');
+  };
+
+  const dissolveGroup = (groupId) => {
+    setLine((arr) => arr.map((s) => (s.tripId === groupId ? { ...s, tripId: null } : s)));
+    setJourneys((arr) => (arr ?? []).filter((j) => j.id !== groupId));
+    if (activeGroupId === groupId) setActiveGroupId('');
+    close();
+    say('已解散分组，行程已保留');
+  };
+
+  const reorderLine = (dragId, targetId, position = 'before', targetGroupId = undefined) => {
+    if (!dragId) return;
+    if (position !== 'into-group' && dragId === targetId) return;
+    setLine((arr) => {
+      const fromIdx = arr.findIndex((x) => x.id === dragId);
+      if (fromIdx < 0) return arr;
+      const item =
+        targetGroupId !== undefined
+          ? { ...arr[fromIdx], tripId: targetGroupId || null }
+          : arr[fromIdx];
+      const next = arr.filter((x) => x.id !== dragId);
+      if (position === 'into-group' || !targetId) {
+        next.push(item);
+        return next;
+      }
+      const toIdx = next.findIndex((x) => x.id === targetId);
+      if (toIdx < 0) {
+        next.push(item);
+        return next;
+      }
+      next.splice(position === 'after' ? toIdx + 1 : toIdx, 0, item);
+      return next;
     });
-    close();
-    say('已重命名行程');
   };
 
-  const deleteJourney = (tripId) => {
-    setLine((arr) => arr.filter((s) => (s.tripId || DEFAULT_TRIP_ID) !== tripId));
-    setJourneys((arr) => (arr ?? []).filter((j) => j.id !== tripId));
-    close();
-    reset('plan');
-    say('已删除行程');
-  };
-
-  const save = (t, edit, newJourneyName) => {
-    let targetTripId = t.tripId || resolvedTripId;
-    if (!edit && newJourneyName) {
-      const created = { id: crypto.randomUUID(), name: newJourneyName.trim() || t.city + '行程' };
-      targetTripId = created.id;
-      setJourneys((arr) => [...(arr ?? []), created]);
-    } else if (!edit && !journeys.some((j) => j.id === targetTripId)) {
-      setJourneys((arr) => [
-        ...(arr ?? []),
-        {
-          id: targetTripId,
-          name: targetTripId === DEFAULT_TRIP_ID ? t.city.slice(0, 55) + '行程' : '新行程',
-        },
-      ]);
+  const save = (t, edit, newGroupName) => {
+    let targetGroupId = t.tripId && validGroupIds.has(t.tripId) ? t.tripId : null;
+    if (newGroupName && newGroupName.trim()) {
+      const created = { id: crypto.randomUUID(), name: newGroupName.trim() };
+      targetGroupId = created.id;
+      setJourneys((arr) => [...(arr ?? []).filter((j) => j.id !== DEFAULT_TRIP_ID), created]);
     }
-    const row = { ...t, tripId: targetTripId };
+    const row = { ...t, tripId: targetGroupId };
+    setter('reminders')(
+      row.reminderDays > 0 || line.some((v) => v.id !== row.id && v.reminderDays > 0),
+    );
     setLine((arr) => (edit ? arr.map((x) => (x.id === row.id ? row : x)) : [...arr, row]));
-    setActiveTripId(targetTripId);
+    if (resolvedGroupId && resolvedGroupId !== targetGroupId) {
+      setActiveGroupId(targetGroupId || '');
+    }
     close();
     if (!edit) {
       reset('plan');
-      say('已加入' + row.city);
-    } else say('日期已更新');
+      say('已添加到行程：' + row.city);
+    } else say('行程已更新');
   };
 
   // Archiving a planned stop moves it cleanly into trips (已走过) and removes the planned stub.
@@ -476,6 +865,7 @@ function Work({ snapshotData }) {
     setTrips((arr) => [...added, ...arr].sort((x, y) => y.start.localeCompare(x.start)));
     if (convert) {
       const archivedIds = new Set(source.map((v) => v.id));
+      setter('reminders')(line.some((v) => !archivedIds.has(v.id) && v.reminderDays > 0));
       setLine((arr) => arr.filter((x) => !archivedIds.has(x.id)));
     }
     reset('trip');
@@ -500,6 +890,7 @@ function Work({ snapshotData }) {
   };
 
   const erase = (t) => {
+    setter('reminders')(line.some((v) => v.id !== t.id && v.reminderDays > 0));
     setLine((arr) => arr.filter((x) => x.id !== t.id));
     reset('plan');
     say('已移除' + t.city);
@@ -539,15 +930,19 @@ function Work({ snapshotData }) {
     goCity,
     place,
     cards,
+    clearCnProv,
     filterCities,
     cover,
+    intlPosters,
+    exploreScope,
+    switchExploreScope,
     chooseCover,
     touch,
     shift,
     modal,
     show,
     close,
-    foldPanel,
+    openSub,
     back,
     reset,
     search,
@@ -564,21 +959,26 @@ function Work({ snapshotData }) {
     setTools,
     confirm,
     failed,
-    changeTab,
     assessments,
     scroll,
     mobile,
     star,
     favs,
+    favView,
+    toggleFavView,
+    closeFavView,
+    openFav,
     trips,
     line: activeLine,
     allLine: plannedStops,
-    tripList,
-    activeTripId: resolvedTripId,
-    setActiveTripId,
-    createJourney,
-    renameJourney,
-    deleteJourney,
+    groupList,
+    validGroupIds,
+    activeGroupId: resolvedGroupId,
+    setActiveGroupId,
+    createGroup,
+    renameGroup,
+    dissolveGroup,
+    reorderLine,
     visas,
     saveVisa,
     deleteVisa,
@@ -587,26 +987,43 @@ function Work({ snapshotData }) {
     updateTrip,
     eraseTrip,
     erase,
-    legal: () => {
+    homeCityId,
+    homeCity,
+    citySelect,
+    setCitySelect,
+    startCitySelect,
+    cancelCitySelect,
+    confirmCitySelect,
+    legal: (tab = 'terms') => {
       close();
-      lawTo(true);
+      lawTo(tab);
     },
     logout,
     reminders,
     setReminders: setter('reminders'),
+    stopReminders,
+    payAlerts,
+    notify,
     status,
     toggleZen,
+    locateMe,
+    locating,
     atlas,
     lit,
   };
 
   events.current = {
     pick,
+    pickCnProvince,
+    pickCnCity,
     pin: setPicking,
-    goCity,
+    goCity: (t, i) => (citySelect ? confirmCitySelect(t) : goCity(t, i)),
+    openFav,
+    selectCity: confirmCitySelect,
     addCityToPlan: (t) => show('add', t.code, t.id),
     openStop: (t) => open(t.code, mode, t.id),
     blank: () => {
+      if (citySelect || favView) return;
       if (sel && !zen) back();
       else if (mobile && stage && !zen) setStage(0);
       document.activeElement?.blur();
@@ -634,27 +1051,67 @@ function Work({ snapshotData }) {
       atlas.current?.sync({
         mode,
         selected: sel,
+        cnProv: nav.cnProv,
         city,
         place,
         cards,
         poi,
         info,
         stage,
-        fold,
         zen,
-        showNames: true,
+        exploreScope,
         trips,
         line: activeLine,
         favs,
+        favView,
+        homeCity,
+        userLoc,
+        citySelect,
       });
     } catch (e) {
       console.error(e);
       fail(true);
     }
-  }, [mode, sel, city, place, cards, poi, info, stage, fold, zen, trips, activeLine, favs, mobile]);
+  }, [
+    mode,
+    sel,
+    nav.cnProv,
+    city,
+    place,
+    cards,
+    poi,
+    info,
+    stage,
+    zen,
+    exploreScope,
+    trips,
+    activeLine,
+    favs,
+    favView,
+    homeCity,
+    userLoc,
+    citySelect,
+    mobile,
+  ]);
 
+  const viewBucket = mode === 'explore' ? 'explore' : 'travel';
   const key =
-    mode + ':' + cid + ':' + sel + ':' + id + ':' + poi + ':' + list + ':' + resolvedTripId;
+    (citySelect ? 'pick:' + citySelect.purpose + ':' + citySelect.filterCode : '') +
+    (favView ? 'favs' : '') +
+    ':' +
+    viewBucket +
+    ':' +
+    cid +
+    ':' +
+    sel +
+    ':' +
+    id +
+    ':' +
+    poi +
+    ':' +
+    sub +
+    ':' +
+    list;
   const busyFocus = useRef(null);
   useLayoutEffect(() => {
     const old = busyFocus.current;
@@ -676,48 +1133,104 @@ function Work({ snapshotData }) {
     };
   }, []);
   useLayoutEffect(() => {
-    if (scroll.current) {
-      scroll.current.scrollTop = restore.current;
-      restore.current = 0;
-    }
+    if (scroll.current) scroll.current.scrollTop = 0;
     const p = pane.current;
     if (!p || reduce()) return;
     const anim = p.animate(
       [
-        { transform: 'translateX(' + direction.current * 13 + 'px)', opacity: 0.26 },
+        { transform: 'translateX(' + direction.current * 24 + 'px)', opacity: 0.2 },
         { transform: 'none', opacity: 1 },
       ],
-      { duration: 235, easing: 'cubic-bezier(.16,1,.3,1)' },
+      { duration: 240, easing: 'cubic-bezier(.16,1,.3,1)' },
     );
     return () => anim.cancel();
-  }, [key, fold, zen]);
+  }, [key, zen]);
+  // 统一将工作区同步异常、冲突与地图降级状态交由站内通知系统呈现
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => say(''), 1700);
-    return () => clearTimeout(t);
-  }, [toast]);
+    if (status === 'conflict') {
+      notify.strong({
+        id: 'sync-conflict',
+        tone: 'warn',
+        title: '内容已在其他窗口更新',
+        text: '为避免覆盖最新的行程与证件配置，请重新载入页面后再继续操作。',
+        confirmLabel: '重新载入',
+        onConfirm: () => location.reload(),
+        dismissible: false,
+      });
+    } else if (status === 'error') {
+      notify.light({
+        id: 'sync-error',
+        tone: 'error',
+        text: '数据暂未同步至云端',
+        action: { label: '重试', onClick: retry },
+        sticky: true,
+      });
+    } else if (status === 'saved' && failed) {
+      notify.light({
+        id: 'eval-error',
+        tone: 'warn',
+        text: '入境政策查询失败',
+        action: { label: '重试', onClick: retryEvaluation },
+        sticky: true,
+      });
+    } else if (status === 'saved' && broken) {
+      notify.light({
+        id: 'map-broken',
+        tone: 'warn',
+        text: '地图暂不可用，仍可正常浏览列表与行程',
+        sticky: true,
+      });
+    } else {
+      notify.dismissLight('sync-error');
+      notify.dismissLight('eval-error');
+      notify.dismissLight('map-broken');
+    }
+  }, [status, failed, broken]);
+
+  // 扫描已开启单程提醒的计划行程，临近出发时通过强提示弹窗提醒（每程每日仅提醒一次）
   useEffect(() => {
-    const fn = (e) => {
-      if (modal || (picking && e.key !== 'Escape')) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        back();
-      }
-      if (
-        !law &&
-        e.key === '/' &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.target.matches('input,textarea')
-      ) {
-        e.preventDefault();
-        reset('explore');
-        requestAnimationFrame(() => document.querySelector('.search input')?.focus());
-      }
-    };
+    for (const stop of plannedStops) {
+      const daysBefore = Number(stopReminders?.[stop.id] || 0);
+      if (!daysBefore) continue;
+      const left = daysBetween(day, stop.start);
+      if (left < 0 || left > daysBefore) continue;
+      const seenKey = 'tropic-reminded-' + stop.id + '-' + day;
+      try {
+        if (localStorage.getItem(seenKey)) continue;
+        localStorage.setItem(seenKey, '1');
+      } catch {}
+      const whenText = left === 0 ? '今日' : left === 1 ? '明天' : `${left}天后`;
+      notify.strong({
+        id: 'trip-due-' + stop.id,
+        tone: 'bell',
+        title: '即将启程',
+        text: `${whenText}前往${stop.city}`,
+        linkLabel: '点击查看详情 >',
+        onLink: () => open(stop.code, 'plan', stop.id),
+        confirmLabel: '知道了',
+      });
+      break;
+    }
+  }, [plannedStops, stopReminders]);
+  // 全局快捷键：仅注册一次监听，通过 ref 读取最新回调避免每次渲染反复解绑
+  const keyHandlerRef = useRef(null);
+  keyHandlerRef.current = (e) => {
+    if (modal || (picking && e.key !== 'Escape')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      back();
+    }
+    if (!law && e.key === '/' && !e.ctrlKey && !e.metaKey && !e.target.matches('input,textarea')) {
+      e.preventDefault();
+      reset('explore');
+      requestAnimationFrame(() => document.querySelector('.search input')?.focus());
+    }
+  };
+  useEffect(() => {
+    const fn = (e) => keyHandlerRef.current?.(e);
     window.addEventListener('keydown', fn);
     return () => window.removeEventListener('keydown', fn);
-  });
+  }, []);
 
   const gesture = (e) => {
     const box = pane.current.closest('#panel');
@@ -740,7 +1253,6 @@ function Work({ snapshotData }) {
     if (e.type === 'pointercancel') return;
     if (Math.abs(dy) < 7) setStage(stage === 2 ? 0 : 2);
     else if (dy > 0) setStage(dy > 145 ? 2 : Math.min(stage + 1, 2));
-    else if (!stage && dy < -50) change({ fold: true });
     else setStage(dy < -160 ? 0 : Math.max(0, stage - 1));
     if (dy < 0) document.activeElement?.blur();
   };
@@ -756,7 +1268,6 @@ function Work({ snapshotData }) {
           ' stage' +
           stage +
           (sel ? ' selected' : '') +
-          (fold ? ' folded' : '') +
           (picking ? ' zen picking' : zen ? ' zen' : '')
         }
         inert={law || undefined}
@@ -791,62 +1302,58 @@ function Work({ snapshotData }) {
               </button>
               <button aria-pressed={inTravel} onClick={() => reset('travel')}>
                 {icon(Briefcase, 17)}
-                旅行
+                旅程
               </button>
             </nav>
             <div id="accounts" className="surface">
-              <button className="passport" onClick={() => show('wallet')}>
-                {icon(BookUser)}证件
-              </button>
+              <Icon
+                label={favView ? '退出收藏夹' : '收藏夹'}
+                symbol={Star}
+                cls={favView ? 'favToggle marked' : 'favToggle'}
+                active={favView}
+                action={toggleFavView}
+              />
               <Icon label="个人中心" symbol={UserRound} action={() => show('account')} />
             </div>
-            {fold ? (
+            <aside
+              id="panel"
+              className="surface"
+              onTransitionEnd={(e) => {
+                if (e.target === e.currentTarget && e.propertyName === 'height')
+                  atlas.current?.draw();
+              }}
+            >
               <button
-                id="mini"
-                className="surface"
-                aria-label="展开面板"
-                onClick={() => change({ fold: false, stage: 1 })}
-              >
-                {icon(PanelLeftOpen)}
-                {sel ? place?.name || shortName(sel) : inTravel ? '旅行' : '探索'}
-              </button>
-            ) : (
-              <aside
-                id="panel"
-                className="surface"
-                onTransitionEnd={(e) => {
-                  if (e.target === e.currentTarget && e.propertyName === 'height')
-                    atlas.current?.draw();
+                className="grip"
+                aria-label="调整面板高度"
+                onPointerDown={gesture}
+                onPointerMove={move}
+                onPointerUp={release}
+                onPointerCancel={release}
+                onClick={(e) => {
+                  if (!e.detail) setStage(stage === 2 ? 0 : 2);
                 }}
               >
-                <button
-                  className="grip"
-                  aria-label="调整面板高度"
-                  onPointerDown={gesture}
-                  onPointerMove={move}
-                  onPointerUp={release}
-                  onPointerCancel={release}
-                  onClick={(e) => {
-                    if (!e.detail) setStage(stage === 2 ? 0 : 2);
-                  }}
-                >
-                  <i />
-                </button>
-                <div ref={pane} className="inner">
-                  {sel && (!id || current) ? (
-                    mode === 'explore' && !place && hasMultipleCities(sel) ? (
-                      <Country a={a} />
-                    ) : (
-                      <Detail a={a} />
-                    )
-                  ) : mode === 'explore' ? (
-                    <Explore a={a} />
+                <i />
+              </button>
+              <div ref={pane} className="inner">
+                {citySelect ? (
+                  <CitySelectPanel a={a} />
+                ) : favView ? (
+                  <FavoritesPanel a={a} />
+                ) : sel && (!id || current) ? (
+                  mode === 'explore' && !place && hasMultipleCities(sel) ? (
+                    <Country a={a} />
                   ) : (
-                    <Travel a={a} />
-                  )}
-                </div>
-              </aside>
-            )}
+                    <Detail a={a} />
+                  )
+                ) : mode === 'explore' ? (
+                  <Explore a={a} />
+                ) : (
+                  <Travel a={a} />
+                )}
+              </div>
+            </aside>
           </>
         )}
         {picking && (
@@ -863,11 +1370,8 @@ function Work({ snapshotData }) {
         {!broken && <Rail a={a} />}
         <div id="scale" />
         <div id="attr">
-          <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
-            OpenFreeMap
-          </a>
-          <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
-            © OpenMapTiles
+          <a href="https://protomaps.com/" target="_blank" rel="noreferrer">
+            Protomaps
           </a>
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
             © OpenStreetMap
@@ -882,38 +1386,18 @@ function Work({ snapshotData }) {
             正在同步
           </div>
         )}
-        {status === 'conflict' && (
-          <button className="toast" onClick={() => location.reload()}>
-            其他窗口已更新，重新载入
-          </button>
-        )}
-        {status === 'error' && (
-          <button className="toast" onClick={retry}>
-            未同步，点击重试
-          </button>
-        )}
-        {status === 'saved' && failed && (
-          <button className="toast" onClick={retryEvaluation}>
-            入境查询失败，点击重试
-          </button>
-        )}
-        {status === 'saved' && !failed && broken && (
-          <div className="toast">地图暂不可用，仍可查列表</div>
-        )}
-        {status === 'saved' && !failed && toast && (
-          <div className="toast" role="status" key={toast}>
-            {toast}
-          </div>
-        )}
+        <NotifyHost notify={notify} />
         {modal?.kind === 'gallery' || modal?.kind === 'grid' ? (
-          <Gallery a={a} />
+          <Suspense fallback={null}>
+            <Gallery a={a} />
+          </Suspense>
         ) : (
           modal && <Modal key={modal.kind + (modal.code || '') + (modal.sub || '')} a={a} />
         )}
       </main>
-      {law && <Legal close={back} />}
+      {law && <Legal initialTab={law} close={back} />}
     </>
   );
 }
 
-export { Work };
+export { Work, preloadWork };

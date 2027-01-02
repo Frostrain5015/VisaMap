@@ -1,3 +1,4 @@
+/** 持第三国有效签证免签/简化入境条件匹配表（如持美加日申根签免签多国） */
 import type { Destination, Eligibility, Passport, Trip, Visa, TravelPurpose } from './domain';
 import { addMonths, dateValue, daysBetween } from './domain';
 import { resolveVisaType } from './visaTypes';

@@ -1,3 +1,7 @@
+/**
+ * 目的地与城市海报元数据索引：
+ * 建立 GeoNames 城市 ID、国家代码与本地矢量海报资源的映射表。
+ */
 export interface PrintEntry {
   key: string;
   code: string;

@@ -1,3 +1,4 @@
+/** 旧版离线 JSON 归档导入规划器（保留用于历史迁移单元测试） */
 import { mergeArchiveContext } from './model/mergeContext';
 import type { AppData, Passport, Visa } from './domain';
 import { parseAppData } from './domain';

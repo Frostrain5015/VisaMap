@@ -1,3 +1,4 @@
+/** 旧版签证可用状态辅助计算器（保留用于历史测试回归） */
 import type { Stay } from './model/v2';
 import { singleEntryUsed } from './travelHistory';
 import type { Destination, Passport, Trip, Validity, Visa } from './domain';

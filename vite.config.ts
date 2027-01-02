@@ -1,20 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig(({ mode }) => ({
-  plugins: [
-    react(),
-    {
-      name: 'legacy-entry',
-      transformIndexHtml: {
-        order: 'pre',
-        handler(html) {
-          return mode === 'legacy' ? html.replace('/src/atlas/main.jsx', '/src/main.tsx') : html;
-        },
-      },
-    },
-  ],
-  publicDir: mode === 'legacy' ? 'public' : false,
+export default defineConfig({
+  plugins: [react()],
+  publicDir: false,
   server: {
     port: 5173,
     strictPort: true,
@@ -22,11 +11,6 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     target: 'es2022',
-    outDir: mode === 'legacy' ? 'dist-legacy' : 'dist',
-    rollupOptions: {
-      output: {
-        manualChunks: (id: string) => (id.includes('maplibre-gl') ? 'map' : undefined),
-      },
-    },
+    outDir: 'dist',
   },
-}));
+});

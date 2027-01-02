@@ -1,5 +1,9 @@
+/**
+ * 墨卡托投影与国家多边形预处理模块：
+ * 预计算所有国家/地区边界的 Path2D、包围盒及最大连续陆地几何中心（用于国旗落点）。
+ */
 import { within } from './shared.jsx';
-import { allDestinations } from '../destinations.ts';
+import { allDestinations } from '../destinationDirectory.ts';
 import { RES } from './resources.jsx';
 
 const pi = Math.PI,

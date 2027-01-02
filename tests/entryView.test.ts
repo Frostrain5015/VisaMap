@@ -73,8 +73,22 @@ test('pass-silent hides satisfied passport validity, internal checks, and dedupl
   const view = buildEntryView(
     samplePath(),
     'free',
-    [{ id: 'src-my', title: '马来西亚移民局 · 中国公民免签 FAQ', url: 'https://example.com', kind: 'official' }],
-    { setId: 'MY', usedDays: 7, maxDays: 90, windowKind: 'rolling', windowValue: 180, hasPrior: false },
+    [
+      {
+        id: 'src-my',
+        title: '马来西亚移民局 · 中国公民免签 FAQ',
+        url: 'https://example.com',
+        kind: 'official',
+      },
+    ],
+    {
+      setId: 'MY',
+      usedDays: 7,
+      maxDays: 90,
+      windowKind: 'rolling',
+      windowValue: 180,
+      hasPrior: false,
+    },
   );
   assert.equal(view.stayLimit, '最多停留 30 天');
   assert.equal(view.quotaNotice, null);
@@ -86,12 +100,14 @@ test('pass-silent hides satisfied passport validity, internal checks, and dedupl
 });
 
 test('shows dynamic quota warning only when prior history brings total near limit', () => {
-  const view = buildEntryView(
-    samplePath(),
-    'free',
-    [],
-    { setId: 'MY', usedDays: 76, maxDays: 90, windowKind: 'rolling', windowValue: 180, hasPrior: true },
-  );
+  const view = buildEntryView(samplePath(), 'free', [], {
+    setId: 'MY',
+    usedDays: 76,
+    maxDays: 90,
+    windowKind: 'rolling',
+    windowValue: 180,
+    hasPrior: true,
+  });
   assert.equal(view.quotaNotice, '180 天内将累计停留 76 天（上限 90 天）');
   assert.deepEqual(view.details, []);
 });

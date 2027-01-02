@@ -1,3 +1,7 @@
+/**
+ * 目的地海报轮播卡片（Hero）与全屏画廊（Gallery）组件：
+ * 支持滑动切换、View Transitions 过渡动画以及城市/国家海报索引浏览。
+ */
 import { useState, useRef, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { Icon, icon } from './art.jsx';

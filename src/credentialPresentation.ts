@@ -1,3 +1,4 @@
+/** 证件名称与入境材料要求文案生成工具，供策略包构建脚本使用 */
 import type { Destination, TravelPurpose, Passport } from './domain';
 import { PURPOSE_LABELS } from './domain';
 import { isSchengenCountry, SCHENGEN_SOURCE } from './schengen';
@@ -38,40 +39,17 @@ export function credentialRequirement(
       name: `${destination.code === 'HK' ? '香港' : '澳门'}签注`,
       description: '需取得适用的签注',
     };
-  if (passport?.type === 'hksar' && destination.code === 'CN')
-    return {
-      name: '港澳居民来往内地通行证（回乡证）',
-      flagCode: 'CN',
-      description: 'HKSAR 护照本身不能用于入境中国大陆，须使用回乡证或中华人民共和国旅行证。',
-      source: {
-        title: '中华人民共和国出入境管理局',
-        url: 'https://s.nia.gov.cn/',
-      },
-    };
-  if (passport?.type === 'hksar' && destination.code === 'MO')
-    return {
-      name: '澳门入境许可（HKPIC 或护照过境）',
-      flagCode: 'MO',
-      description:
-        '香港永久性居民身份证或香港回港证可适用最长1年逗留；香港特区护照仅适用最多7天的过境路径。',
-      source: {
-        title: '澳门治安警察局：入境许可',
-        url: 'https://www.gov.mo/zh-hant/services/ps-1474/',
-      },
-    };
-  if (passport?.type === 'hksar' && destination.code === 'TW')
-    return {
-      name: '港澳居民入台许可',
-      description: '需取得适用于港澳居民的入台许可。',
-      applicationMethod: '符合网签资格的港澳居民可在线申请入台许可；其他申请方式按居民资格确定。',
-    };
   const name = `${destination.name}${PURPOSE_LABELS[purpose].replace(' / ', '与')}签证`;
   const applicationMethod =
     destination.base === 'evisa' && destination.policy?.purposes.includes(purpose)
       ? '根据该国政策，签证申请方式为出发前在线申请电子签证。'
       : undefined;
   if (destination.code === 'TW')
-    return { name: '台湾观光入台证', description: '需取得适用于当前入境目的的入台证。' };
+    return {
+      name: '台湾观光入台证',
+      description:
+        '目前大陆暂停签发普通居民大通证个人旅游签注，台湾亦暂停审批普通大陆居民观光入台证，仅限具境外长期居留资格者持中国护照与入台证自境外飞台入境。',
+    };
   if (destination.base === 'permit')
     return {
       name: `${destination.name}旅行许可`,

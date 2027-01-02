@@ -534,3 +534,23 @@ test('batch response parser rejects malformed targets and bounded history evalua
   );
   assert.ok(performance.now() - before < 1000);
 });
+
+test('visa-free and non-advance routes never attach visa credentialRequirement (SG regression)', () => {
+  for (const route of bundle.routes) {
+    if (route.kind !== 'advance_application') {
+      assert.equal(
+        route.credentialRequirement,
+        undefined,
+        `Unexpected credentialRequirement on ${route.kind} route ${route.id}`,
+      );
+    }
+  }
+  const a = fixture();
+  a.preferences.trip = { entryOn: '2027-01-10', exitOn: '2027-01-15', purposeId: 'tourism' };
+  const freePath = evaluateRoutes(bundle, a, ['SG'], a.preferences.selectedDocumentIds).find(
+    (p) => p.destinationId === 'SG' && p.kind === 'visa_free',
+  );
+  assert.ok(freePath);
+  assert.equal(freePath.state, 'eligible');
+  assert.equal(freePath.credentialRequirement, undefined);
+});

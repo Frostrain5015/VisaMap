@@ -1,3 +1,4 @@
+/** 申根区 90/180 天滚动停留额度辅助判定函数 */
 import type { Destination, Visa } from './domain';
 import { resolveVisaType } from './visaTypes';
 

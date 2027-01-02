@@ -1,3 +1,4 @@
+/** 评估引擎 v2 响应结构运行时校验器 */
 import { object } from '../model/v2';
 import type { EligibilityV2Response } from './contracts';
 export function parseEligibilityResponse(value: unknown): EligibilityV2Response | null {

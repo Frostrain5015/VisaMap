@@ -1,3 +1,7 @@
+/**
+ * 目的地矢量海报延迟加载组件：
+ * 按需异步加载对应城市或国家的 SVG 海报资源并处理占位过渡。
+ */
 import { useEffect, useRef, useState } from 'react';
 import { Print } from './art.jsx';
 import './prints.css';

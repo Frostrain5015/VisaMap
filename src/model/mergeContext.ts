@@ -1,3 +1,4 @@
+/** 多来源工作区上下文合并工具（用于旧版导入） */
 import type { AppData } from '../domain';
 import type { ArchiveV2 } from './v2';
 import { parseArchiveV2 } from './v2';

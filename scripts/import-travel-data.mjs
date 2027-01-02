@@ -109,7 +109,7 @@ for (const row of china) {
     passportValidityFrom: 'entry',
     conditions: ['适用于普通护照的短期旅游基础查询；口岸、居住地、费用及材料需向官方确认。'],
     tourismReminders: [],
-    description: '外部数据集提供的基础分类，尚未在 VisaMap 中逐条进行官方核对。',
+    description: '外部数据集提供的基础分类，尚未在 Tropic 中逐条进行官方核对。',
     sources: [
       {
         title: 'VisaChecker 开放数据集 · 中国护照记录',
@@ -263,7 +263,7 @@ const snapshot = {
   sourceVersion: '2026-08-11',
   integratedOn: '2026-12-31',
   attribution:
-    'Visa Requirements Dataset, VisaChecker.org, CC BY 4.0, version 2026-08-11. China rows extracted, normalized and supplemented by VisaMap; changes recorded separately.',
+    'Visa Requirements Dataset, VisaChecker.org, CC BY 4.0, version 2026-08-11. China rows extracted, normalized and supplemented by Tropic; changes recorded separately.',
   repository: policyRepo,
   commit: policyCommit,
   license: 'CC BY 4.0',

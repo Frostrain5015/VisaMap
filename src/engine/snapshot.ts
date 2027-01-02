@@ -1,3 +1,4 @@
+/** 从工作区快照构建评估输入并批量计算全部目的地资格的基准入口 */
 import { evaluateRoutes } from './evaluate';
 import type { EligibilityV2Response, PolicyBundle } from './contracts';
 import type { ArchiveV2 } from '../model/v2';

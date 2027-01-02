@@ -1,3 +1,4 @@
+/** 历史出入境记录汇总与已探索国家统计辅助函数 */
 import type { AppData, Visa } from './domain';
 import type { ArchiveV2, Stay } from './model/v2';
 import { allDestinations, findDestination } from './destinations';

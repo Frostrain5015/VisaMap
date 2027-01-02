@@ -171,33 +171,6 @@
       ],
       "prominentNote": 0
     },
-    "hksar:MO": {
-      "facts": [
-        {
-          "code": "journey.mo-hksar-transit",
-          "message": "仅凭特区护照经澳门过境前往第三地，且持目的地有效入境资格"
-        }
-      ]
-    },
-    "hksar:AO": {
-      "quota": {
-        "setId": "AO",
-        "maxDays": 90,
-        "window": {
-          "kind": "calendar-year"
-        }
-      }
-    },
-    "hksar:ZM": {
-      "quota": {
-        "setId": "ZM",
-        "maxDays": 90,
-        "window": {
-          "kind": "rolling-months",
-          "months": 12
-        }
-      }
-    },
     "ordinary:AG": {
       "quota": {
         "setId": "AG",
@@ -401,7 +374,7 @@
       "facts": [
         {
           "code": "journey.tw-overseas-departure",
-          "message": "从中国大陆境外飞往台湾，且符合海外大陆居民观光许可条件"
+          "message": "从中国大陆境外（如香港或第三国）飞往台湾，且具备境外长期居留观光入台证资格"
         }
       ]
     }

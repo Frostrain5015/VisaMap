@@ -1,5 +1,6 @@
+/** 入境评估结果前端排序与展示模型：决定默认推荐路径与列表可达状态 */
 import type { AppData, Eligibility } from './domain';
-import { STATUS } from './domain';
+import { STATUS } from './atlasHelpers';
 import type { EvaluatedPath } from './engine/contracts';
 
 // An unverified age exception or an expired waiver must not hide a current visa route.

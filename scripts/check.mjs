@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
-const checks = ['data:compile:check', 'test', 'typecheck:api', 'build', 'build:api'];
+const checks = ['data:guide:check', 'data:compile:check', 'test', 'build'];
 const npmCli = process.env.npm_execpath;
 if (!npmCli) {
   console.error('Run this script through npm run check.');

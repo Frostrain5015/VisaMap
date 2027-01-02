@@ -1,12 +1,35 @@
+/**
+ * 交互式地图主控制器（Canvas 底图 + 矢量街道瓦片 + DOM 国旗与城市点标）：
+ * 负责相机动画、缩放与边界约束、状态同步、悬浮提示及每帧合成绘制调度。
+ */
 import { RES } from './resources.jsx';
-import { allDestinations, flagCodeFor } from '../destinations.ts';
-import { find, flagURL, shortName, within, small, day, nameOf, reduce, colors } from './shared.jsx';
+import { allDestinations } from '../destinationDirectory.ts';
+import {
+  find,
+  flagURL,
+  shortName,
+  within,
+  small,
+  day,
+  nameOf,
+  reduce,
+  regionalChildrenByParent,
+} from './shared.jsx';
 import { StreetTiles } from './tiles';
-import { paintStreets, streetNames, soften } from './streets.jsx';
-import { project, unproj, proj, anchors, wrap, shapes, shapesByCode, pi } from './geometry.jsx';
-import { featuredBy, features, mapTowns, siteKey } from './catalog.jsx';
+import { paintStreets } from './streets.jsx';
+import { project, unproj, proj, anchors, wrap, shapes, shapesByCode } from './geometry.jsx';
+import { featuredBy } from './catalog.jsx';
 import { journeyRoutes } from '../journeyMap.ts';
 import { trim } from './briefing.jsx';
+import { bindChartInput } from './chartInput.jsx';
+import { drawBaseMap, drawFavVeil, drawRoutes, drawLabelsAndScale } from './chartRender.jsx';
+import { flagFade, townFade, syncPins, plotPins, plotFlags } from './chartPins.jsx';
+import {
+  cnProvMinScale,
+  ensureCities,
+  ensureProvinces,
+  subscribeCnDivisions,
+} from './cnDivisions.jsx';
 const ordered = [
   ...new Set([
     'CN',
@@ -64,7 +87,7 @@ const ordered = [
     ...RES.priority,
     ...allDestinations.map((d) => d.code),
   ]),
-].filter((c) => find(c) && flagURL(c));
+].filter((c) => find(c) && !find(c)?.parentCode && flagURL(c));
 const seas = [
   ['太 平 洋', 155, 16],
   ['印 度 洋', 78, -7],
@@ -103,8 +126,17 @@ class Atlas {
     this.ready = false;
     this.selected = '';
     this.hover = '';
+    this.hoverCn = null;
+    this.cnProv = null;
+    this.userLoc = null;
+    this.locNode = document.createElement('div');
+    this.locNode.className = 'geoLocDot';
+    this.locNode.hidden = true;
+    this.locNode.setAttribute('aria-hidden', 'true');
+    flags.append(this.locNode);
     this.cache = {};
     this.mode = 'explore';
+    this.unsubCn = subscribeCnDivisions(this.repaint);
     const listen = (el, ev, fn, op = {}) =>
       el.addEventListener(ev, fn, { signal: this.ev.signal, ...op });
     this.resize = () => {
@@ -159,140 +191,10 @@ class Atlas {
       });
       listen(b, 'blur', () => this.hideTip());
     }
-    const pointer = (e) => [e.clientX, e.clientY];
-    const pinch = () => {
-      const [[x, y], [u, v]] = Array.from(this.keys.values());
-      return [(x + u) / 2, (y + v) / 2, Math.hypot(u - x, v - y)];
-    };
-    for (const layer of [canvas, flags])
-      listen(layer, 'pointerdown', (e) => {
-        this.downPin = e.target.closest('.geoPin')?.dataset.pin;
-        this.downCode = e.target.closest('.marker')?.dataset.code;
-        if (e.button !== 0) return;
-        canvas.setPointerCapture(e.pointerId);
-        this.stop();
-        this.hideTip();
-        this.keys.set(e.pointerId, pointer(e));
-        canvas.classList.add('moving');
-        this.start = pointer(e);
-        this.drag = this.keys.size > 1;
-        if (this.keys.size >= 2) this.touch = pinch();
-      });
-    for (const layer of [flags, canvas])
-      listen(layer, 'pointermove', (e) => {
-        const [x, y] = pointer(e);
-        if (!this.keys.has(e.pointerId)) {
-          if (!this.picking && e.pointerType === 'mouse' && !this.keys.size && !this.frame) {
-            this.cursor = [x, y];
-            this.showTip(this.hit(x, y), [x, y]);
-          }
-          return;
-        }
-        const [u, v] = this.keys.get(e.pointerId);
-        this.keys.set(e.pointerId, [x, y]);
-        if (!this.drag && Math.hypot(x - this.start[0], y - this.start[1]) < 4) return;
-        this.drag = true;
-        if (this.keys.size > 1) {
-          const [a, b, len] = pinch(),
-            [ox, oy, old] = this.touch;
-          this.adjust(len / Math.max(old, 1), ox, oy, a, b);
-          this.touch = [a, b, len];
-        } else this.adjust(1, u, v, x, y);
-      });
-    const release = (e) => {
-      if (!this.keys.has(e.pointerId)) return;
-      this.keys.delete(e.pointerId);
-      if (!this.keys.size) {
-        canvas.classList.remove('moving');
-        this.repaint();
-        if (!this.drag && e.type === 'pointerup') {
-          const [tapX, tapY] = pointer(e);
-          const landmark = this.landmarks?.find(
-            (p) => Math.abs(tapX - p.x) < p.half + 5 && Math.abs(tapY - p.y + 8) < 15,
-          );
-          if (landmark && this.mode !== 'trip' && !this.downPin) {
-            const { x, y, text } = landmark,
-              { lng, lat, s } = this.cam;
-            this.call.current.pin({
-              lng: wrap(lng + (x - this.w / 2) / s, 0),
-              lat: unproj(lat - (y - this.h / 2) / s),
-              code: this.hit(x, y, true),
-              city: text,
-            });
-            return;
-          }
-          if (this.picking) {
-            const [x, y] = pointer(e);
-            const { lng, lat, s } = this.cam;
-            this.fly(
-              { lng: lng + (x - this.w / 2) / s, lat: lat - (y - this.h / 2) / s, s },
-              true,
-              230,
-              true,
-            );
-            return;
-          }
-          if (this.downPin) {
-            this.pins.find((p) => p.key === this.downPin)?.action();
-            return;
-          }
-          if (this.mode === 'plan' && this.cam.s >= 1500) {
-            const [x, y] = pointer(e),
-              { lng, lat, s } = this.cam;
-            this.call.current.pin({
-              lng: wrap(lng + (x - this.w / 2) / s, 0),
-              lat: unproj(lat - (y - this.h / 2) / s),
-              code: this.hit(x, y),
-              city: '',
-            });
-            return;
-          }
-          const code = this.downCode || this.hit(...pointer(e));
-          if (code) this.pick(code);
-          else this.call.current.blank();
-        }
-      }
-    };
-    for (const layer of [flags, canvas]) {
-      listen(layer, 'pointerup', release);
-      listen(layer, 'pointercancel', release);
-    }
-    listen(canvas, 'pointerleave', () => this.hideTip());
-    for (const wheelTarget of [canvas, flags])
-      listen(
-        wheelTarget,
-        'wheel',
-        (e) => {
-          e.preventDefault();
-          this.hideTip();
-          this.zoom(
-            Math.exp(
-              -within(e.deltaY * (e.deltaMode ? 15 : 1), -320, 320) * (e.ctrlKey ? 0.009 : 0.0026),
-            ),
-            e.clientX,
-            e.clientY,
-            true,
-          );
-        },
-        { passive: false },
-      );
-    listen(canvas, 'keydown', (e) => {
-      if (['+', '=', '-', '_'].includes(e.key))
-        this.zoom(['+', '='].includes(e.key) ? 1.45 : 1 / 1.45);
-      else if (e.key.startsWith('Arrow')) {
-        e.preventDefault();
-        this.stop();
-        this.adjust(
-          1,
-          0,
-          0,
-          e.key === 'ArrowLeft' ? 82 : e.key === 'ArrowRight' ? -82 : 0,
-          e.key === 'ArrowUp' ? 82 : e.key === 'ArrowDown' ? -82 : 0,
-        );
-      }
-    });
+    bindChartInput(this, canvas, flags, listen);
   }
   dispose() {
+    this.unsubCn?.();
     this.tiles.dispose();
     cancelAnimationFrame(this.paintFrame);
     this.ev.abort();
@@ -303,6 +205,23 @@ class Atlas {
   pick(code) {
     this.hideTip();
     this.call.current.pick(code);
+  }
+  pickCn(cnHit) {
+    this.hideTip();
+    if (cnHit.level === 'city') this.call.current.pickCnCity?.(cnHit.item);
+    else this.call.current.pickCnProvince?.(cnHit.item);
+  }
+  focusBounds(bounds, minScale = 12, maxScale = 72) {
+    if (!bounds || !this.ready) return;
+    const z = this.zone;
+    const dx = Math.max(0.5, bounds.maxX - bounds.minX);
+    const dy = Math.max(0.5, bounds.maxY - bounds.minY);
+    const s = within(Math.min((z.w * 0.78) / dx, (z.h * 0.78) / dy), minScale, maxScale);
+    this.fly(
+      this.center([(bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2], s),
+      true,
+      620,
+    );
   }
   centerPoint() {
     const c = this.goal || this.cam;
@@ -328,7 +247,7 @@ class Atlas {
           top + 40,
           this.h - (document.querySelector('#sheetSize')?.offsetHeight || panel.offsetHeight) - 24,
         );
-      else if (!panel.classList.contains('folded')) left = panel.offsetWidth + 42;
+      else left = panel.offsetWidth + 42;
     }
     if (this.zen) {
       left = 12;
@@ -343,11 +262,15 @@ class Atlas {
   }
   initial() {
     const zone = this.zone;
+    if (this.mode === 'explore' && this.exploreScope === 'cn') {
+      return this.center([104.2, proj(35.8)], Math.min(zone.w / 62, zone.h / 46));
+    }
     let s = small() ? Math.max(this.w / 63, zone.h / 96) : Math.min(zone.w / 85, zone.h / 61);
     if (this.mode === 'trip')
       s = small() ? Math.min(this.w / 53, zone.h / 54) : Math.min(zone.w / 71, zone.h / 61);
     if (this.mode === 'plan' && this.line?.length) {
-      const pts = this.line.map((t) => project([t.lng, t.lat])),
+      const points = this.homeCity ? [this.homeCity, ...this.line] : this.line;
+      const pts = points.map((t) => project([t.lng, t.lat])),
         u = pts.map((t) => t[0]),
         v = pts.map((t) => t[1]),
         hi = Math.max(...u),
@@ -393,6 +316,52 @@ class Atlas {
       this.fly(this.center([137.5, proj(37.65)], Math.min(z.w / 16, z.h / 16.4)), motion, 670);
       return;
     }
+    if (code === 'CN') {
+      ensureProvinces();
+      if (this.cnProv) {
+        ensureCities();
+        const b = this.cnProv;
+        const z = this.zone;
+        const dx = Math.max(0.5, b.maxX - b.minX);
+        const dy = Math.max(0.5, b.maxY - b.minY);
+        const s = within(Math.min((z.w * 0.78) / dx, (z.h * 0.78) / dy), 16, 68);
+        this.fly(this.center([(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2], s), motion, 620);
+        return;
+      }
+      const z = this.zone;
+      this.fly(
+        this.center(
+          [104.5, proj(35.6)],
+          Math.max(cnProvMinScale(this) * 1.15, Math.min(z.w / 58, z.h / 40)),
+        ),
+        motion,
+        650,
+      );
+      return;
+    }
+    if (regionalChildrenByParent.has(code)) {
+      const codes = [code, ...(regionalChildrenByParent.get(code) || []).map((x) => x.code)];
+      let minX = Infinity,
+        maxX = -Infinity,
+        minY = Infinity,
+        maxY = -Infinity;
+      for (const id of codes) {
+        for (const sh of shapesByCode.get(id) || []) {
+          minX = Math.min(minX, sh.minX);
+          maxX = Math.max(maxX, sh.maxX);
+          minY = Math.min(minY, sh.minY);
+          maxY = Math.max(maxY, sh.maxY);
+        }
+      }
+      if (minX < maxX && minY < maxY) {
+        const z = this.zone;
+        const dx = Math.max(1.2, maxX - minX);
+        const dy = Math.max(1.2, maxY - minY);
+        const s = within(Math.min((z.w * 0.78) / dx, (z.h * 0.78) / dy), 12, 120);
+        this.fly(this.center([(minX + maxX) / 2, (minY + maxY) / 2], s), motion, 650);
+        return;
+      }
+    }
     if (this.cards?.length) {
       const pts = this.cards
         .slice(0, Math.max(1, Math.min(6, featuredBy(code).length || 5)))
@@ -418,37 +387,69 @@ class Atlas {
     }
     if (!a) return;
     const d = find(code);
-    const s = this.city
-      ? this.city.poi
-        ? 185
-        : small()
-          ? 18
-          : 32
-      : within(((512 * 2 ** d.zoom) / 360) * (small() ? 0.62 : 1), small() ? 9 : 14, 120);
+    const s = within(((512 * 2 ** d.zoom) / 360) * (small() ? 0.62 : 1), small() ? 9 : 14, 120);
     this.fly(this.center(project(a), s), motion);
   }
+  // === 同步 React 状态并触发对应相机与过渡动画 ===
   sync(state) {
     const change = this.mode !== state.mode,
       old = this.selected,
       wasZen = this.zen,
-      oldFold = this.fold,
       oldStage = this.stage,
       oldCity = this.city,
-      oldItin = this.line;
+      oldItin = this.line,
+      oldCnProv = this.cnProv,
+      oldFavView = Boolean(this.favView);
     if (change && this.ready) this.cache[this.mode] = { ...this.cam };
+    const targetBlend = state.mode === 'trip' ? 1 : 0;
+    if (this.tripBlend == null) this.tripBlend = targetBlend;
+    if (change && this.ready && !reduce() && this.tripBlend !== targetBlend) {
+      this.styleAnim = {
+        from: this.tripBlend,
+        to: targetBlend,
+        t0: performance.now(),
+        duration: 440,
+      };
+    } else if (!this.ready || reduce()) {
+      this.tripBlend = targetBlend;
+      this.styleAnim = null;
+    }
+    const targetFav = state.favView ? 1 : 0;
+    if (this.favBlend == null) this.favBlend = targetFav;
+    if (
+      oldFavView !== Boolean(state.favView) &&
+      this.ready &&
+      !reduce() &&
+      this.favBlend !== targetFav
+    ) {
+      this.favAnim = {
+        from: this.favBlend,
+        to: targetFav,
+        t0: performance.now(),
+        duration: 380,
+      };
+    } else if (!this.ready || reduce()) {
+      this.favBlend = targetFav;
+      this.favAnim = null;
+    }
     Object.assign(this, state);
     this.pinSignature = null;
-    if (this.mode !== 'explore') this.syncPins();
+    if (this.mode !== 'explore' || this.citySelect || this.favView) this.syncPins();
     this.hideTip();
     this.visited = new Set(
       this.trips.filter((t) => t.start <= day).map((t) => find(t.code)?.parentCode ?? t.code),
     );
-    const viewAnchors = new Map(anchors);
-    if (this.city) viewAnchors.set(this.selected, [this.city.lng, this.city.lat]);
-    this.routeData = journeyRoutes(
-      { visitedIds: [...this.visited], residenceId: 'CN' },
-      viewAnchors,
-    ).features;
+    // 仅在无常住地兜底的已走过模式下才需要基于国家锚点生成历史航线
+    if (this.mode === 'trip' && !this.homeCity) {
+      const viewAnchors = new Map(anchors);
+      if (this.city) viewAnchors.set(this.selected, [this.city.lng, this.city.lat]);
+      this.routeData = journeyRoutes(
+        { visitedIds: [...this.visited], residenceId: 'CN' },
+        viewAnchors,
+      ).features;
+    } else {
+      this.routeData = [];
+    }
     for (const [code, b] of this.nodes) {
       b.classList.toggle('chosen', code === this.selected);
       b.classList.toggle(
@@ -474,12 +475,23 @@ class Atlas {
       this.target('');
       return;
     }
-    if (this.returnTo) {
-      if (!this.selected) this.restore = null;
-      const dest = this.returnTo;
-      this.returnTo = null;
-      this.fly(dest, true, 600);
-      return;
+    if (oldFavView !== Boolean(this.favView)) {
+      if (this.favView) {
+        this.favReturnCam = { ...(this.goal || this.cam) };
+        this.world();
+        return;
+      }
+      const retCam = this.favReturnCam;
+      this.favReturnCam = null;
+      if (
+        !change &&
+        old === this.selected &&
+        this.city === oldCity &&
+        oldCnProv?.adcode === this.cnProv?.adcode
+      ) {
+        this.fly(retCam ?? this.initial());
+        return;
+      }
     }
     if (change) {
       this.restore = null;
@@ -494,7 +506,11 @@ class Atlas {
     if (this.mode === 'plan' && !this.selected && oldItin !== this.line) {
       this.fly(this.initial());
       this.restore = null;
-    } else if (old !== this.selected || this.city !== oldCity) {
+    } else if (
+      old !== this.selected ||
+      this.city !== oldCity ||
+      oldCnProv?.adcode !== this.cnProv?.adcode
+    ) {
       if (this.selected) {
         if (!old) this.restore = { ...(this.goal || this.cam) };
         this.target(this.selected);
@@ -502,41 +518,62 @@ class Atlas {
         this.fly(this.restore ?? this.initial());
         this.restore = null;
       }
-    } else if (wasZen !== this.zen || oldFold !== this.fold || this.stage !== oldStage) {
+    } else if (wasZen !== this.zen || this.stage !== oldStage) {
       if (this.selected) this.target(this.selected);
       else if (this.mode === 'plan') this.fly(this.initial());
       else this.draw();
     } else this.draw();
   }
   status(c) {
+    const row = this.info.rows.get(c);
     return this.mode === 'plan'
       ? this.line.some((t) => t.code === c)
-        ? '查看这站'
-        : '添加一站'
+        ? '查看行程'
+        : '添加到行程'
       : this.mode === 'trip'
-        ? c === 'CN'
-          ? '常驻地'
-          : this.visited.has(c)
-            ? '已到访'
-            : '还没有旅迹'
-        : this.info.rows.get(c)?.label || '暂无数据';
+        ? this.visited.has(c)
+          ? '已到访'
+          : '还没有旅迹'
+        : c === 'CN'
+          ? '国内'
+          : (row?.partialFree ? row.listLabel : row?.label) || '暂无数据';
   }
   tone(c) {
+    const isHome = this.homeCity && this.homeCity.code === c;
+    const row = this.info.rows.get(c);
+    if (find(c)?.parentCode) {
+      if (this.mode === 'plan') return this.line.some((z) => z.code === c) ? 'free' : 'paper';
+      if (this.mode === 'trip') return this.visited.has(c) ? 'visited' : 'paper';
+      if (row && (row.state === 'free' || (row.state === 'pending' && row.p?.kind === 'visa_free')))
+        return 'free';
+      return row?.state || 'unknown';
+    }
     return this.mode === 'plan'
-      ? this.line.some((z) => z.code === c)
-        ? 'free'
-        : 'paper'
+      ? isHome
+        ? 'origin'
+        : this.line.some((z) => z.code === c)
+          ? 'free'
+          : 'paper'
       : this.mode === 'trip'
-        ? c === 'CN'
+        ? isHome
           ? 'origin'
           : this.visited.has(c)
             ? 'visited'
             : 'paper'
-        : this.info.rows.get(c)?.state || 'unknown';
+        : c === 'CN'
+          ? 'home'
+          : row?.state || 'unknown';
   }
   world() {
     this.hideTip();
     this.fly(this.center([5, proj(20)], Math.min(this.zone.w / 344, this.zone.h / 184)));
+  }
+  /** 将地图平滑聚焦至用户当前定位坐标（若当前比例尺已更精细则保持不变） */
+  focusPoint(lng, lat, minScale = small() ? 75 : 115) {
+    if (!this.ready) return;
+    this.hideTip();
+    const targetScale = Math.max(this.cam?.s || 0, minScale);
+    this.fly(this.center(project([lng, lat]), targetScale), true, 680);
   }
   zoom(factor, x = this.zone.x, y = this.zone.y, wheel = false) {
     const start = this.goal && this.wheelFlight ? this.goal : this.cam;
@@ -581,9 +618,6 @@ class Atlas {
   fly(dest, motion = true, ms = 550, quick = false) {
     this.stop();
     this.hideTip();
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
-    this.progress = 1;
     if (!this.cam || !motion || reduce()) {
       this.cam = dest;
       this.draw();
@@ -696,8 +730,21 @@ class Atlas {
     }
     return null;
   }
+  /** 统一更新并定位地图悬浮提示浮层，自动避让画布四边 */
+  positionTip(label, point) {
+    const [x, y] = point;
+    this.c.style.cursor = 'pointer';
+    const title = document.createElement('b');
+    title.textContent = label;
+    this.pop.replaceChildren(title);
+    this.pop.hidden = false;
+    this.pop.style.left =
+      within(x, this.pop.offsetWidth / 2 + 9, this.w - this.pop.offsetWidth / 2 - 9) + 'px';
+    this.pop.style.top = (y < 104 ? y + 38 + this.pop.offsetHeight : y - 24) + 'px';
+  }
   showTip(code, point) {
     if (
+      this.favView ||
       this.cam?.s > 195 ||
       (this.mode === 'explore' && this.flagFade() < 0.35) ||
       !code ||
@@ -708,42 +755,74 @@ class Atlas {
       this.hideTip();
       return;
     }
+    if (this.hoverCn) {
+      this.hoverCn = null;
+      this.queue();
+    }
     if (!point) {
       const stop = this.mode === 'plan' && this.line.find((t) => t.code === code);
       point = this.xy(stop ? [stop.lng, stop.lat] : anchors.get(code));
     }
-    const [x, y] = point;
     if (code !== this.hover) {
       this.hover = code;
-      this.c.style.cursor = 'pointer';
-      const title = document.createElement('b'),
-        desc = document.createElement('span');
-      title.textContent = trim(shortName(code));
-      desc.textContent = this.status(code);
-      this.pop.replaceChildren(title, desc);
-      this.pop.hidden = false;
       this.queue();
     }
-    this.pop.style.left =
-      within(x, this.pop.offsetWidth / 2 + 9, this.w - this.pop.offsetWidth / 2 - 9) + 'px';
-    this.pop.style.top = (y < 104 ? y + 38 + this.pop.offsetHeight : y - 24) + 'px';
+    this.positionTip(trim(shortName(code)), point);
+  }
+  showCnTip(cnHit, point) {
+    if (this.favView || !cnHit || small() || this.keys.size || this.cam?.s > 195) {
+      this.hideTip();
+      return;
+    }
+    const prevCode = this.hoverCn?.item?.adcode;
+    const prevLevel = this.hoverCn?.level;
+    if (this.hover || prevCode !== cnHit.item.adcode || prevLevel !== cnHit.level) {
+      this.hover = '';
+      this.hoverCn = cnHit;
+      this.queue();
+    }
+    this.positionTip(cnHit.item.fullName || cnHit.item.name, point);
   }
   hideTip() {
-    if (!this.hover) return;
+    const hadHover = Boolean(this.hover || this.hoverCn);
     this.hover = '';
+    this.hoverCn = null;
     this.c.style.cursor = '';
     this.pop.hidden = true;
-    if (this.ready) this.queue();
+    if (hadHover && this.ready) this.queue();
   }
   draw() {
+    if (this.styleAnim) {
+      const k = within((performance.now() - this.styleAnim.t0) / this.styleAnim.duration, 0, 1);
+      const ease = k * k * (3 - 2 * k);
+      this.tripBlend = this.styleAnim.from + (this.styleAnim.to - this.styleAnim.from) * ease;
+      if (k >= 1) {
+        this.tripBlend = this.styleAnim.to;
+        this.styleAnim = null;
+      } else {
+        this.queue();
+      }
+    }
+    if (this.favAnim) {
+      const k = within((performance.now() - this.favAnim.t0) / this.favAnim.duration, 0, 1);
+      const ease = k * k * (3 - 2 * k);
+      this.favBlend = this.favAnim.from + (this.favAnim.to - this.favAnim.from) * ease;
+      if (k >= 1) {
+        this.favBlend = this.favAnim.to;
+        this.favAnim = null;
+      } else {
+        this.queue();
+      }
+    }
     const { ctx: g, cam: c, w, h, dpr: r } = this,
       trip = this.mode === 'trip',
+      blend = this.tripBlend ?? (trip ? 1 : 0),
       s = c.s;
-    const south = -proj(85),
-      north = proj(85),
+    const south = -proj(62),
+      north = proj(83),
       halfH = h / 2 / s;
     if (small()) {
-      c.lat = within(c.lat, south - h / 6 / s, north + h / 6 / s);
+      c.lat = within(c.lat, -proj(85) - h / 6 / s, proj(85) + h / 6 / s);
     } else if (north - south >= h / s) {
       c.lat = within(c.lat, south + halfH, north - halfH);
     } else {
@@ -754,14 +833,6 @@ class Atlas {
       right = c.lng + w / 2 / s,
       top = c.lat + h / 2 / s,
       bottom = c.lat - h / 2 / s;
-    g.setTransform(r, 0, 0, r, 0, 0);
-    g.clearRect(0, 0, w, h);
-    const gradient = g.createLinearGradient(0, 0, 0.26 * w, h);
-    gradient.addColorStop(0, trip ? '#ede2c8' : '#d5ebee');
-    gradient.addColorStop(0.55, trip ? '#f1e9d4' : '#bbdfea');
-    gradient.addColorStop(1, trip ? '#e8dbbd' : '#9fcfe1');
-    g.fillStyle = gradient;
-    g.fillRect(0, 0, w, h);
     const step =
       s < 1.8
         ? 45
@@ -778,164 +849,16 @@ class Atlas {
                   : s < 140
                     ? 1
                     : 0.5;
-    g.strokeStyle = trip ? '#8e734922' : '#397c9019';
-    g.lineWidth = 0.75;
-    g.beginPath();
-    for (let k = Math.ceil(left / step) * step; k < right; k += step) {
-      const x = (k - left) * s;
-      g.moveTo(x, 0);
-      g.lineTo(x, h);
-    }
-    for (let lat = -80; lat <= 85; lat += step) {
-      const y = (top - proj(lat)) * s;
-      if (y < 0 || y > h) continue;
-      g.moveTo(0, y);
-      g.lineTo(w, y);
-    }
-    g.stroke();
-    g.lineJoin = 'round';
-    const visible = [];
-    for (let off = Math.floor((left + 180) / 360) * 360; off < right + 180; off += 360) {
-      for (const f of shapes) {
-        if (f.maxY < bottom || f.minY > top || f.maxX + off < left || f.minX + off > right)
-          continue;
-        visible.push([f, off]);
-      }
-    }
-    const transform = (off) =>
-      g.setTransform(r * s, 0, 0, -r * s, (off - left) * s * r, top * s * r);
-    if (s > 5.8 && !this.keys.size) {
-      g.lineWidth = 3.8 / s;
-      g.strokeStyle = trip ? '#a48b4620' : '#497e8d19';
-      for (const [f, o] of visible) {
-        transform(o);
-        g.stroke(f.path);
-      }
-    }
-    for (const [f, o] of visible) {
-      transform(o);
-      const state = this.tone(f.code);
-      g.fillStyle = colors[state] || '#f7f1df';
-      g.fill(f.path, 'evenodd');
-      if (state === 'unknown' || state === 'excluded') {
-        if (!this.pattern) {
-          const tile = document.createElement('canvas');
-          tile.width = tile.height = 12;
-          const t = tile.getContext('2d');
-          t.strokeStyle = '#4a68652a';
-          t.lineWidth = 1.2;
-          t.beginPath();
-          t.moveTo(-1, 1);
-          t.lineTo(1, -1);
-          t.moveTo(0, 12);
-          t.lineTo(12, 0);
-          t.moveTo(11, 13);
-          t.lineTo(13, 11);
-          t.stroke();
-          this.pattern = g.createPattern(tile, 'repeat');
-        }
-        this.pattern.setTransform(new DOMMatrix().scale(0.45 / s, -0.45 / s));
-        g.fillStyle = this.pattern;
-        g.fill(f.path, 'evenodd');
-      }
-    }
-    for (const [f, o] of visible) {
-      transform(o);
-      g.strokeStyle = trip ? '#b8a47e' : '#9bafae';
-      g.lineWidth = 0.82 / s;
-      g.stroke(f.path);
-    }
-    for (const [f, o] of visible) {
-      if (f.code !== this.selected && f.code !== this.hover) continue;
-      transform(o);
-      const sel = f.code === this.selected;
-      g.strokeStyle = sel ? (trip ? '#81552b' : '#00675c') : '#365960';
-      g.lineWidth = (sel ? 2.1 : 1.4) / s;
-      g.fillStyle = sel ? '#28766d0d' : '#fff6';
-      g.fill(f.path, 'evenodd');
-      g.stroke(f.path);
-    }
-    g.setTransform(r, 0, 0, r, 0, 0);
+
+    drawBaseMap(this, g, c, w, h, r, left, right, top, bottom, step, trip, blend);
     const streets = paintStreets(this, g, c, w, h, r);
     document.getElementById('attr')?.classList.toggle('detailed', streets);
-    if (trip) {
-      g.setLineDash([5, 5]);
-      g.lineWidth = 1.65;
-      for (const feat of this.routeData) {
-        const code = feat.properties.destinationId;
-        g.strokeStyle = !this.selected || this.selected === code ? '#935d2ce6' : '#92572457';
-        g.beginPath();
-        for (const line of feat.geometry.coordinates) {
-          let last = null;
-          line.forEach((p) => {
-            const [x, y] = this.xy(p);
-            if (last === null || Math.abs(x - last) > 180 * s) g.moveTo(x, y);
-            else g.lineTo(x, y);
-            last = x;
-          });
-        }
-        g.stroke();
-      }
-      g.setLineDash([]);
-    }
-    if (this.mode === 'plan') {
-      g.lineCap = 'round';
-      const pts = this.line.map((p) => this.xy([p.lng, p.lat]));
-      for (let i = 1; i < pts.length; i++) {
-        const [x, y] = pts[i - 1],
-          [u, v] = pts[i];
-        if (Math.abs(u - x) > 180 * s) continue;
-        let cx = (u + x) / 2 - 0.2 * (v - y),
-          cy = (v + y) / 2 + 0.2 * (u - x);
-        g.beginPath();
-        g.moveTo(x, y);
-        g.quadraticCurveTo(cx, cy, u, v);
-        const pct = within((this.progress ?? 1) * (pts.length - 1) - i + 1, 0, 1);
-        if (pct < 1) {
-          const bx = x + (cx - x) * pct,
-            by = y + (cy - y) * pct,
-            dx = cx + (u - cx) * pct,
-            dy = cy + (v - cy) * pct;
-          const tipX = bx + (dx - bx) * pct,
-            tipY = by + (dy - by) * pct;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.quadraticCurveTo(bx, by, tipX, tipY);
-        }
-        g.lineWidth = 5;
-        g.strokeStyle = '#fff9ea';
-        g.stroke();
-        g.lineWidth = 2.5;
-        g.strokeStyle = '#d44720';
-        g.stroke();
-        if (pct < 0.5) continue;
-        g.save();
-        g.translate((x + u + 2 * cx) / 4, (y + v + 2 * cy) / 4);
-        g.rotate(Math.atan2(v - y, u - x));
-        g.fillStyle = '#d44720';
-        g.beginPath();
-        g.moveTo(9, 0);
-        g.lineTo(-6, 6);
-        g.lineTo(-3, 0);
-        g.lineTo(-6, -6);
-        g.closePath();
-        g.fill();
-        g.restore();
-      }
-      for (const [x, y] of pts) {
-        g.beginPath();
-        g.arc(x, y, 6, 0, 2 * pi);
-        g.fillStyle = '#fff';
-        g.fill();
-        g.beginPath();
-        g.arc(x, y, 3, 0, 2 * pi);
-        g.fillStyle = '#e54827';
-        g.fill();
-      }
-    }
+    drawRoutes(this, g, s, trip, blend);
+    drawFavVeil(this, g, w, h, r);
+
     const taken = [];
     const block = (x, y, m, n) => taken.push([x, y, m, n]);
-    for (const id of ['panel', 'brand', 'modes', 'accounts', 'rail', 'restore', 'attr', 'mini']) {
+    for (const id of ['panel', 'brand', 'modes', 'accounts', 'rail', 'attr']) {
       const e = document.getElementById(id);
       if (!e || !e.offsetHeight) continue;
       const box = e.getBoundingClientRect();
@@ -946,152 +869,66 @@ class Atlas {
         box.height / 2 + 5,
       );
     }
+    const uiBoxes = taken.slice();
+    const uiFree = (x, y, m, n) =>
+      x >= m &&
+      y >= n &&
+      x <= w - m &&
+      y <= h - n &&
+      !uiBoxes.some(([l, t, u, v]) => Math.abs(x - l) < m + u && Math.abs(y - t) < n + v);
     const free = (x, y, m, n) =>
       x >= m &&
       y >= n &&
       x <= w - m &&
       y <= h - n &&
       !taken.some(([l, t, u, v]) => Math.abs(x - l) < m + u && Math.abs(y - t) < n + v);
-    const flagFade = this.flagFade();
-    if (this.mode === 'explore' || this.mode === 'plan') this.syncPins();
-    const compactWorld = this.mode === 'explore' && this.townFade() < 0.15;
-    if (!compactWorld) this.plotPins(free, block);
-    const placed = new Set(),
-      details = s >= 23 && this.showNames;
-    const all =
-      this.mode === 'plan'
-        ? this.line.map((t) => t.code)
-        : trip
-          ? ['CN', ...this.visited]
-          : [...this.info.stats.addedIds, ...ordered];
-    const list = new Set([this.selected, ...all]);
-    const shown = new Set();
-    let ix = 0;
-    for (const code of list) {
-      if (this.mode === 'plan' || flagFade < 0.06) continue;
-      if (!code || !this.nodes.has(code)) continue;
-      const chosen = code === this.selected,
-        boost = this.info.stats.addedIds.includes(code);
-      if (
-        !chosen &&
-        !trip &&
-        s < 2 &&
-        ![
-          'CN',
-          'US',
-          'GB',
-          'AU',
-          'ZA',
-          'BR',
-          'RU',
-          'EG',
-          'IN',
-          'JP',
-          'CA',
-          'AR',
-          'TH',
-          'KE',
-        ].includes(code)
-      )
-        continue;
-      if (
-        !chosen &&
-        !trip &&
-        !boost &&
-        ((s < 5.5 && ix >= 31) || (s < 11 && ix >= 45) || (s < 20 && ix >= 76))
-      )
-        continue;
-      ix++;
-      const key = flagCodeFor(code);
-      if (placed.has(key) && !chosen) continue;
-      const b = this.nodes.get(code);
-      b.style.opacity = String(flagFade);
-      b.style.pointerEvents = flagFade > 0.35 ? 'auto' : 'none';
-      const stop = this.mode === 'plan' && this.line.find((t) => t.code === code);
-      const [x, y] = this.xy(
-        chosen && this.city
-          ? [this.city.lng, this.city.lat]
-          : stop
-            ? [stop.lng, stop.lat]
-            : anchors.get(code),
-      );
-      if (x < 4 || x > w - 4 || y < 6 || y > h - 6) continue;
-      const name =
-          chosen ||
-          (details && this.townFade() < 0.35) ||
-          (this.mode === 'plan' && (!small() || code !== 'SG' || this.line.length < 3)),
-        fw = small() ? 25 : s < 5.5 ? 25 : 31;
-      const m = name
-        ? Math.max(29, Math.min(98, b.lastChild.textContent.length * 7 + 10))
-        : fw / 2 + (s < 7 ? 8 : 11);
-      const halfH = name ? 29 : small() ? 17 : 20;
-      const nameOffset = name ? 10 : 0;
-      const spotPos = this.placeFlagOnLand(code, x, y, m, halfH, nameOffset, free);
-      if (!spotPos) {
-        if (!stop || !free(x, y, 20, 13)) continue;
-        block(x, y, 21, 16);
-        placed.add(key);
-        shown.add(code);
-        b.style.transform =
-          'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0) translate(-50%,-50%)';
-        b.classList.remove('withname');
-        b.hidden = false;
-        continue;
-      }
-      const [fx, fy] = spotPos;
-      block(fx, fy + nameOffset, m, name ? 30 : small() ? 17 : 20);
-      placed.add(key);
-      shown.add(code);
-      b.style.transform =
-        'translate3d(' + Math.round(fx) + 'px,' + Math.round(fy) + 'px,0) translate(-50%,-50%)';
-      b.classList.toggle('withname', name);
-      b.classList.toggle('tiny', s < 5.5);
-      b.hidden = false;
-    }
-    for (const [code, b] of this.nodes) if (!shown.has(code) && !b.hidden) b.hidden = true;
-    if (compactWorld) this.plotPins(free, block);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = trip ? '#8a794caa' : '#538599bb';
-    g.font = '500 ' + (small() ? 11 : 13) + 'px "AtlasSC","Microsoft YaHei", sans-serif';
-    this.landmarks = [];
-    if (streets) streetNames(this, g, streets, free, block);
-    if (s > 4.3 && !streets) {
-      for (let j = 0; j < seas.length; j++) {
-        if ((j >= 5 && s < 8.8) || (j === seas.length - 1 && s < 40)) continue;
-        const [title, x0, y0] = seas[j],
-          [x, y] = this.xy([x0, y0]),
-          label = title.replaceAll(' ', '　');
-        if (!free(x, y, label.length * 7, 13)) continue;
-        g.fillText(label, x, y);
-        block(x, y, label.length * 7, 16);
+
+    const fade = flagFade(this);
+    syncPins(this);
+    const compactWorld =
+      this.favView || (!this.citySelect && this.mode === 'explore' && townFade(this) < 0.15);
+    if (!compactWorld) plotPins(this, free, block, uiFree);
+    plotFlags(this, s, w, h, trip, ordered, fade, free, block);
+    if (compactWorld) plotPins(this, free, block, uiFree);
+    if (this.locNode) {
+      if (this.userLoc) {
+        const [lx, ly] = this.xy([this.userLoc.lng, this.userLoc.lat]);
+        const inBounds = lx >= -20 && lx <= w + 20 && ly >= -20 && ly <= h + 20;
+        this.locNode.hidden = !inBounds;
+        if (inBounds) {
+          this.locNode.style.transform =
+            'translate3d(' + Math.round(lx) + 'px,' + Math.round(ly) + 'px,0) translate(-50%,-50%)';
+        }
+      } else {
+        this.locNode.hidden = true;
       }
     }
-    if (!small() && s < 300) {
-      g.fillStyle = trip ? '#7f6935a1' : '#355f71aa';
-      g.font = '12px Voyage,sans-serif';
-      for (let k = Math.ceil(left / step) * step; k < right; k += step) {
-        const x = (k - left) * s;
-        const t = wrap(k, 0);
-        if (free(x, 13, 21, 9))
-          g.fillText(Math.abs(t) + '°' + (t === 0 ? '' : t > 0 ? 'E' : 'W'), x, 13);
-      }
-      for (let lat = -80; lat <= 85; lat += step) {
-        const y = (top - proj(lat)) * s;
-        if (free(w - 25, y, 21, 9))
-          g.fillText(Math.abs(lat) + '°' + (lat === 0 ? '' : lat > 0 ? 'N' : 'S'), w - 25, y);
-      }
-    }
-    const scale = document.querySelector('#scale');
-    if (scale) {
-      const km = 111.32 / Math.cosh((c.lat * pi) / 180) / s;
-      const dist =
-        [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
-          .filter((v) => v < km * 100)
-          .at(-1) ?? 1;
-      scale.style.width = dist / km + 'px';
-      scale.textContent = dist < 1 ? dist * 1000 + ' m' : dist + ' km';
-    }
+    drawLabelsAndScale(
+      this,
+      g,
+      c,
+      w,
+      left,
+      right,
+      top,
+      step,
+      s,
+      trip,
+      streets,
+      seas,
+      free,
+      block,
+      blend,
+    );
+  }
+  highlight(key) {
+    for (const [k, b] of this.pinNodes) b.classList.toggle('active', k === key);
+  }
+  flagFade() {
+    return flagFade(this);
+  }
+  syncPins() {
+    return syncPins(this);
   }
 }
 
@@ -1120,327 +957,5 @@ function cityFrame(m, city, town) {
   if (poi) return m.center(project([city.lng, city.lat]), Math.max(11800, s * 2.1));
   return m.center([(x1 + x2) / 2 + (small() ? 0.012 * (x2 - x1) : 0), (y1 + y2) / 2], s);
 }
-Atlas.prototype.highlight = function (key) {
-  for (const [k, b] of this.pinNodes) b.classList.toggle('active', k === key);
-};
-Atlas.prototype.flagFade = function () {
-  if (this.mode !== 'explore' && this.mode !== 'trip') return 1;
-  // Keep country flags visible until coarse map transitions into detailed city street tiles (s >= 112).
-  return 1 - soften(105, 195, this.cam.s);
-};
-Atlas.prototype.townFade = function () {
-  const s = this.cam.s;
-  if (this.selected && !this.place && this.cards.length) return soften(11, 16, s);
-  const start = small()
-    ? Math.max(9, this.w / 60)
-    : Math.max(14, Math.min((this.w - 90) / 85, (this.h - 148) / 61) * 1.06);
-  return soften(start, start * 1.37, s);
-};
-Atlas.prototype.syncPins = function () {
-  const favSet = new Set(this.favs || []);
-  const pins = [],
-    add = (
-      key,
-      type,
-      name,
-      pt,
-      index,
-      action,
-      here = false,
-      alpha = 1,
-      minor = false,
-      lead = false,
-      starred = false,
-    ) => pins.push({ key, type, name, pt, index, action, here, alpha, minor, lead, starred });
-  if (this.mode === 'explore') {
-    const s = this.cam.s,
-      fade = this.townFade(),
-      sites = soften(875, 1350, s);
-    for (const city of features) {
-      city.sites.forEach((site, i) => {
-        const isFav = favSet.has(siteKey(city, i));
-        if (!isFav && sites <= 0) return;
-        const pt = [site[3], site[4]],
-          [x, y] = this.xy(pt);
-        if (x < -24 || x > this.w + 24 || y < -24 || y > this.h + 24) return;
-        const focus = city === this.place;
-        add(
-          focus ? 'p' + i : 'spot' + city.id + '-' + i,
-          'sight',
-          site[0],
-          pt,
-          isFav ? '' : focus ? String(i + 1).padStart(2, '0') : '',
-          () => this.call.current.goCity(city, i),
-          focus && i === this.poi,
-          isFav ? 1 : sites,
-          false,
-          false,
-          isFav,
-        );
-      });
-    }
-    if (fade > 0) {
-      const seen = new Set(),
-        quiet = 1 - soften(740, 1320, s);
-      const town = (t, start = 0, priority = false, lead = false) => {
-        if (seen.has(t.id)) return;
-        seen.add(t.id);
-        const [x, y] = this.xy([t.lng, t.lat]);
-        if (x < -24 || x > this.w + 24 || y < -24 || y > this.h + 24) return;
-        const local = s > 930 && !priority && !t.featured;
-        const alpha =
-          fade *
-          (start ? soften(start, start * 1.42, s) : 1) *
-          (t.sites.length ? quiet : local ? 1 - soften(930, 1650, s) : 1);
-        if (alpha < 0.03) return;
-        add(
-          'c' + t.id,
-          'town',
-          t.name,
-          [t.lng, t.lat],
-          '',
-          () => this.call.current.goCity(t),
-          t === this.place,
-          alpha,
-          !priority && !t.featured,
-          lead,
-        );
-      };
-      if (this.place) town(this.place, 0, true);
-      this.cards.slice(0, 14).forEach((t, i) => town(t, 0, true, i < 3));
-      for (const { town: t, start } of mapTowns(this))
-        town(t, start, false, !!t.featured && featuredBy(t.code).indexOf(t) < 3);
-    }
-  } else if (this.mode === 'plan') {
-    const plannedCityIds = new Set();
-    this.line.forEach((t, i) => {
-      if (t.cityId) plannedCityIds.add(t.cityId);
-      add(
-        's' + t.id,
-        'step',
-        t.city,
-        [t.lng, t.lat],
-        String(i + 1),
-        () => this.call.current.openStop(t),
-        this.city === t,
-      );
-    });
-    // Also surface clickable cities when zoomed in during itinerary planning so users can add stops directly from the map.
-    const s = this.cam.s,
-      fade = this.townFade();
-    if (fade > 0 && s < 1650) {
-      const seen = new Set(plannedCityIds);
-      for (const { town: t, start } of mapTowns(this)) {
-        if (seen.has(t.id)) continue;
-        seen.add(t.id);
-        const [x, y] = this.xy([t.lng, t.lat]);
-        if (x < -24 || x > this.w + 24 || y < -24 || y > this.h + 24) continue;
-        const alpha =
-          fade * (1 - soften(930, 1650, s)) * (start ? soften(start, start * 1.42, s) : 1);
-        if (alpha < 0.08) continue;
-        add(
-          'plan-c' + t.id,
-          'town',
-          t.name,
-          [t.lng, t.lat],
-          '',
-          () => this.call.current.addCityToPlan(t),
-          false,
-          alpha,
-          !t.featured,
-          false,
-        );
-      }
-    }
-  } else if (this.city)
-    add(
-      's' + this.city.id,
-      'town',
-      this.city.city,
-      [this.city.lng, this.city.lat],
-      '',
-      () => this.target(this.selected),
-      true,
-    );
-  const inStreets = this.mode === 'explore' && this.cam.s >= 875;
-  this.pins = pins.sort(
-    (a, b) =>
-      Number(b.here) - Number(a.here) ||
-      (inStreets ? Number(b.starred) - Number(a.starred) : Number(a.starred) - Number(b.starred)),
-  );
-  const signature = pins
-    .map((p) => p.key + (p.here ? '!' : '') + (p.minor ? '~' : '') + (p.starred ? '*' : ''))
-    .join(',');
-  if (this.pinSignature === signature) return;
-  this.pinSignature = signature;
-  const wanted = new Set(pins.map((p) => p.key));
-  for (const [k, b] of this.pinNodes)
-    if (!wanted.has(k)) {
-      b.remove();
-      this.pinNodes.delete(k);
-    }
-  for (const p of pins) {
-    let b = this.pinNodes.get(p.key);
-    if (!b) {
-      b = document.createElement('button');
-      b.type = 'button';
-      b.hidden = true;
-      b.dataset.pin = p.key;
-      b.innerHTML = '<i></i><b></b>';
-      this.pinNodes.set(p.key, b);
-      this.flags.append(b);
-    }
-    b.onclick = (e) => {
-      if (!e.detail) p.action();
-    };
-    b.className =
-      'geoPin ' +
-      p.type +
-      (p.here ? ' here' : '') +
-      (p.minor ? ' secondary' : '') +
-      (p.starred ? ' starred' : '') +
-      (p.type === 'sight' && !p.index && !p.starred ? ' local' : '');
-    b.setAttribute('aria-label', (p.starred ? '已收藏' : '地图定位') + p.name);
-    if (p.starred) {
-      b.firstChild.innerHTML =
-        '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.92 6.03 6.65.92-4.84 4.66 1.18 6.61L12 17.46 6.09 20.62l1.18-6.61L2.43 9.35l6.65-.92z"/></svg>';
-    } else {
-      b.firstChild.textContent = p.index;
-    }
-    b.lastChild.textContent = p.name;
-  }
-};
-Atlas.prototype.plotPins = function (free, block) {
-  let count = 0;
-  const budget = small() ? 7 : Math.min(20, Math.max(9, Math.floor((this.w * this.h) / 77500)));
-  for (const p of this.pins) {
-    const b = this.pinNodes.get(p.key);
-    const [x, y] = this.xy(p.pt);
-    const alpha = p.alpha;
-    if (p.minor && (count >= budget || !free(x, y, small() ? 42 : 59, small() ? 34 : 44))) {
-      b.hidden = true;
-      continue;
-    }
-    b.style.opacity = String(alpha);
-    b.style.pointerEvents = alpha > 0.34 ? 'auto' : 'none';
-    let leader = b.querySelector('em');
-    if (leader) leader.hidden = true;
-    const compactStar = p.starred && this.mode === 'explore' && this.cam.s < 875;
-    b.classList.toggle('compact', compactStar && this.townFade() < 0.15);
-    if (compactStar) {
-      const showLabel = this.townFade() >= 0.15;
-      const tryOffsets = [
-        [0, 0],
-        [16, -14],
-        [-16, -14],
-        [16, 14],
-        [-16, 14],
-        [24, 0],
-        [-24, 0],
-      ];
-      const hit = tryOffsets.find(([u, v]) => free(x + u, y + v, 8, 8));
-      if (!hit) {
-        b.hidden = true;
-        continue;
-      }
-      const [ox, oy] = hit;
-      const sx = x + ox,
-        sy = y + oy;
-      b.hidden = false;
-      b.style.transform =
-        'translate3d(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px,0) translate(-50%,-50%)';
-      block(sx, sy, 10, 10);
-      const label = b.lastChild;
-      if (showLabel) {
-        const m = Math.min(123, Math.ceil(p.name.length * (small() ? 6 : 7) + 12));
-        const pos = [
-          [0, -26],
-          [m + 14, 0],
-          [-(m + 14), 0],
-          [0, 26],
-        ].find(([u, v]) => free(sx + u, sy + v, m, 15));
-        if (pos) {
-          label.style.display = 'block';
-          label.style.transform = 'translate(' + pos[0] + 'px,' + pos[1] + 'px)';
-          block(sx + pos[0], sy + pos[1], m + 2, 16);
-        } else {
-          label.style.display = 'none';
-        }
-      } else {
-        label.style.display = '';
-        label.style.transform = 'translate(0px,-24px)';
-      }
-      continue;
-    }
-    // In a cluster, put the large hit target on the offset name and keep the ring on its coordinates.
-    const crowded = p.lead && !free(x, y, 13, 13);
-    if (
-      (crowded ? !free(x, y, 1, 1) : !free(x, y, 10, 10)) ||
-      (p.type !== 'step' && alpha < 0.12)
-    ) {
-      b.hidden = true;
-      continue;
-    }
-    let bx = x,
-      by = y;
-    const m = Math.min(
-        123,
-        Math.ceil(
-          (p.name.match(/[\u4e00-\u9fff]/)
-            ? p.name.length * (small() ? 6 : 7)
-            : p.name.length * 4) + 12,
-        ),
-      ),
-      dy = p.type === 'town' ? 21 : p.index ? 35 : 27,
-      dx = (p.type === 'town' ? 9 : p.index ? 20 : 14) + m;
-    const label = b.lastChild;
-    b.firstChild.style.translate = '';
-    let ok = false;
-    for (const [u, v] of crowded
-      ? [
-          [-24, 40],
-          [24, 40],
-          [-24, -40],
-          [24, -40],
-        ]
-      : [
-          [0, -dy],
-          [dx, 0],
-          [-dx, 0],
-          [0, dy],
-        ]) {
-      if (!free(x + u, y + v, m, 15)) continue;
-      if (crowded) {
-        if (!leader) {
-          leader = document.createElement('em');
-          b.insertBefore(leader, label);
-        }
-        bx += u;
-        by += v;
-        const offset = -u + 'px ' + -v + 'px';
-        b.firstChild.style.translate = offset;
-        leader.hidden = false;
-        leader.style.translate = offset;
-        leader.style.transform = 'rotate(' + Math.atan2(v, u) + 'rad)';
-        leader.style.width = Math.hypot(u, v) - 13 + 'px';
-      }
-      label.style.transform = crowded ? 'none' : 'translate(' + u + 'px,' + v + 'px)';
-      block(x + u, y + v, m + 2, 16);
-      ok = true;
-      break;
-    }
-    if (crowded && !ok) {
-      b.hidden = true;
-      continue;
-    }
-    count++;
-    b.hidden = false;
-    b.style.transform =
-      'translate3d(' + Math.round(bx) + 'px,' + Math.round(by) + 'px,0) translate(-50%,-50%)';
-    const radius = crowded ? 6 : p.index ? 20 : 13;
-    block(x, y, radius, radius);
-    label.style.display = ok ? 'block' : 'none';
-  }
-};
 
 export { Atlas };

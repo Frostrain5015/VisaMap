@@ -1,39 +1,40 @@
-# VisaMap 系统设计
+# Tropic 回归线 系统设计
 
-> 当前入口为 React 旅行地图和三个 Spring Boot 进程。登录后可以探索城市、收藏景点、编排行程并记录旅迹。交互稿 [VisaMap.html](./VisaMap.html) 独立保留，内含演示数据，不参与应用构建。
+> 当前入口为 React Canvas 旅行地图和三个 Spring Boot 进程（`tropic-api` / `tropic-collector` / `tropic-notifier`，环境变量统一采用 `TROPIC_*`，并向后兼容旧 `VM_*` / `VISAMAP_*`）。登录后在「探索」和「旅行」双模式下查看全球通行能力、收藏地点、管理多趟行程并沉淀出入境足迹。
 
 ### 运行当前版本
 
-在仓库根目录使用 Java 21、Maven 3.9 和 Node.js 24。首次运行执行 `npm ci`，再执行 `npm run start:local`。三个进程就绪后，终端打印本次登录密码。浏览器打开 [本地地图](http://127.0.0.1:8787)。如果已设置 `VM_LOCAL_PASSWORD`，登录时使用该值。按 Ctrl+C 一起停止。开发账号只在 `local` 配置下启用。H2 数据文件分别保存在 `.local/api` 和 `.local/notify`。
+在仓库根目录使用 Java 21、Maven 3.9 和 Node.js 24。首次运行执行 `npm ci`，再执行 `npm run start:local`。三个进程就绪后，终端打印本次登录密码。浏览器打开 [本地地图](http://127.0.0.1:8787)。如果已设置 `TROPIC_LOCAL_PASSWORD`（兼容 `VM_LOCAL_PASSWORD`），登录时使用该值。按 Ctrl+C 一起停止。开发账号只在 `local` 配置下启用。H2 数据文件分别保存在 `.local/api` 和 `.local/notify`。
 
-在「证件」里选证件类型、填有效期，地图才计算入境条件。按城市查天气时，选未来两周内的出发日期。选中某个景点后，返回城市即可切换到「天气」。在「个人中心」可开启站内出发提醒。
+在「证件」里选护照证件、填有效期并按需录入已有签证，地图才计算入境条件。在「旅行 → 计划中」的站点里按实际出发日期查看天气，在「个人中心」可开启站内出发提醒。
 
 | 进程 | 监听地址 | 职责与配置 |
 |---|---|---|
-| vm-api | 127.0.0.1:8787 | 同源网关、会话、目录、档案与事件发送。读取 `VM_API_JDBC_URL`、`VM_API_DB_USER`、`VM_API_DB_PASSWORD` 和两组内部服务 URL 与密钥 |
-| vm-collector | 127.0.0.1:8791 | 调用天气供应商，按城市坐标合并并发请求并缓存。读取 `VM_COLLECTOR_SECRET`、`VM_WEATHER_URL` 和 `VM_WEATHER_TTL` |
-| vm-notifier | 127.0.0.1:8792 | 接收出发提醒、去重、按版本读取站内状态。读取 `VM_NOTIFIER_SECRET`、`VM_NOTIFIER_JDBC_URL`、`VM_NOTIFIER_DB_USER`、`VM_NOTIFIER_DB_PASSWORD` |
+| tropic-api | 127.0.0.1:8787 | 同源网关、会话、目录、街道矢量图块代理、档案与事件发送。读取 `TROPIC_API_JDBC_URL`、`TROPIC_API_DB_USER`、`TROPIC_API_DB_PASSWORD` 和两组内部服务 URL 与密钥 |
+| tropic-collector | 127.0.0.1:8791 | 采集天气与街道 OpenMapTiles 矢量图块，按坐标合并并发请求，多上游容灾并持久化磁盘缓存。读取 `TROPIC_COLLECTOR_SECRET`、`TROPIC_WEATHER_URL`、`TROPIC_TILE_UPSTREAMS` 和 `TROPIC_TILE_CACHE_DIR` |
+| tropic-notifier | 127.0.0.1:8792 | 接收出发提醒、去重、按版本读取站内状态。读取 `TROPIC_NOTIFIER_SECRET`、`TROPIC_NOTIFIER_JDBC_URL`、`TROPIC_NOTIFIER_DB_USER`、`TROPIC_NOTIFIER_DB_PASSWORD` |
 
-生产构建执行 `npm run build` 和 `npm run build:services`。按 [.env.example](./.env.example) 分进程注入环境变量，分别从项目根目录启动 `services/vm-*/target/` 下的可执行 JAR。API 与通知器使用各自的新 PostgreSQL 库或隔离 schema，Flyway 分别迁移。旧档案的迁移与回退见第 9 节。Frost ID 需配置 HTTPS 的 `VISAMAP_APP_URL`、`FROST_ID_ISSUER`、`FROST_ID_CLIENT_ID` 和 `FROST_ID_CLIENT_SECRET`，回调路径为 `/api/auth/callback`。只向浏览器开放 vm-api。同机通过回环地址通信，跨机使用 HTTPS。两个内部服务分别生成密钥，网关使用对应的 `VM_COLLECTOR_URL`、`VM_NOTIFIER_URL` 和密钥。每个进程的健康检查为 `/actuator/health`。
+生产构建执行 `npm run build` 和 `npm run build:services`。按 [.env.example](./.env.example) 分进程注入环境变量，分别从项目根目录启动 `services/tropic-*/target/` 下的可执行 JAR（服务配置同时兼容旧 `VM_*` / `VISAMAP_*` 变量名），部署模板位于 [deployment/](./deployment/)。API 与通知器使用各自的新 PostgreSQL 库或隔离 schema，Flyway 分别迁移。Frost ID 需配置 HTTPS 的 `TROPIC_APP_URL`、`FROST_ID_ISSUER`、`FROST_ID_CLIENT_ID` 和 `FROST_ID_CLIENT_SECRET`，回调路径为 `/api/auth/callback`。只向浏览器开放 `tropic-api`。同机通过回环地址通信，跨机使用 HTTPS。两个内部服务分别生成密钥，网关使用对应的 `TROPIC_COLLECTOR_URL`、`TROPIC_NOTIFIER_URL` 和密钥。每个进程的健康检查为 `/actuator/health`。
 
-- `npm run check` 运行现有规则测试、数据校验和前后端构建。旧版 Hono 服务和 MapLibre 页面保留供迁移回归，旧页面单独通过 `npm run build:legacy` 构建。
+- `npm run check` 运行策略包校验、规则与领域单元测试、以及前端生产构建。
 - 构建三个 JAR 后，`npm run test:spring` 用隔离数据库检验鉴权、并发写入、地图数据、提醒投递和采集进程停机。测试端口为 18787、18791、18792。
-- `npm run test:weather` 经过网关请求 Open-Meteo，核验数据及缓存。前端构建后执行 `npm run test:atlas`，用 Chrome 走查桌面和手机端，需要联网。
+- `npm run test:weather` 经过网关验证 Open-Meteo 天气与同源街道矢量图块代理及缓存。前端构建后执行 `npm run test:atlas`，用 Chrome 走查桌面和手机端。
+- `npm run warm:tiles` 可按目录预热 51 座重点城市的街道矢量图块磁盘缓存。
 
-以下章节描述完整设计。当前以版本化的 `GET / PUT /api/v2/workspace` 保存个人档案，写入时检查版本，冲突返回 409。地图通过 `/api/v2/atlas` 加载目录，按需请求 `/api/v2/atlas/{z}/{x}/{y}`。地图和行程通过 `GET /api/v2/evaluations?revision=N` 读取同一版入境结果。vm-api 从 Frost ID 会话确定账号，检查档案版本后用 Java 计算各目的地路径、无签证基线和逐站结果。政策包在进程启动时加载，`/api/v2/policies` 只返回引用来源。支付与景点随目录发布。
+以下章节描述完整设计。当前以版本化的 `GET / PUT /api/v2/workspace` 保存个人档案，写入时检查版本，冲突返回 409。地图通过 `/api/v2/atlas` 加载目录，按需请求 `/api/v2/atlas/{z}/{x}/{y}`，街道底图通过同源 `/api/v2/tiles/{z}/{x}/{y}` 经 `tropic-collector` 多源容灾并磁盘缓存下发。地图和行程通过 `GET /api/v2/evaluations?revision=N` 读取同一版入境结果。`tropic-api` 从 Frost ID 会话确定账号，检查档案版本后用 Java 计算各目的地路径、无签证基线和逐站结果。政策包在进程启动时加载，`/api/v2/policies` 只返回引用来源。支付与景点随目录发布。
 
 [任务与边界](#tasks)　[进程与模块](#modules)　[领域模型](#model)　[城市与地点](#places)　[判断流程](#decision)　[通信契约](#contracts)　[数据与通知](#providers)　[交互系统](#interaction)　[性能与验收](#quality)　[迁移与回退](#migration)
 
 <a id="tasks"></a>
-## 1　让一次旅行贯穿三种地图状态
+## 1　让一次旅行贯穿探索与旅行双模式
 
-一位旅客在地图上点日本国旗，选京都，收藏清水寺，再把京都、大阪和新加坡排进同一次旅行。他要知道每站用哪本证件、还有什么手续、当天会不会下雨、随身带的卡能用在哪里。回来后他确认实际停留，下一次查签证时系统能正确计算已经使用的次数。取消后半段计划，不影响已经走过的地方。
+一位旅客在「探索」地图上按所持护照与签证看全球可达版图，点日本国旗，选京都，收藏清水寺，再把京都、大阪和新加坡排进「旅行 → 计划中」的一趟独立行程。他要知道每站用哪本证件、还有什么待办手续、当天会不会下雨、随身带的卡能用在哪里。回来后他确认到访并归档至「旅行 → 已走过」，历史停留自动计入后续 180 天滚动配额与单次签证消耗校验。取消未出发计划，不影响已经走过的地方。
 
 | 用户当前在做什么 | 地图表达什么 | 首要动作 | 持久化边界 |
 |---|---|---|---|
-| 探索 | 按所选证件与日期着色，国旗定位。选定目的地后显示城市与景点 | 看一处地点，收藏或加入行程 | 收藏只改变个人收藏集合 |
-| 行程 | 依用户顺序连接各站，当前站保留旗帜、地名与站序 | 补齐一站的入境条件、了解天气和支付 | 只改计划。编辑日期、顺序不写旅行历史 |
-| 旅迹 | 已确认的停留、城市与时间线 | 查看或更正实际记录 | 真实记录独立存续，影响后续核算 |
+| 探索 | 按所持证件与已有签证着色，国旗定位。选定目的地后显示城市与景点 | 看通行门槛、浏览地点、收藏或加入某趟行程 | 收藏只改变个人收藏集合 |
+| 旅行（计划中） | 聚焦当前选中那一趟行程的站序与路线 | 围绕真实日期核对逐站入境手续、查看天气与支付 | 只改计划。支持多趟独立行程，不写历史 |
+| 旅行（已走过） | 已确认的停留、足迹地图与近期累计配额账本 | 查看、更正或补录实际停留记录 | 真实记录独立存续，静默联动后续累计校验 |
 
 **首版取舍**　保留证件管理、签证增量对比、地区例外、入境依据与多旅客隔离。支付聚焦游客实际受理，天气聚焦所选城市和当地日期，景点服务于发现与收藏。行程不猜测出发机场、不自动重排，不做票务、酒店交易、公共点评或“全程可通行”承诺。交通、通信可在目的地资料下扩展，进入主界面前先验证独立需求。
 
@@ -52,12 +53,12 @@
 flowchart LR
   U["响应式 Web"] -->|HTTPS| G["同源入口"]
   G -->|静态外壳| S["版本化前端资源"]
-  G -->|会话与业务请求| A["vm-api / Spring Boot"]
+  G -->|会话与业务请求| A["tropic-api / Spring Boot"]
   A <-->|OIDC| I["Frost ID"]
   A -->|业务事务| P[("PostgreSQL")]
-  A -->|按城市查询| C["vm-collector / Spring Boot"]
-  C -->|坐标和预报字段| X["Open-Meteo"]
-  A -->|事务发件箱与站内查询| N["vm-notifier / Spring Boot"]
+  A -->|按城市查询天气与矢量图块| C["tropic-collector / Spring Boot"]
+  C -->|坐标和图块| X["Open-Meteo / OpenMapTiles"]
+  A -->|事务发件箱与站内查询| N["tropic-notifier / Spring Boot"]
   N --> D[("通知库")]
 ```
 
@@ -74,7 +75,7 @@ flowchart LR
 | policy | 来源、规则版本、地域集合、发布指针 | ActivePublication、PolicyPublished | 读取个人档案 |
 | travel | 行程、停留段、站点、真实停留、城市访问 | TripSnapshot、HistorySnapshot、StayConfirmed | 借助航班数据改写用户顺序 |
 | eligibility | 条件确认、核对凭据与版本指纹 | Evaluate、Explain、EvaluationExpired | 调用天气或邮件服务 |
-| places | 旅行目的地、城市、地点、别名、海报和个人收藏 | PlaceDirectory、SetFavorite | 推断证件资格 |
+| places | 城市、具体地点、别名、推荐海报配置和个人收藏 | PlaceDirectory、SetFavorite | 推断证件资格 |
 | briefing | 支付依据、天气快照、刷新请求 | CityBrief、RefreshRequested | 将“当地流行”推断成“游客可用” |
 | notification | 渠道授权、事件投影、投递账本 | SetSubscription、DeliveryStatus | 把登录邮箱视为订阅同意 |
 
@@ -98,7 +99,7 @@ flowchart TD
   Web --> Wallet
 ```
 
-实线是同步代码依赖。反向更新依靠事件，禁止通过事件再同步回调形成循环。Spring Modulith 的 [模块验证](https://docs.spring.io/spring-modulith/reference/verification.html) 在 CI 执行 `ApplicationModules.of(VisaMapApplication.class).verify()`，显式声明允许的依赖。追加 ArchUnit 规则禁止领域层引用 HTTP、持久化实现及供应商 SDK。
+实线是同步代码依赖。反向更新依靠事件，禁止通过事件再同步回调形成循环。Spring Modulith 的 [模块验证](https://docs.spring.io/spring-modulith/reference/verification.html) 在 CI 执行 `ApplicationModules.of(TropicApplication.class).verify()`，显式声明允许的依赖。追加 ArchUnit 规则禁止领域层引用 HTTP、持久化实现及供应商 SDK。
 
 **为什么首版合并部署**　团队可以独立开发证件和行程，同时保留本地调用与一致的读取快照。独立部署只给不同故障域的工作。若核对计算连续两周挤占 API 预算，先测量批处理、缓存与索引，再将纯核对函数连同规则只读副本拆出。输入为脱敏快照，调用超时显示待核对。业务需要独立发布、扩容或权限隔离并具备可观测性和回退路径时才继续拆分。
 
@@ -193,16 +194,13 @@ stateDiagram-v2
 | 对象 | 主键与归属 | 用于 |
 |---|---|---|
 | Jurisdiction 入境辖区 | policy 管理 jurisdictionId，可含独立政策的地区 | 入境路径、手续、次数和停留限额 |
-| Destination 旅行目的地 | places 管理 destinationId，与城市多对多 | 主题推荐、海报、范围和首选视角。巴厘岛同时关联乌布、登巴萨 |
-| City 城市 | places 管理 cityId，记录行政区、中心点、IANA 时区 | 地名检索、城市访问、天气和当地支付差异 |
+| City 城市 | places 管理 cityId，记录行政区、别名、中心点、IANA 时区 | 地名与区域别名检索、行程站、城市访问、天气和当地支付差异 |
 | Place 具体地点 | places 管理 placeId，保存独立坐标，可关联零到多座城市 | 景点详情、收藏、站内活动。跨城山峰和自然保护区可独立定位 |
 | EntrySegment 停留段 | travel 管理 segmentId，绑定一次入境及其辖区 | 聚合一至多站，独立记录进入和离开，确认后关联一次 Stay |
-| Stop 行程站 | travel 管理 stopId，记录站序、日期、城市或目的地及选中地点 | 行程安排。相同地点可反复到访 |
+| Stop 行程站 | travel 管理 stopId，记录站序、日期、城市及选中地点 | 行程安排。相同地点可反复到访 |
 
 ```mermaid
 erDiagram
-  DESTINATION ||--o{ DESTINATION_CITY : groups
-  CITY ||--o{ DESTINATION_CITY : includes
   CITY ||--o{ CITY_PLACE : serves
   PLACE ||--o{ CITY_PLACE : near
   CITY ||--o{ CITY_SCOPE : mapped
@@ -216,21 +214,23 @@ erDiagram
   PLACE ||--o{ STOP_PLACE : picked
 ```
 
+> 地点采用 **入境辖区 → 城市 → 具体地点** 三级模型，不引入独立的跨城“旅行目的地”主数据层。巴厘岛、北海道、冲绳等区域搜索通过城市的行政区编码与区域别名命中；探索页的主题海报仅作为只读展示配置，不进入行程、天气和入境核对模型。
+
 **行程约束**　添加相邻同辖区站点时，界面询问是否与上一站属于同一次入境。跨辖区、已确认离境、用户指定重新入境都要另起一段。日期不连续、证件变更或边界不明时先让用户确认。段内站序连续，站点日期落在该段实际入离境日内。增删、改序、改日期都要重新校验边界，并使受影响的核对结果失效。已确认历史保持独立。
 
 **历史迁移**　沿用 [城市访问表](apps/api/migrations/007_city_visits.sql) 中的原始城市 ID、名称、坐标和顺序。用来源映射回填自有 cityId，未命中时保留快照。新 CityVisit 采用独立 visitId 和顺序，同一次停留可以两次到访同一城市。原来只有城市顺序的历史不自动补造逐站日期。旧行程先一站一段，确认连续入境后再合并。
 
 ### 3.3　全球地名目录如何维护
 
-由独立的 Spring Boot 采集进程下载 [GeoNames 数据](https://download.geonames.org/export/dump/readme.txt)。首版每周同步 cities500、alternateNamesV2、行政区和时区表，按来源修改时间跳过未变化的文件。数据集以人口和行政地位筛选，小村落、岛屿及景区可通过额外来源或人工维护的目的地目录补充。遵循 CC BY 4.0 署名并标记加工范围。
+由独立的 Spring Boot 采集进程下载 [GeoNames 数据](https://download.geonames.org/export/dump/readme.txt)。首版每周同步 cities500、alternateNamesV2、行政区和时区表，按来源修改时间跳过未变化的文件。数据集以人口和行政地位筛选，小村落、岛屿及景区可通过额外来源或城市别名补充。遵循 CC BY 4.0 署名并标记加工范围。
 
-1. **导入**　vm-collector 将原始记录写入暂存区，校验文件摘要、字段、坐标范围、ID 唯一性、时区和各地区数量变化，提交版本和差异清单。places 通过导入端口发布，只在完整批次校验通过后切换目录版本。失败时保留上一版。
+1. **导入**　tropic-collector 将原始记录写入暂存区，校验文件摘要、字段、坐标范围、ID 唯一性、时区和各地区数量变化，提交版本和差异清单。places 通过导入端口发布，只在完整批次校验通过后切换目录版本。失败时保留上一版。
 2. **归一**　以内部 UUID 关联业务。外部映射表对 provider、entityType、externalId 建唯一约束，旧的 `geonames:1850147` 可定位东京。改名保留旧别名，合并保留重定向。上游下架改为停用，禁止连带删除收藏和旅迹。
 3. **检索**　place_alias 存语言、书写系统、规范化文本和来源。优先精确地名，再按别名、前缀和模糊度排序，当前视口和用户选择的国家参与同名消歧。中文别名、简繁转换、拼音和本地写法各建索引。前缀走 B-tree，模糊匹配采用 [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)。同名项列出上级行政区。东京、東京、Tokyo、dongjing 返回同一个 cityId。大阪应排在大阪城之前。
 4. **定位**　PostgreSQL 启用 PostGIS，统一使用 WGS84，经度在前。城市点、地点点和范围几何建立 GiST 索引。可视范围按 bbox 检索，跨日期变更线拆成两个窗口。附近搜索按 geography 的米制距离。用 [ST_Covers](https://postgis.net/docs/ST_Covers.html) 筛选候选辖区，记录边界版本和有效期。重叠、边界点或缺少精确范围时交由 policy 校验，不以最近城市直接确定入境资格。
 5. **分发**　生产端由 Spring Boot 的 places 模块提供检索、目录、附近地点与归属查询。浏览器只取视口内聚合点和选中对象。搜索和已有行程读取本地发布库，外部地名源超时仅影响下一次更新。
 
-支付以市场和渠道为默认范围，按城市、场景、游客资格和证据时效覆盖。天气使用站点坐标和当地日期，选定具体地点可改用其坐标。只选了跨城旅行目的地的行程可先保存，待选定活动城市或地点再取对应预报。
+支付以市场和渠道为默认范围，按城市、场景、游客资格和证据时效覆盖。天气始终使用站点对应城市的坐标和当地日期，选定具体地点可改用其坐标。
 
 <a id="decision"></a>
 ## 4　核对一条路线
@@ -296,10 +296,10 @@ sequenceDiagram
 | GET /evaluations/{id}/paths | segmentId 或 jurisdictionId | 原因、证件、待办、来源与覆盖范围，过期返回 410 |
 | GET /places/search | q、locale、jurisdictionId、types、bbox、cursor | 类型、稳定 ID、主名称、上级行政区、坐标、目录版本 |
 | GET /cities/{cityId}/places | bbox 或中心与半径、类别、游标 | 景点 ID、坐标、标题、分类及地图聚合信息 |
-| GET /destinations/{destinationId}/cities | 语言、游标 | 城市与推荐顺序、海报引用、视角范围 |
+| GET /jurisdictions/{jurisdictionId}/cities | 语言、关键词、游标 | 辖区内城市列表与排序、坐标和时区 |
 | GET /places，PUT 或 DELETE /favorites/{id} | 视口、城市、关键词、游标 | 稳定地点 ID、坐标、归属、许可。收藏重试不重复 |
-| GET /discovery/posters | 证件类别、语言、游标 | 有序目的地与城市 ID、画面主题、裁切焦点、各尺寸资源、署名和版本。封面与海报集共用同一目录 |
-| POST /trips，PATCH /trips/{id} | 旅客、有序停留段、每站日期、cityId 或 destinationId、可选地点与访问类型 | 服务端分配站点 ID，返回实体与 ETag |
+| GET /discovery/posters | 证件类别、语言、游标 | 只读推荐海报配置、关联辖区或城市 ID、画面主题、裁切焦点、各尺寸资源和署名 |
+| POST /trips，PATCH /trips/{id} | 旅客、有序停留段、每站日期、cityId、可选地点与访问类型 | 服务端分配站点 ID，返回实体与 ETag |
 | POST /trips/{id}/segments/{segmentId}/confirm | 版本、实际日期、城市访问序列、证件、授权、消耗标志 | 单一事务生成停留与城市访问，返回 stayId |
 | GET /stays，PATCH 或 DELETE /stays/{id} | 旅客、时间范围、游标。写入带版本 | 时间线、实际城市、撤销结果 |
 | GET /briefings/{cityId}/weather 或 /payments | 起止日或工具偏好版本 | 各自返回状态、来源、观察时间、失效时间与内容 |
@@ -438,24 +438,10 @@ sequenceDiagram
 | 3 迁写 | 先扩表、回填和核对，再按账号冻结旧写、追平增量、切换唯一写入者。保留历史主键。已计划记录只迁为计划，来源不明进入复核队列 | 迁移脚本可重跑。新写入前可切回旧写。新写入后先停写、回放增量并对账，不允许盲切或双写 |
 | 4 旅行助手 | 上线逐站核对、收藏、旅迹确认，独立启用天气、支付及通知。按内部账号、5%、25%、全量放行 | 按模块关闭入口，保留用户数据。旧字段只在观察期和恢复演练结束后收缩 |
 
-### 已上线的迁移路径
+### 规则对拍与部署说明
 
-`npm run build:services` 会执行 `EngineParityTest`，需先在仓库根目录运行 `npm ci`。测试通过 Node 直接调用旧版 `calculateSnapshot` 和 `evaluateBatch`，按目的地比较完整路径、推荐、条件与来源。两个入口各自保留原有顺序和推荐逻辑。地图按政策包顺序选第一条启用且符合条件的路径。旧接口按数据库顺序排列，无符合条件的路径时推荐第一项。线上使用地图逻辑。
+`npm run build:services` 会执行 `EngineParityTest`，通过 Node 调用 `src/engine` 参考实现按目的地比较完整路径、推荐、条件与来源，确保 Java 规则引擎与策略编译器完全一致。
 
-迁移前备份两个数据库。新库先由 Flyway 建表，设置 `PGHOST`、`VM_SOURCE_DB`、`VM_TARGET_DB` 和 `FROST_ID_ISSUER`。在数据库主机运行 `node --import tsx scripts/migrate-legacy.mjs` 试迁，核对档案数、政策哈希和路径数，再追加 `--apply` 提交。旧库只读。脚本按签发方和用户标识绑定工作区，保留档案版本、证件、授权、事实和历史。没有城市记录的历史只定位到所属地区。首批支持单旅客、旅游目的和现有三类证件，遇到其他档案结构或版本冲突会整批回滚。
-
-切换前先在独立端口核对真实档案和登录回调。停止旧写入后再次试迁，核对通过再切换反向代理。保留旧服务、站点配置与数据库。回退时冻结新写入并备份，对照 `workspace.revision` 与 `legacy_archive.source_revision`。如有新增账号或档案更新，先核对并迁回增量。两个版本的会话独立，切换后需重新登录。
-
-### 原型走查
-
-用浏览器打开 [VisaMap.html](./VisaMap.html)，选择「使用演示账号登录」。演示时钟固定在 2026 年 12 月 30 日，档案、城市资料与外部服务响应均为示例。退出或刷新后重置。
-
-1. 在地图上点日本国旗或探索页的日本海报，选京都。点击地图上的 01 或列表中的清水寺，收藏后加入行程。也可以直接搜索「清水寺」，逐级返回京都、日本和搜索结果。
-2. 在「行程」中添加大阪，保留「与上一站京都同一次入境」，观察站数与停留段数。分别查看两站的入境、天气和支付。确认已结束的停留，再移除计划，到「旅迹」查看独立的实际记录。
-3. 在「个人中心」打开「交互演练」，依次试慢速加载、请求失败、旧数据刷新失败、连接中断和保存失败。切回正常响应后，再试模拟会话过期。
-
-原型内置 35,007 条城市记录，从中选取 51 座城市展示 112 个景点。主路径可用日本、泰国、法国等多城市样例体验。原型把 [GeoNames](https://www.geonames.org/) 城市子集、精选景点、[OpenFreeMap](https://openfreemap.org/) 的局部道路和水系内嵌在一个文件里。矢量地图来自 [OpenMapTiles](https://openmaptiles.org/) 和 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。首版演示用 GeoNames ID 和有限的手工别名，未收录街区的城市保留区域定位。模拟数据仅用于走查交互。完整目录同步、空间检索与持久化按第 3 节实施。
-
-旧版服务可通过 `npm run dev:api` 启动，`npm run check` 执行现有回归。旧版契约见 [档案模型](src/model/v2.ts)、[规则契约](src/engine/contracts.ts)、[数据库迁移](apps/api/migrations) 和 [验证脚本](scripts)。旧发布与数据库恢复信息保留在 [部署记录](docs/云端部署-2026-10-06.md)，旧认证配置见 [Frost ID 接入记录](docs/Frost-ID接入与用户中心.md)。政策核对材料、许可和历史运维记录仅作来源追溯。功能分支以待合入的主线为基线，分开提交设计、规则、迁移和界面，不把工作区其他改动带入发布。
+旧版 Node Hono 服务、MapLibre 页面和离线原型文件已完成退役并从仓库移除。历史运维与政策来源记录归档在 [docs/](./docs/)。策略编译契约见 [档案模型](src/model/v2.ts) 与 [规则契约](src/engine/contracts.ts)。
 
 实施选型参阅 [Spring Boot 系统要求](https://docs.spring.io/spring-boot/system-requirements.html)、[Spring Modulith 兼容矩阵](https://docs.spring.io/spring-modulith/reference/appendix.html) 和 [事件发布机制](https://docs.spring.io/spring-modulith/reference/events.html)。

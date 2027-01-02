@@ -1,21 +1,18 @@
+/** 区域免签与特殊口岸政策定义（如济州岛、富国岛、申根区等） */
 import type { Destination, Passport } from './domain';
-import { PASSPORT_ISSUER_BY_TYPE } from './domain';
 import { policyRecordFor } from './destinations';
 
 export const HKMO_CODES = ['CN', 'HK', 'MO'] as const;
+
 export function travelDocumentApplies(destination: Destination, passport: Passport): boolean {
   if (policyRecordFor(passport.type, destination.code)?.travelDocumentApplicable === false)
     return false;
   if (passport.type === 'hkmo') return HKMO_CODES.some((code) => code === destination.code);
-  // 'ordinary' and 'hksar' both apply globally.
   return true;
 }
 
-// Return a copy of `destination` whose policy/base/stay reflect the passport's
-// issuing snapshot. Called by getEligibility and by UI components that render
-// destination details, so the overlay must be idempotent.
+// Return a copy of `destination` whose policy/base/stay reflect the selected mainland document.
 export function destinationForDocument(destination: Destination, passport: Passport): Destination {
-  if (passport.type === 'hksar') return destinationForHksar(destination);
   if (passport.type === 'hkmo' && ['HK', 'MO'].includes(destination.code) && destination.policy) {
     return {
       ...destination,
@@ -32,8 +29,8 @@ export function destinationForDocument(destination: Destination, passport: Passp
   }
   if (passport.type === 'ordinary' && destination.code === 'TW' && destination.policy) {
     const notes = [
-      '当前护照＋入台证路径：必须从中国大陆境外飞往台湾入境。',
-      '入台证须适用于旅居境外大陆居民观光的相应申请资格。',
+      '须持中国护照与有效入台证，且必须从中国大陆境外（如香港、澳门或第三国）飞往台湾入境，无需办理大通证。',
+      '当前大陆暂停向普通居民签发大通证个人旅游签注，台湾亦暂停审批普通大陆居民观光入台证，仅限具境外长期居留、工作或留学资格的大陆居民申请。',
     ];
     return {
       ...destination,
@@ -98,29 +95,4 @@ export function destinationForDocument(destination: Destination, passport: Passp
       upstream: null,
     },
   };
-}
-
-function destinationForHksar(destination: Destination): Destination {
-  const policy = policyRecordFor('hksar', destination.code);
-  if (!policy)
-    return {
-      ...destination,
-      base: 'unknown',
-      stay: null,
-      policy: undefined,
-      description: '暂无该地区的入境规则数据。',
-    };
-  return {
-    ...destination,
-    base: policy.base,
-    stay: policy.stay,
-    description: policy.description,
-    policy,
-  };
-}
-
-// Convenience: the issuer code for a passport, used by callers that need to
-// mark the home territory without importing PASSPORT_ISSUER_BY_TYPE directly.
-export function issuerForPassport(passport: Passport): string {
-  return PASSPORT_ISSUER_BY_TYPE[passport.type] ?? passport.issuer;
 }

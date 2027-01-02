@@ -1,3 +1,4 @@
+/** 签证推荐有效期与最晚首入境日计算辅助工具 */
 import { addDays, addMonths, dateValue } from './domain';
 import type { EntryCount } from './domain';
 import type { VisaType } from './visaTypes';

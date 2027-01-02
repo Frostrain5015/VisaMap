@@ -1,3 +1,4 @@
+/** 资格评估引擎 v2 参考实现（TypeScript 基准内核）：负责规则树求值、180 天滚动额度扫描与路径状态合并，用于与 Java 引擎对齐校验 */
 import { singleEntryUsed } from '../model/historyUsage';
 import { dateOnly } from '../model/v2';
 import type { ArchiveV2 } from '../model/v2';
@@ -550,7 +551,7 @@ export function evaluateRoutes(
             enabled: authorization === null || archive.preferences.includeAuthorizations,
             conditions: evaluated.conditions,
             notes: route.notes,
-            ...(route.credentialRequirement
+            ...(route.kind === 'advance_application' && route.credentialRequirement
               ? { credentialRequirement: route.credentialRequirement }
               : {}),
             coverage: route.coverage,

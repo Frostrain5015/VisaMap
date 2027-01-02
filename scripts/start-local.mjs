@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const secret = () => randomBytes(24).toString('hex');
 const collector = secret(),
   notifier = secret(),
-  password = process.env.VM_LOCAL_PASSWORD || secret();
+  password = process.env.TROPIC_LOCAL_PASSWORD || process.env.VM_LOCAL_PASSWORD || secret();
 const children = [];
 let stopping = false;
 function stop(code) {
@@ -20,7 +20,7 @@ process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
 function start(name, options) {
-  const dir = 'services/vm-' + name + '/target/';
+  const dir = 'services/tropic-' + name + '/target/';
   const jar = readdirSync(dir).find((file) => file.endsWith('.jar'));
   if (!jar) throw Error('Missing ' + name + ' jar');
   const child = spawn('java', ['-jar', dir + jar], {
@@ -29,7 +29,7 @@ function start(name, options) {
     env: {
       ...Object.fromEntries(
         Object.entries(process.env).filter(
-          ([key]) => !/^(VM_|SPRING_|FROST_ID_|VISAMAP_)/i.test(key),
+          ([key]) => !/^(TROPIC_|VM_|SPRING_|FROST_ID_|VISAMAP_)/i.test(key),
         ),
       ),
       SPRING_PROFILES_ACTIVE: 'local',
@@ -44,12 +44,12 @@ function start(name, options) {
   child.on('exit', () => stop(1));
 }
 try {
-  start('collector', { VM_COLLECTOR_SECRET: collector });
-  start('notifier', { VM_NOTIFIER_SECRET: notifier });
+  start('collector', { TROPIC_COLLECTOR_SECRET: collector });
+  start('notifier', { TROPIC_NOTIFIER_SECRET: notifier });
   start('api', {
-    VM_COLLECTOR_SECRET: collector,
-    VM_NOTIFIER_SECRET: notifier,
-    VM_LOCAL_PASSWORD: password,
+    TROPIC_COLLECTOR_SECRET: collector,
+    TROPIC_NOTIFIER_SECRET: notifier,
+    TROPIC_LOCAL_PASSWORD: password,
   });
   const url = 'http://127.0.0.1:8787';
   for (let attempt = 0; attempt < 120 && !stopping; attempt++) {
@@ -64,8 +64,9 @@ try {
       ),
     );
     if (ok.every(Boolean)) {
-      console.log('VisaMap  ' + url);
-      if (!process.env.VM_LOCAL_PASSWORD) console.log('本次登录密码  ' + password);
+      console.log('Tropic 回归线  ' + url);
+      if (!process.env.TROPIC_LOCAL_PASSWORD && !process.env.VM_LOCAL_PASSWORD)
+        console.log('本次登录密码  ' + password);
       break;
     }
     if (attempt === 119) throw Error('Service startup timed out');

@@ -44,7 +44,11 @@ export async function verify(api, password) {
         if (!mobile) {
           const search = page.getByPlaceholder('搜索国家、城市或景点');
           const panel = page.locator('#panel');
-          for (const [code, alias] of [['HK', '香港'], ['MO', '澳门'], ['TW', '台湾']]) {
+          for (const [code, alias] of [
+            ['HK', '香港'],
+            ['MO', '澳门'],
+            ['TW', '台湾'],
+          ]) {
             const display = '中国' + alias;
             for (const q of [alias, display]) {
               await search.fill(q);
@@ -62,7 +66,6 @@ export async function verify(api, password) {
             ['梵蒂冈'],
             ['圣马力诺'],
             ['纽埃'],
-            ['富国岛'],
           ]) {
             await search.fill(name);
             await panel.locator('.row b').filter({ hasText: name }).first().click();
@@ -77,11 +80,59 @@ export async function verify(api, password) {
             await panel.locator('.back').click();
             await search.waitFor();
           }
+          // Verify Vietnam partial visa-free merging & Phu Quoc city data (entry + pay + weather).
+          await search.fill('越南');
+          await panel
+            .locator('.row')
+            .filter({ hasText: '越南' })
+            .filter({ hasText: '部分免签' })
+            .first()
+            .click();
+          await panel
+            .locator('.cityRow')
+            .filter({ hasText: '富国岛' })
+            .filter({ hasText: '免签' })
+            .first()
+            .click();
+          await panel.locator('h1').filter({ hasText: '富国岛' }).waitFor();
+          await panel
+            .locator('.clItem')
+            .filter({ hasText: '入境' })
+            .filter({ hasText: '岛内免签' })
+            .waitFor();
+          await panel.locator('.clItem').filter({ hasText: '支付' }).waitFor();
+          await panel.locator('.clItem').filter({ hasText: '天气' }).waitFor();
+          await panel.locator('.back').click();
+          await panel.locator('.back').click();
+          await search.waitFor();
+          const cnProvsLoaded = page.waitForResponse(
+            (r) => r.url().endsWith('/api/v2/atlas/cn/provinces') && r.status() === 200,
+          );
           await page.reload();
+          await page.locator('.totals strong').waitFor();
+          await cnProvsLoaded;
+          // Verify China domestic exploration & multi-scale province loading.
+          await search.fill('西安');
+          await panel.locator('.cityRow b').filter({ hasText: '西安' }).first().click();
+          await panel.locator('h1').filter({ hasText: '西安' }).waitFor();
+          assert.equal(await panel.locator('.clItem').filter({ hasText: '入境' }).count(), 0);
+          await panel.locator('.clItem').filter({ hasText: '天气' }).waitFor();
+          await panel.locator('.clItem').filter({ hasText: '景点' }).click();
+          await click('兵马俑');
+          await panel.locator('h1').filter({ hasText: '兵马俑' }).waitFor();
+          await panel.locator('.back').click();
+          await panel.locator('h1').filter({ hasText: '西安' }).waitFor();
+          await panel.locator('.back').click();
+          await panel.locator('h1').filter({ hasText: '中国' }).waitFor();
+          await shot('cn-provinces');
+          await panel.locator('.back').click();
+          await search.waitFor();
+          await search.fill('');
           await page.locator('.totals strong').waitFor();
         }
         if (!mobile) {
           await click('证件');
+          await page.locator('dialog .docRowMain').filter({ hasText: '中国护照' }).click();
           await page.getByLabel('中国护照有效期至').fill('2036-03-21');
           const update = page.waitForResponse(
             (r) => r.url().endsWith('/workspace') && r.request().method() === 'PUT',
@@ -111,14 +162,15 @@ export async function verify(api, password) {
             KH: '落地签',
             TJ: '电子签证',
             PH: '指定机场免签',
-            HK: '过境免签',
+            HK: '条件免签',
           })) {
             const node = page.locator('.marker[data-code=' + code + ']');
             assert.ok((await node.getAttribute('aria-label'))?.endsWith('，' + label), code);
           }
           const box = await flag.boundingBox();
           await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-          assert.equal(await page.locator('#tip span').textContent(), '需签证');
+          assert.equal(await page.locator('#tip b').textContent(), '日本');
+          assert.equal(await page.locator('#tip span').count(), 0);
           await page.mouse.down();
           await page.mouse.move(865, 420, { steps: 9 });
           await page.mouse.up();
@@ -154,28 +206,26 @@ export async function verify(api, password) {
           const save = saved();
           await click('收藏清水寺');
           assert.equal((await save).status(), 200);
-          await click('加入行程');
+          await click('添加到行程');
           const add = saved();
           await page.locator('dialog .primary').click();
           assert.equal((await add).status(), 200);
           await page.reload();
           await page.locator('#panel').waitFor();
-          await click('旅行');
+          await click('旅程');
           await page.locator('.station').filter({ hasText: '清水寺' }).waitFor();
           await noLegend();
-          // Verify modal city switcher works directly inside Add Stop dialog.
-          await click('添加一站');
-          await page.locator('dialog .row').filter({ hasText: '日本' }).first().click();
-          await page.getByRole('button', { name: '更换城市', exact: true }).click();
-          await page.getByLabel('搜索该国城市').fill('大阪');
-          await page.locator('.cityOption').filter({ hasText: '大阪' }).first().click();
+          // Verify left-panel city selector works when adding a trip.
+          await click('添加到行程');
+          await page.getByLabel('搜索城市或国家/地区').fill('大阪');
+          await page.locator('#panel .citySelectRow').filter({ hasText: '大阪' }).first().click();
           await page.locator('dialog .identity b').filter({ hasText: '大阪' }).waitFor();
           await page.keyboard.press('Escape');
           await click('探索');
           await page.locator('.geoPin.starred').filter({ hasText: '清水寺' }).first().click();
           await page.locator('h1').filter({ hasText: '清水寺' }).waitFor();
           await page.keyboard.press('Escape');
-          await click('旅行');
+          await click('旅程');
           await page.locator('.station').filter({ hasText: '京都' }).first().click();
         } else {
           await page.locator('.marker[data-code=JP]').click();
@@ -183,28 +233,21 @@ export async function verify(api, password) {
           await click('地图定位京都');
           await page.waitForTimeout(1000);
           await shot('kyoto');
-          await click('旅行');
+          await click('旅程');
           await page.locator('.station').filter({ hasText: '京都' }).first().click();
         }
-        await click('天气');
+        await panel.locator('.clItem').filter({ hasText: '天气' }).click();
         await page.getByText('Open-Meteo', { exact: true }).waitFor({ timeout: 15500 });
         await page.waitForTimeout(600);
         await shot('forecast');
-        await click('旅行');
-        // Free pins must survive a real workspace save, edit and archive on both layouts.
-        await click('添加一站');
-        await click('地图选点');
-        await page.locator('.pointTarget').waitFor();
-        if (mobile) await page.touchscreen.tap(153, 342);
-        else await page.mouse.click(630, 448);
-        await click('选这里');
-        const label = '地图选点' + width;
-        await page.getByLabel('地点名称').fill(label);
-        await page.getByLabel('国家或地区', { exact: true }).selectOption('CN');
-        await page.locator('dialog select').last().selectOption('__new__');
+        await click('旅程');
+        // City-bound domestic trip must survive save, city edit, and archive on both layouts.
+        await click('添加到行程');
+        await page.getByLabel('搜索城市或国家/地区').fill('南京');
+        await page.locator('#panel .citySelectRow').filter({ hasText: '南京' }).first().click();
         await page.locator('#start').fill('2024-02-05');
         await page.locator('#end').fill('2024-02-06');
-        const submitPoint = async () => {
+        const submitCity = async () => {
           const saved = page.waitForResponse(
             (r) => r.url().endsWith('/workspace') && r.request().method() === 'PUT',
           );
@@ -212,17 +255,27 @@ export async function verify(api, password) {
           assert.ok((await saved).ok());
           return page.evaluate(async () => (await (await fetch('/api/v2/workspace')).json()).state);
         };
-        const point = (await submitPoint()).line.find((t) => t.city === label);
-        assert.ok(Number.isFinite(point.lng) && Number.isFinite(point.lat) && point.cityId == null);
-        await page.locator('.station').filter({ hasText: label }).click();
-        await click('编辑站点');
-        await page.getByLabel('地点名称').fill(label + '改');
-        const edited = (await submitPoint()).line.find((t) => t.city === label + '改');
-        assert.deepEqual([edited.lng, edited.lat], [point.lng, point.lat]);
+        const stopItem = (await submitCity()).line.find((t) => t.city === '南京');
+        assert.ok(Number.isFinite(stopItem.cityId) && stopItem.cityId > 0);
+        await page.locator('.station').filter({ hasText: '南京' }).click();
+        await click('编辑行程');
+        await page.getByRole('button', { name: '更换城市', exact: true }).click();
+        await page.getByLabel('搜索城市或国家/地区').fill('杭州');
+        await page.locator('#panel .citySelectRow').filter({ hasText: '杭州' }).first().click();
+        const edited = (await submitCity()).line.find((t) => t.id === stopItem.id);
+        assert.equal(edited.city, '杭州');
+        assert.ok(Number.isFinite(edited.cityId) && edited.cityId > 0);
         await click('确认到访并归档');
-        const archived = (await submitPoint()).trips.find((t) => t.city === label + '改');
-        assert.deepEqual([archived.lng, archived.lat], [point.lng, point.lat]);
-        await page.locator('.travelTabs button[aria-pressed=true]').filter({hasText:'已走过'}).waitFor();
+        const archived = (await submitCity()).trips.find((t) => t.id === stopItem.id);
+        assert.equal(archived.city, '杭州');
+        assert.ok(Number.isFinite(archived.cityId) && archived.cityId > 0);
+        await page
+          .locator('.travelTabs button[aria-pressed=true]')
+          .filter({ hasText: '已走过' })
+          .waitFor();
+        await page.locator('.tripScopeBar button').filter({ hasText: '国内' }).click();
+        await page.locator('.station').filter({ hasText: '杭州' }).waitFor();
+        await page.locator('.tripScopeBar button').filter({ hasText: '全部' }).click();
         await noLegend();
         await click('个人中心');
         await click('退出登录');

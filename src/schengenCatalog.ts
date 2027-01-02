@@ -1,3 +1,4 @@
+/** 申根成员国及关联适用地区代码目录 */
 export const SCHENGEN_COUNTRIES: readonly string[] = [
   'AT',
   'BE',

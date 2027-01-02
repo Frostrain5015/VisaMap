@@ -8,21 +8,22 @@ import { setTimeout as delay } from 'node:timers/promises';
 const env = {
   ...process.env,
   SPRING_PROFILES_ACTIVE: 'local',
-  VM_LOCAL_PASSWORD: randomUUID(),
-  VM_COLLECTOR_SECRET: randomUUID(),
-  VM_NOTIFIER_SECRET: randomUUID(),
+  TROPIC_LOCAL_PASSWORD: randomUUID(),
+  TROPIC_SMTP_HOST: '',
+  TROPIC_COLLECTOR_SECRET: randomUUID(),
+  TROPIC_NOTIFIER_SECRET: randomUUID(),
   SPRING_DATASOURCE_URL: 'jdbc:h2:mem:isolated;MODE=PostgreSQL',
-  VISAMAP_API_PORT: '18787',
-  VM_COLLECTOR_PORT: '18791',
-  VM_NOTIFIER_PORT: '18792',
-  VM_COLLECTOR_URL: 'http://127.0.0.1:18791',
-  VM_NOTIFIER_URL: 'http://127.0.0.1:18792',
-  VM_WEATHER_URL: 'https://api.open-meteo.com',
+  TROPIC_API_PORT: '18787',
+  TROPIC_COLLECTOR_PORT: '18791',
+  TROPIC_NOTIFIER_PORT: '18792',
+  TROPIC_COLLECTOR_URL: 'http://127.0.0.1:18791',
+  TROPIC_NOTIFIER_URL: 'http://127.0.0.1:18792',
+  TROPIC_WEATHER_URL: 'https://api.open-meteo.com',
 };
 const api = 'http://127.0.0.1:18787';
 const children = [];
 async function start(name, base) {
-  const path = 'services/vm-' + name + '/target/';
+  const path = 'services/tropic-' + name + '/target/';
   const jar = readdirSync(path).find((f) => f.endsWith('.jar'));
   const child = spawn('java', ['-jar', path + jar], { env, stdio: 'inherit', windowsHide: true });
   children.push(child);
@@ -37,8 +38,8 @@ async function start(name, base) {
 }
 try {
   await Promise.all([
-    start('collector', env.VM_COLLECTOR_URL),
-    start('notifier', env.VM_NOTIFIER_URL),
+    start('collector', env.TROPIC_COLLECTOR_URL),
+    start('notifier', env.TROPIC_NOTIFIER_URL),
     start('api', api),
   ]);
   for (const path of [
@@ -47,14 +48,40 @@ try {
     '/api/v2/policies',
     '/api/v2/evaluations?revision=0',
     '/api/v2/briefings/1857910/weather',
+    '/api/v2/tiles/14/14369/6482',
   ]) {
     assert.equal((await fetch(api + path)).status, 401, path);
   }
   assert.equal(
-    (await fetch(env.VM_COLLECTOR_URL + '/internal/v1/weather?lat=0&lon=0')).status,
+    (await fetch(env.TROPIC_COLLECTOR_URL + '/internal/v1/weather?lat=0&lon=0')).status,
     401,
   );
-  assert.equal((await fetch(env.VM_NOTIFIER_URL + '/internal/v1/reminders/abc')).status, 401);
+  assert.equal((await fetch(env.TROPIC_NOTIFIER_URL + '/internal/v1/reminders/abc')).status, 401);
+  // 未配置 SMTP 时真实通知服务明确拒绝投递，绝不向外部地址发信。
+  const internalMail = env.TROPIC_NOTIFIER_URL + '/internal/v1/mail';
+  const gatewayHeaders = {
+    Authorization:
+      'Basic ' + Buffer.from('gateway:' + env.TROPIC_NOTIFIER_SECRET).toString('base64'),
+  };
+  assert.equal((await fetch(internalMail)).status, 401);
+  assert.deepEqual(await (await fetch(internalMail, { headers: gatewayHeaders })).json(), {
+    ready: false,
+  });
+  assert.equal(
+    (
+      await fetch(internalMail, {
+        method: 'POST',
+        headers: { ...gatewayHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          key: 'x'.repeat(43),
+          address: 'test@example.invalid',
+          subject: '未配置',
+          content: '未配置',
+        }),
+      })
+    ).status,
+    503,
+  );
   let cookie = '',
     token = '';
   async function request(path, opts = {}) {
@@ -73,7 +100,7 @@ try {
         method: 'POST',
         body: new URLSearchParams({
           username: 'traveler',
-          password: env.VM_LOCAL_PASSWORD,
+          password: env.TROPIC_LOCAL_PASSWORD,
           _csrf: token,
         }),
       })
@@ -149,10 +176,21 @@ try {
       forecast.days.length,
       forecast.days[0],
     );
+    const streetTile = await request('/api/v2/tiles/14/14369/6482');
+    assert.equal(streetTile.status, 200);
+    const tileBytes = await streetTile.arrayBuffer();
+    assert.ok(tileBytes.byteLength > 100, 'street tile payload expected');
+    console.log('PASS same-origin street vector tile relay', tileBytes.byteLength, 'bytes');
   }
   assert.equal((await request('/api/v2/briefings/1/weather')).status, 404);
   const atlas = await (await request('/api/v2/atlas')).json();
-  assert.equal(atlas.points.length, 51);
+  assert.ok(atlas.points.length >= 67);
+  const cnProvs = await (await request('/api/v2/atlas/cn/provinces')).json();
+  assert.equal(cnProvs.items.length, 31);
+  assert.ok(cnProvs.borders.length > 80);
+  const cnCities = await (await request('/api/v2/atlas/cn/cities')).json();
+  assert.ok(cnCities.items.length > 330);
+  assert.ok(cnCities.borders.length > 500);
   const tile = await request('/api/v2/atlas/' + atlas.keys[0].replaceAll(',', '/'));
   assert.ok(Array.isArray(await tile.json()));
   assert.equal((await request('/api/v2/atlas/1/0/0')).status, 404);
@@ -167,6 +205,8 @@ try {
     worker.kill();
     await exited;
     assert.equal((await request('/api/v2/briefings/1857910/weather')).status, 503);
+    const { verifyMcp } = await import('./verify-mcp.mjs');
+    await verifyMcp({ request, api, token, today });
     const group = { ...state.line[0], entryId: 'joint', tripId: 'trip-a' };
     const pastEnd = new Date(Date.now() - 86400000 * 5).toISOString().slice(0, 10);
     const pastStart = new Date(Date.now() - 86400000 * 14).toISOString().slice(0, 10);
@@ -211,6 +251,8 @@ try {
     assert.ok(updated.results.find((d) => d.destinationId === 'MX')?.suggestedPathId);
     assert.ok(!updated.baselineIds.includes('MX'));
     assert.equal(updated.quotas.find((q) => q.setId === 'MY')?.usedDays, 10);
+    const { verifyWrites } = await import('./verify-mcp.mjs');
+    await verifyWrites({ request, api, token, today });
     console.log('PASS real collector outage isolated, visa boost and quota ledger verified');
   }
   assert.equal(
@@ -220,8 +262,12 @@ try {
   );
   assert.equal((await request('/api/v2/workspace')).status, 401);
   console.log('PASS gateway, identity, workspace and reminder delivery');
+  if (process.argv.includes('--connections'))
+    await (
+      await import('./verify-connections.mjs')
+    ).verifyConnections(api, env.TROPIC_LOCAL_PASSWORD);
   if (process.argv.includes('--browser'))
-    await (await import('./atlas-smoke.mjs')).verify(api, env.VM_LOCAL_PASSWORD);
+    await (await import('./atlas-smoke.mjs')).verify(api, env.TROPIC_LOCAL_PASSWORD);
 } finally {
   for (const child of children) child.kill();
 }

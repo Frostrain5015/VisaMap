@@ -143,14 +143,15 @@ for (const documentType of bundle.documentTypes) {
       text: note.text,
       target: note.target === 'passport' ? ('document' as const) : ('authorization' as const),
     }));
+    const baseKind =
+      d.base === 'free' ? 'visa_free' : d.base === 'arrival' ? 'arrival' : 'advance_application';
     const base: RouteDefinition = {
       id: `${documentType.id}:${d.code}:base`,
       destinationId: d.code,
       documentTypeId: documentType.id,
       nationalityIds,
       purposeIds: policy?.purposes ?? ['tourism'],
-      kind:
-        d.base === 'free' ? 'visa_free' : d.base === 'arrival' ? 'arrival' : 'advance_application',
+      kind: baseKind,
       mapStatus: d.base,
       authorizationTypeIds: [],
       expression: { op: 'all', rules: common },
@@ -166,7 +167,6 @@ for (const documentType of bundle.documentTypes) {
           )
           .map((text) => ({ text, target: 'path' as const })),
       ],
-      credentialRequirement: credentialRequirement(d, 'tourism', document),
     };
     if (inherited?.prominentNote !== undefined) {
       const note = base.notes[inherited.prominentNote];
@@ -223,10 +223,14 @@ for (const documentType of bundle.documentTypes) {
               ? { days: d.stay }
               : {}),
         });
-        if (documentType.id === 'hksar' && SCHENGEN_COUNTRIES.includes(d.code))
-          rules.push(...extra(constraints.sharedSchengenExemption));
       }
-      bundle.routes.push({ ...base, expression: { op: 'all', rules } });
+      bundle.routes.push({
+        ...base,
+        ...(baseKind === 'advance_application'
+          ? { credentialRequirement: credentialRequirement(d, 'tourism', document) }
+          : {}),
+        expression: { op: 'all', rules },
+      });
       for (const window of policy?.entryVisaFreeWindows ?? [])
         bundle.routes.push({
           ...base,

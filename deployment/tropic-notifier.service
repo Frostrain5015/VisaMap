@@ -1,0 +1,27 @@
+[Unit]
+Description=Tropic Reminder Notifier
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tropic
+Group=tropic
+WorkingDirectory=/opt/tropic/current
+EnvironmentFile=/etc/tropic/notifier.env
+ExecStart=/usr/bin/java -Xms64m -Xmx256m -jar /opt/tropic/current/services/tropic-notifier/target/tropic-notifier-1.0.0-SNAPSHOT.jar
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+MemoryMax=384M
+
+[Install]
+WantedBy=multi-user.target

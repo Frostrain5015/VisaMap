@@ -1,3 +1,4 @@
+/** v1 本地归档到 v2 工作区模型的数据结构迁移器 */
 import type { AppData } from '../domain';
 import { resolveVisaType, findVisaType } from '../visaTypes';
 import type { ArchiveV2 } from './v2';
@@ -117,7 +118,7 @@ export function migrateArchiveV1(data: AppData): ArchiveV2 {
         )
       : [...previous.travelers, ...normalized.travelers];
     // Existing normalized instances outside the compatibility editor remain intact.
-    const visibleTypes = new Set(['ordinary', 'hkmo', 'hksar']);
+    const visibleTypes = new Set(['ordinary', 'hkmo']);
     const newDocs = new Set(normalized.documents.map((d) => d.id));
     normalized.documents.push(
       ...previous.documents

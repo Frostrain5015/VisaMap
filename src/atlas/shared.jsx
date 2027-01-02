@@ -1,6 +1,10 @@
+/**
+ * 图集公共工具与状态快照适配层：
+ * 提供日期格式化、目的地检索匹配、连续行程分段聚合以及评估结果到地图着色状态的映射。
+ */
 import { regionNames } from '../regionNames.ts';
-import { addDays } from '../domain.ts';
-import { allDestinations, flagCodeFor } from '../destinations.ts';
+import { addDays } from '../atlasHelpers.ts';
+import { allDestinations, flagCodeFor, regionalDestinations } from '../destinationDirectory.ts';
 import { RES } from './resources.jsx';
 import { summarizePaths, pathPriority } from '../entryPresentation.ts';
 import { icon } from './art.jsx';
@@ -9,27 +13,34 @@ const DEFAULT_TRIP_ID = 'default-trip';
 const toggleItem = (arr, v) => (arr.includes(v) ? arr.filter((z) => z !== v) : [...arr, v]);
 const day = new Date().toLocaleDateString('sv-SE');
 const profiles = [
+  { name: '居民身份证', id: 'id-cn', issuer: 'CN', type: 'idcard', domesticOnly: true },
   { name: '中国护照', id: 'passport-cn', issuer: 'CN', type: 'ordinary' },
-  { name: '香港特区护照', id: 'passport-hk', issuer: 'HK', type: 'hksar' },
   { name: '港澳通行证', id: 'permit', issuer: 'CN', type: 'hkmo' },
 ];
 const initial = {
-  ids: ['passport-cn'],
+  ids: ['id-cn', 'passport-cn'],
   expires: {},
   include: true,
   trip: { purpose: 'tourism', startsOn: addDays(day, 1), endsOn: addDays(day, 7) },
 };
+const isDomestic = (code) => code === 'CN';
+function defaultDocFor(code, selectedIds = initial.ids) {
+  if (code === 'CN') return 'id-cn';
+  if ((code === 'HK' || code === 'MO') && selectedIds.includes('permit')) return 'permit';
+  if (selectedIds.includes('passport-cn')) return 'passport-cn';
+  return selectedIds.find((id) => id !== 'id-cn') || 'passport-cn';
+}
 function queryArchive(query) {
   const passports = profiles
-    .filter((p) => query.ids.includes(p.id))
+    .filter((p) => !p.domesticOnly && query.ids.includes(p.id))
     .map((p) => ({ ...p, expiresOn: query.expires?.[p.id] }));
-  if (passports.some((p) => !p.expiresOn)) return null;
+  if (!passports.length || passports.some((p) => !p.expiresOn)) return null;
   return {
     version: 1,
     passports,
     visas: [],
-    selectedPassportIds: query.ids,
-    defaultPassportId: query.ids[0],
+    selectedPassportIds: passports.map((p) => p.id),
+    defaultPassportId: passports[0].id,
     includeVisas: query.include,
     trip: query.trip,
     reminders: { enabled: false, days: [] },
@@ -64,14 +75,14 @@ const colors = {
   permit: '#eac091',
   fail: '#e3c5c4',
   visited: '#649c89',
-  origin: '#d9b779',
+  origin: '#9c6b43',
 };
 const labels = {
   free: '免签',
   owned: '签证可用',
   required: '需签证',
   unknown: '暂无数据',
-  home: '签发地',
+  home: '国内',
   pending: '待确认',
   eta: '需电子授权',
   arrival: '落地签',
@@ -82,6 +93,13 @@ const labels = {
   origin: '常驻地',
 };
 const countries = new Map(allDestinations.map((d) => [d.code, d]));
+const regionalChildrenByParent = new Map();
+for (const child of regionalDestinations) {
+  if (!child.parentCode) continue;
+  if (!regionalChildrenByParent.has(child.parentCode))
+    regionalChildrenByParent.set(child.parentCode, []);
+  regionalChildrenByParent.get(child.parentCode).push(child);
+}
 const find = (c) => countries.get(c),
   flagURL = (c) => RES.flags[flagCodeFor(c)],
   nameOf = (c) => regionNames.get(c) ?? find(c)?.name ?? c;
@@ -109,8 +127,8 @@ const match = (d, q) =>
         .toLowerCase()
         .includes(q.trim().toLowerCase());
 const conditionalLabels = {
-  'journey.hk-transit': '过境免签',
-  'journey.mo-transit': '过境免签',
+  'journey.hk-transit': '条件免签',
+  'journey.mo-transit': '条件免签',
   'journey.ph-airport': '指定机场免签',
   'journey.uy-entry': '指定口岸免签',
   'journey.jeju-direct': '直达免签',
@@ -171,6 +189,30 @@ function snapshot(query, result) {
     addedIds: reachableIds.filter((id) => !baselineIds.includes(id)),
   };
   const rows = new Map(result.results.map((d) => [d.destinationId, pathInfo(d.paths, data)]));
+  for (const [parentCode, children] of regionalChildrenByParent) {
+    const parentRow = rows.get(parentCode);
+    if (!parentRow || parentRow.state === 'free' || parentRow.state === 'owned') continue;
+    const exemptChildren = children
+      .map((ch) => ({ child: ch, row: rows.get(ch.code) }))
+      .filter(
+        ({ row }) =>
+          row && (row.state === 'free' || (row.state === 'pending' && row.p?.kind === 'visa_free')),
+      );
+    if (exemptChildren.length) {
+      rows.set(parentCode, {
+        ...parentRow,
+        partialFree: true,
+        listLabel: '部分免签',
+        listState: 'partial',
+        exemptChildren: exemptChildren.map(({ child, row }) => ({
+          code: child.code,
+          name: child.name,
+          label: row.label,
+          stayDays: row.p?.stayDays ?? null,
+        })),
+      });
+    }
+  }
   return {
     rows,
     stats,
@@ -184,6 +226,14 @@ function snapshot(query, result) {
 function FlagImg({ code }) {
   return flagURL(code) ? <img className="flag" src={flagURL(code)} alt="" /> : icon(Globe2, 20);
 }
+function DocCover({ type }) {
+  if (RES.docs[type]) return <img className="docThumb" src={RES.docs[type]} alt="" />;
+  return (
+    <span className="docBadge idcard" aria-hidden="true">
+      ID
+    </span>
+  );
+}
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = () => matchMedia('(max-width: 760px)').matches;
 
@@ -191,6 +241,8 @@ export {
   DEFAULT_TRIP_ID,
   toggleItem,
   initial,
+  isDomestic,
+  defaultDocFor,
   small,
   reduce,
   snapshot,
@@ -207,7 +259,9 @@ export {
   flagURL,
   nameOf,
   match,
+  regionalChildrenByParent,
   FlagImg,
+  DocCover,
   dat,
   span,
 };

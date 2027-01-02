@@ -1,3 +1,4 @@
+/** 旧版单目的地入境路径枚举器（保留用于规则单元测试回归） */
 import type { Destination, Eligibility, Passport, Trip, Visa } from './domain';
 import { getMapEligibility } from './mapEligibility';
 import { visaMatchesDestination } from './schengen';

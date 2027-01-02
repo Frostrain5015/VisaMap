@@ -1,64 +1,324 @@
-import { SideTitle, trim, Summary, Entry, Payments } from './briefing.jsx';
+/**
+ * 目的地国家/地区详情页与城市卡片、地图缩略定位、景点列表组件。
+ */
+import {
+  SideTitle,
+  trim,
+  Entry,
+  Payments,
+  SafetyAdvisory,
+  evaluateEntryAlert,
+} from './briefing.jsx';
+import { evaluatePaymentAlert, hasPaymentGuide } from './payments.jsx';
+import { getMfaAdvisory } from './advisories.js';
 import { Icon, icon } from './art.jsx';
 import {
   SlidersHorizontal,
   ChevronRight,
   Search,
-  ArrowRight,
+  MapPin,
   Plus,
+  Star,
   LocateFixed,
 } from 'lucide-react';
-import { FlagImg, shortName, find } from './shared.jsx';
+import { FlagImg, isDomestic, shortName, find } from './shared.jsx';
 import { region, RES } from './resources.jsx';
-import { territories } from './catalog.jsx';
+import { cityData, siteKey, soleCity, territories } from './catalog.jsx';
 import { useRef, useLayoutEffect } from 'react';
 import { printFor } from './printIndex';
 import { PrintImage } from './PrintImage.jsx';
 import { project, wrap, proj, shapes, anchors, pi } from './geometry.jsx';
+const CN_PROV_EN = {
+  110000: 'Beijing',
+  120000: 'Tianjin',
+  130000: 'Hebei',
+  140000: 'Shanxi',
+  150000: 'Inner Mongolia',
+  210000: 'Liaoning',
+  220000: 'Jilin',
+  230000: 'Heilongjiang',
+  310000: 'Shanghai',
+  320000: 'Jiangsu',
+  330000: 'Zhejiang',
+  340000: 'Anhui',
+  350000: 'Fujian',
+  360000: 'Jiangxi',
+  370000: 'Shandong',
+  410000: 'Henan',
+  420000: 'Hubei',
+  430000: 'Hunan',
+  440000: 'Guangdong',
+  450000: 'Guangxi',
+  460000: 'Hainan',
+  500000: 'Chongqing',
+  510000: 'Sichuan',
+  520000: 'Guizhou',
+  530000: 'Yunnan',
+  540000: 'Tibet',
+  610000: 'Shaanxi',
+  620000: 'Gansu',
+  630000: 'Qinghai',
+  640000: 'Ningxia',
+  650000: 'Xinjiang',
+};
+
+const SEVERITY_ORDER = { red: 0, yellow: 1, pass: 2, neutral: 3, explore: 4 };
+
+function ExclaimGlyph() {
+  return (
+    <svg
+      className="clBang"
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        className="clBangStem"
+        d="M8 3.4v5.3"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <circle className="clBangDot" cx="8" cy="12.1" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ChecklistBadge({ severity }) {
+  if (severity === 'red')
+    return (
+      <span className="clBadge red" aria-label="高优先级提醒">
+        <ExclaimGlyph />
+      </span>
+    );
+  if (severity === 'yellow')
+    return (
+      <span className="clBadge yellow" aria-label="注意事项">
+        <ExclaimGlyph />
+      </span>
+    );
+  if (severity === 'pass')
+    return (
+      <span className="clBadge pass" aria-label="已就绪">
+        <svg
+          className="clCheck"
+          viewBox="0 0 16 16"
+          width="14"
+          height="14"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            className="clCheckPath"
+            d="M3.4 8.3l3.1 3.1 6.1-6.4"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+    );
+  if (severity === 'explore')
+    return (
+      <span className="clBadge explore" aria-hidden="true">
+        {icon(MapPin, 14)}
+      </span>
+    );
+  return <span className="clBadge neutral" aria-hidden="true" />;
+}
+
+function SpotList({ a }) {
+  const r = cityData(a.place);
+  if (!r || !r[10].length) return <div className="empty">这座城市暂无精选景点</div>;
+  return (
+    <div className="spots">
+      {r[10].map(([name, area, kind], i) => {
+        const on = a.favs.includes(siteKey(a.place, i));
+        return (
+          <div
+            className="spot"
+            key={name}
+            onMouseEnter={() => a.atlas.current?.highlight('p' + i)}
+            onMouseLeave={() => a.atlas.current?.highlight('')}
+          >
+            <button className="plain" aria-label={name} onClick={() => a.focus(i)}>
+              <span className="spotGlyph" aria-hidden="true">
+                {icon(MapPin, 17)}
+              </span>
+              <div>
+                <b>{name}</b>
+                <small>
+                  {area}　{kind}
+                </small>
+              </div>
+            </button>
+            <Icon
+              symbol={Star}
+              label={(on ? '取消收藏' : '收藏') + name}
+              active={on}
+              cls={on ? 'marked starMark' : 'starMark'}
+              action={() => a.star(a.place, i)}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Country({ a }) {
   const code = a.sel,
-    tab = a.tab || '城市',
+    sub = a.sub,
+    domestic = isDomestic(code),
     row = a.info.rows.get(code),
     items = a.cards;
+
+  const addFromCountry = () => {
+    const only = soleCity(code);
+    if (only) a.show('add', code, only.id);
+    else
+      a.startCitySelect({
+        purpose: 'plan',
+        filterCode: code,
+        cnProv: domestic ? a.cnProv : null,
+      });
+  };
+
+  if (sub && !domestic) {
+    const subLabels = { safety: '出境预警', entry: '入境政策', pay: '支付方式' };
+    return (
+      <>
+        <SideTitle a={a} name={trim(shortName(code)) + '的' + (subLabels[sub] || '')} />
+        <div className="body inset" ref={a.scroll}>
+          {sub === 'safety' ? (
+            <SafetyAdvisory code={code} />
+          ) : sub === 'pay' ? (
+            <Payments a={a} r={region[code]} c={code} />
+          ) : (
+            <Entry a={a} row={row} />
+          )}
+        </div>
+        <div className="actions">
+          <button className="primary" onClick={addFromCountry}>
+            {icon(Plus)}添加到行程
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  const checks = [];
+  if (!domestic) {
+    const advisory = getMfaAdvisory(code);
+    if (advisory) {
+      checks.push({
+        key: 'safety',
+        title: '出境预警',
+        severity: advisory.severity,
+        summary: advisory.grade + ' ' + advisory.label,
+        detail: advisory.summary,
+        onClick: () => a.openSub('safety'),
+      });
+    }
+    const entryCheck = evaluateEntryAlert(a, row, null);
+    if (row?.partialFree) {
+      const names = (row.exemptChildren || []).map((x) => x.name).join('、');
+      const stay = row.exemptChildren?.[0]?.stayDays;
+      checks.push({
+        key: 'entry',
+        title: '入境',
+        severity: 'yellow',
+        summary: '部分免签',
+        detail:
+          names + (stay ? '免签 ' + stay + ' 天' : '免签') + '，其余地区需' + (row.label || '签证'),
+        onClick: () => a.openSub('entry'),
+      });
+    } else {
+      checks.push({
+        key: 'entry',
+        title: '入境',
+        ...entryCheck,
+        onClick: () => a.openSub('entry'),
+      });
+    }
+    if (region[code] || hasPaymentGuide(code)) {
+      const payCheck = evaluatePaymentAlert(code, a.payAlerts);
+      checks.push({
+        key: 'pay',
+        title: '支付',
+        ...payCheck,
+        onClick: () => a.openSub('pay'),
+      });
+    }
+    checks.sort((l, r) => (SEVERITY_ORDER[l.severity] ?? 9) - (SEVERITY_ORDER[r.severity] ?? 9));
+  }
+
   return (
     <>
       <SideTitle
         a={a}
-        name={a.q ? '搜索结果' : a.list ? '目的地' : '探索'}
+        name={domestic && a.cnProv ? '中国' : '探索'}
         extra={<Icon label="查询条件" symbol={SlidersHorizontal} action={() => a.show('wallet')} />}
       />
       <div className="countryHead inset">
         <div className="locality">
           <FlagImg code={code} />
           <div>
-            <h1>{trim(shortName(code))}</h1>
-            <small>{find(code)?.english}</small>
+            <h1>
+              {domestic && a.cnProv ? a.cnProv.fullName || a.cnProv.name : trim(shortName(code))}
+            </h1>
+            <small>
+              {domestic && a.cnProv
+                ? CN_PROV_EN[a.cnProv.adcode] || find(code)?.english
+                : find(code)?.english}
+            </small>
           </div>
-          {tab !== '入境' && (
-            <button className="link" onClick={() => a.changeTab('入境')}>
-              <Summary row={row} />
+          {domestic && a.cnProv ? (
+            <button className="link" onClick={() => a.clearCnProv()}>
+              全国
               {icon(ChevronRight, 14)}
             </button>
-          )}
+          ) : null}
         </div>
-        <div className="tabs">
-          {['城市', '入境', ...(region[code] ? ['支付'] : [])].map((k) => (
-            <button
-              key={k}
-              className={tab === k ? 'on' : ''}
-              aria-pressed={tab === k}
-              onClick={() => a.changeTab(k)}
-            >
-              {k}
-            </button>
-          ))}
-        </div>
-        {tab === '城市' && !!territories[code] && (
+        {checks.length > 0 && (
+          <div className="destChecklist compact" aria-label="出行核对清单">
+            {checks.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={'clItem ' + item.severity}
+                onClick={item.onClick}
+              >
+                <ChecklistBadge severity={item.severity} />
+                <div className="clContent">
+                  <div className="clTop">
+                    <b>{item.title}</b>
+                    <span className={'clSummary ' + item.severity}>{item.summary}</span>
+                  </div>
+                  {item.detail && <small>{item.detail}</small>}
+                </div>
+                <span className="clChev" aria-hidden="true">
+                  {icon(ChevronRight, 16)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!!territories[code] && (
           <label className="cityFind">
             {icon(Search, 17)}
             <input
               type="search"
-              placeholder={'搜索' + shortName(code) + '城市'}
+              placeholder={
+                domestic
+                  ? a.cnProv
+                    ? '搜索' + a.cnProv.name + '城市'
+                    : '搜索国内城市或省份'
+                  : '搜索' + shortName(code) + '城市'
+              }
               aria-label="搜索城市"
               value={a.filter}
               onChange={(ev) => a.filterCities(ev.target.value)}
@@ -72,28 +332,17 @@ function Country({ a }) {
         )}
       </div>
       <div className="body inset nationRows" ref={a.scroll}>
-        <div className="async" data-kind={tab}>
-          {tab === '城市' ? (
-            items.length ? (
-              items.map((t) => <CityRow key={t.id} a={a} t={t} />)
-            ) : (
-              <div className="empty">
-                {a.filter ? '没有匹配的城市' : '暂无城市目录'}
-                <button className="link" onClick={() => a.changeTab('入境')}>
-                  查看入境要求 {icon(ArrowRight)}
-                </button>
-              </div>
-            )
-          ) : tab === '入境' ? (
-            <Entry a={a} row={row} />
+        <div className="async" data-kind="城市">
+          {items.length ? (
+            items.map((t) => <CityRow key={t.id} a={a} t={t} />)
           ) : (
-            <Payments a={a} r={region[code]} c={code} />
+            <div className="empty">{a.filter ? '没有匹配的城市' : '暂无城市目录'}</div>
           )}
         </div>
       </div>
       <div className="actions">
-        <button className="primary" onClick={() => a.show('add', code)}>
-          {icon(Plus)}加入行程
+        <button className="primary" onClick={addFromCountry}>
+          {icon(Plus)}添加到行程
         </button>
       </div>
     </>
@@ -128,6 +377,7 @@ function CityRow({ a, t, i, global }) {
               : t.en}
         </small>
       </span>
+      {i == null && t.visaFree && <span className="cityExemptBadge">免签</span>}
       {icon(ChevronRight, 16)}
     </button>
   );
@@ -164,7 +414,7 @@ function LocalPrint({ t, spot, lazy = false }) {
   );
 }
 
-function Locator({ t }) {
+function Locator({ t, route }) {
   const box = useRef(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -202,7 +452,17 @@ function Locator({ t }) {
         x1 = lng,
         y0 = lat,
         y1 = lat;
-      if (base) {
+      if (route?.length > 1) {
+        // 复用现有缩略地图，跨日期变更线时沿最短经度展开。
+        for (const stop of route) {
+          const x = wrap(stop.lng, lng),
+            y = proj(stop.lat);
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+      } else if (base) {
         for (let f of bounds) {
           if (
             f !== base &&
@@ -342,6 +602,26 @@ function Locator({ t }) {
         if (item.on && (h < 95 || Math.min((y1 - y0) * scale, (x1 - x0) * scale) < 40)) continue;
         if (label(item.name, item.x, item.y, item.on)) seen.add(item.code);
       }
+      if (route?.length > 1) {
+        const nodes = route.map((s) => [X(s.lng), Y(proj(s.lat)), s.city]);
+        g.beginPath();
+        nodes.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.lineWidth = 4;
+        g.strokeStyle = '#fffefb';
+        g.stroke();
+        g.lineWidth = 2;
+        g.strokeStyle = '#103240';
+        g.stroke();
+        for (const [x, y, name] of nodes) {
+          g.beginPath();
+          g.arc(x, y, 4, 0, 2 * pi);
+          g.fillStyle = '#103240';
+          g.fill();
+          g.strokeStyle = '#fffefb';
+          g.stroke();
+          if (!label(name, x, y - 26, false)) label(name, x, y + 26, false);
+        }
+      }
       const dot = (rad, fill) => {
         g.beginPath();
         g.arc(px, py, rad, 0, 2 * pi);
@@ -353,7 +633,7 @@ function Locator({ t }) {
       g.shadowOffsetY = 1 * ratio;
       dot(large ? 8.4 : 6.7, '#fff');
       g.shadowColor = 'transparent';
-      dot(large ? 6.2 : 4.9, '#e64a1b');
+      dot(large ? 6.2 : 4.9, route ? '#103240' : '#e64a1b');
       el.src = canvas.toDataURL();
     }
     render();
@@ -370,15 +650,28 @@ function Locator({ t }) {
       active = false;
       watch.disconnect();
     };
-  }, [t.id, t.lng, t.lat, t.name, t.code]);
+  }, [t.id, t.lng, t.lat, t.name, t.code, route]);
   return (
     <img
       ref={box}
       className="locator"
-      alt={t.name + '在' + trim(shortName(t.code)) + '的位置'}
+      alt={
+        route
+          ? route.map((s) => s.city).join('至')
+          : t.name + '在' + trim(shortName(t.code)) + '的位置'
+      }
       draggable="false"
     />
   );
 }
 
-export { Country, CityRow, LocalPrint, SiteNote };
+export {
+  Locator,
+  Country,
+  CityRow,
+  LocalPrint,
+  SiteNote,
+  SpotList,
+  ChecklistBadge,
+  SEVERITY_ORDER,
+};

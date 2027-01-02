@@ -1,6 +1,7 @@
+/** 足迹地图航线 GeoJSON 生成器：依据常住地与已到访国家生成大圆弧线 */
 import type { FeatureCollection, MultiLineString } from 'geojson';
 import type { CityLocation } from './model/v2';
-import { findDestination } from './destinations';
+import { findDestination } from './destinationDirectory';
 
 export interface JourneyMapPresentation {
   visitedIds: readonly string[];

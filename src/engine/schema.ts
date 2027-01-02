@@ -1,3 +1,4 @@
+/** 策略包编译 Schema 与默认规则构造辅助函数 */
 import { dateOnly, object } from '../model/v2';
 import type { PolicyBundle, Rule } from './contracts';
 const strings = (v: unknown, max = 1000): v is string[] =>

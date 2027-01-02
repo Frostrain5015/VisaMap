@@ -1,3 +1,9 @@
+/**
+ * 领域模型与旧版评估兼容层：
+ * 定义核心证件、签证、行程类型与日期计算工具，并统一复用 atlasHelpers 中的 STATUS 配色表。
+ */
+import { STATUS } from './atlasHelpers';
+export { STATUS };
 import type { ArchiveV2 } from './model/v2';
 import { parseArchiveV2 } from './model/v2';
 import { resolveVisaType, visaTypesFor } from './visaTypes';
@@ -50,19 +56,15 @@ export function visaSupportsPurpose(visa: Visa, purpose: TravelPurpose): boolean
 }
 export type CredentialKind = 'visa' | 'permit' | 'residence';
 export type EntryCount = 'multiple' | 'single' | 'used';
-// 'ordinary' = mainland Chinese passport; 'hkmo' = HK/MO travel document issued by
-// mainland (往来港澳通行证); 'hksar' = HKSAR passport issued by HK Immigration
-// Department to Chinese citizens who are HK permanent residents.
-export type PassportType = 'ordinary' | 'hkmo' | 'hksar';
+// 'ordinary' = mainland Chinese passport; 'hkmo' = 往来港澳通行证
+export type PassportType = 'ordinary' | 'hkmo';
 export const PASSPORT_ISSUER_BY_TYPE: Readonly<Record<PassportType, string>> = {
   ordinary: 'CN',
   hkmo: 'CN',
-  hksar: 'HK',
 };
 export const PASSPORT_NAME_BY_TYPE: Readonly<Record<PassportType, string>> = {
   ordinary: '中国护照',
   hkmo: '港澳通行证',
-  hksar: '香港特区护照',
 };
 
 export interface Passport {
@@ -234,22 +236,6 @@ export interface Validity {
   state: 'valid' | 'soon' | 'expired' | 'future' | 'incomplete';
   label: string;
 }
-
-export const STATUS: Record<AccessStatus, { label: string; color: string; ink: string }> = {
-  study: { label: '留学签证可用', color: '#dddaf5', ink: '#7562ad' },
-  work: { label: '工作签证可用', color: '#d2e3f5', ink: '#426b94' },
-  business: { label: '商务签证可用', color: '#f8e3b8', ink: '#946a1f' },
-  visit: { label: '访问签证可用', color: '#cbe7d8', ink: '#2f775f' },
-  free: { label: '免签', color: '#cbe7d8', ink: '#2f775f' },
-  owned: { label: '已有签证可用', color: '#cbe7d8', ink: '#2f775f' },
-  arrival: { label: '可办理落地签', color: '#d2e3f5', ink: '#426b94' },
-  evisa: { label: '需提前办理签证', color: '#f1d9d8', ink: '#ad6264' },
-  eta: { label: '需电子旅行授权', color: '#e5d8f2', ink: '#825aa7' },
-  required: { label: '需提前办理签证', color: '#f1d9d8', ink: '#ad6264' },
-  permit: { label: '需专用通行证 / 许可', color: '#f8e3b8', ink: '#946a1f' },
-  unknown: { label: '待确认 / 未覆盖', color: '#e5edf0', ink: '#7b919e' },
-  home: { label: '护照签发地', color: '#edf1e6', ink: '#74806a' },
-};
 
 const DAY = 86_400_000;
 export function dateValue(value: string): number {
@@ -783,7 +769,7 @@ function isPassport(value: unknown): value is Passport {
     isObject(value) &&
     typeof value.id === 'string' &&
     typeof value.issuer === 'string' &&
-    ['ordinary', 'hkmo', 'hksar'].includes(String(value.type)) &&
+    ['ordinary', 'hkmo'].includes(String(value.type)) &&
     PASSPORT_ISSUER_BY_TYPE[String(value.type) as PassportType] === value.issuer &&
     typeof value.name === 'string' &&
     (value.birthOn === undefined ||

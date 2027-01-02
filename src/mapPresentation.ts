@@ -1,3 +1,4 @@
+/** 旧版地图图例顺序与常驻国旗集合定义（保留用于回归测试） */
 import type { AccessStatus } from './domain';
 
 export const MAP_LEGEND_ORDER = [

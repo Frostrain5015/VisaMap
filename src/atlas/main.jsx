@@ -1,3 +1,8 @@
+/**
+ * 前端应用启动引导脚本：
+ * 校验登录会话，未登录时渲染 Gate 门户，已登录后并行拉取图集与工作区快照并懒加载主界面。
+ */
+import { Consent } from './connections.jsx';
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Gate, Legal } from './art';
@@ -9,7 +14,7 @@ function Access() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(location.search.includes('authError') ? '登录未完成' : '');
   const [view, setView] = useState(null);
-  const [legal, setLegal] = useState(false);
+  const [legal, setLegal] = useState('');
   const [retry, setRetry] = useState(false);
   useEffect(() => {
     let mounted = true;
@@ -19,8 +24,14 @@ function Access() {
         if (!mounted) return;
         setLocal(session.local);
         if (!session.authenticated) return;
+        if (location.search === '?connect') {
+          setView(<Consent />);
+          return;
+        }
         const [app, snapshot] = await Promise.all([import('./app'), gateway.workspace()]);
-        if (mounted) setView(<app.Work snapshotData={snapshot} />);
+        if (!mounted) return;
+        const preloaded = await app.preloadWork(snapshot);
+        if (mounted) setView(<app.Work snapshotData={snapshot} {...preloaded} />);
       } catch (e) {
         if (mounted) {
           setRetry(true);
@@ -73,7 +84,7 @@ function Access() {
   }
   if (view) return view;
   return legal ? (
-    <Legal close={() => setLegal(false)} />
+    <Legal initialTab={legal} close={() => setLegal('')} />
   ) : (
     <Gate
       wait={busy}
@@ -81,7 +92,7 @@ function Access() {
       local={local && !retry}
       retry={retry}
       login={login}
-      legal={() => setLegal(true)}
+      legal={(tab = 'terms') => setLegal(tab)}
     />
   );
 }

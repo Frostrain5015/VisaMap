@@ -1,3 +1,4 @@
+/** 签证与免签政策有效期窗口（起止日期与滚动自然月）计算工具 */
 import type { Destination, Trip, Passport } from './domain';
 
 // Entry windows govern the arrival day; an authorised stay may finish after the promotion.

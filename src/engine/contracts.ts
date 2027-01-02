@@ -1,3 +1,4 @@
+/** 资格评估引擎 v2 前后端共享契约类型定义（请求、策略包、路径结果与条件明细） */
 import type { ArchiveV2, TravelDocument, Authorization, Traveler } from '../model/v2';
 export type CheckState = 'pass' | 'fail' | 'unknown' | 'not_applicable';
 export type PathState =

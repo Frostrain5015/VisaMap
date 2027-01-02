@@ -1,3 +1,7 @@
+/**
+ * 运行时图集静态资源持有器：
+ * 存放首屏拉取的全球地理边界、地名词典、精选点位与政策元信息，供各视图模块同步读取。
+ */
 import { gateway } from './gateway';
 const [directory, bundle] = await Promise.all([gateway.directory(), gateway.policy()]);
 const flags = Object.fromEntries(

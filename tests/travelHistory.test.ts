@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { randomUUID } from 'node:crypto';
 import { seedData } from '../src/domain';
 import { migrateArchiveV1 } from '../src/model/migrate';
 import { parseArchiveV2 } from '../src/model/v2';
@@ -11,11 +10,6 @@ import { parsePolicyBundle } from '../src/engine/schema';
 import raw from '../data/runtime/policy-bundle.json';
 import { authorizationState } from '../src/authorizationState';
 import { planArchiveImport } from '../src/archiveImport';
-import { openDatabase } from '../apps/api/database';
-import { readConfig } from '../apps/api/config';
-import { ArchiveRepository } from '../apps/api/archive';
-import { HistoryRepository } from '../apps/api/history';
-import { NormalizedArchiveConflict, InvalidNormalizedArchive } from '../apps/api/normalizedArchive';
 
 function sample() {
   const data = seedData('2026-10-05');
@@ -145,57 +139,6 @@ test('backup merge preserves history and remaps copied document and authorizatio
     copied.documentId,
   );
   assert.ok(parseArchiveV2(merged.normalized));
-});
-test('history resources use normalized SQL columns, archive revisions, ownership and exact foreign keys', async () => {
-  const db = await openDatabase(readConfig({ VISAMAP_DATA_DIR: 'memory://' }));
-  try {
-    const owner = randomUUID(),
-      other = randomUUID();
-    for (const [id, subject] of [
-      [owner, 'a'],
-      [other, 'b'],
-    ])
-      await db.query('INSERT INTO vm_account(id,issuer,subject,display_name) VALUES($1,$2,$3,$3)', [
-        id,
-        'https://id.test',
-        subject,
-      ]);
-    const archives = new ArchiveRepository(db),
-      history = new HistoryRepository(db);
-    const initial = await archives.save(owner, 0, sample());
-    const saved = await history.save(owner, initial.revision, stay());
-    assert.equal(saved.data!.stays.length, 1);
-    assert.deepEqual(saved.data!.stays[0].cities, stay().cities);
-    assert.equal(
-      (await db.query('SELECT city_id FROM vm_city_visit WHERE account_id=$1', [owner])).length,
-      2,
-    );
-    assert.deepEqual((await history.load(other)).items, []);
-    const columns = await db.query<{
-      document_id: string;
-      authorization_id: string;
-      status: string;
-    }>('SELECT document_id,authorization_id,status FROM vm_travel_history WHERE account_id=$1', [
-      owner,
-    ]);
-    assert.equal(columns[0].authorization_id, 'jp-single');
-    assert.equal(columns[0].document_id, stay().documentId);
-    await assert.rejects(
-      history.remove(owner, initial.revision, 'trip'),
-      NormalizedArchiveConflict,
-    );
-    await assert.rejects(history.save(other, 0, stay()), InvalidNormalizedArchive);
-    const next = await history.save(owner, saved.revision, { ...stay(), title: 'Updated' }, 'trip');
-    const removed = await history.remove(owner, next.revision, 'trip');
-    assert.deepEqual(removed.data!.stays, []);
-    assert.equal(
-      (await db.query('SELECT city_id FROM vm_city_visit WHERE account_id=$1', [owner])).length,
-      0,
-    );
-    assert.equal((await history.load(owner)).revision, removed.revision);
-  } finally {
-    await db.close();
-  }
 });
 
 test('city validation rejects duplicates, foreign countries and invalid coordinates', () => {

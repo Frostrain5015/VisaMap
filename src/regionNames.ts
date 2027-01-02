@@ -1,3 +1,4 @@
+/** 行程站点与地名本地化展示辅助函数 */
 export const regionNames = new Map([
   ['HK', '中国香港'],
   ['MO', '中国澳门'],

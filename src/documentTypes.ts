@@ -1,3 +1,4 @@
+/** 中国大陆居民出入境证件类型定义表（护照、港澳通行证等） */
 import type { Passport } from './domain';
 
 interface TravelDocumentType {
@@ -7,7 +8,6 @@ interface TravelDocumentType {
 }
 
 export const TRAVEL_DOCUMENT_TYPES: readonly TravelDocumentType[] = [
-  { type: 'ordinary', issuer: 'CN', name: '中国护照' },
+  { type: 'ordinary', issuer: 'CN', name: '中国普通护照' },
   { type: 'hkmo', issuer: 'CN', name: '港澳通行证' },
-  { type: 'hksar', issuer: 'HK', name: '香港特区护照' },
 ];

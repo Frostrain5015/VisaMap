@@ -1,8 +1,49 @@
 // Executed by EngineParityTest. Stream one scenario at a time, never persist personal data.
 import { readFileSync } from 'node:fs';
 import { calculateSnapshot } from '../src/engine/snapshot.ts';
-import { evaluateBatch } from '../apps/api/eligibility.ts';
+import { evaluateRoutes } from '../src/engine/evaluate.ts';
 import { once } from 'node:events';
+
+async function evaluateBatch(repository, archive, destinationIds, documentIds, purposeSelection) {
+  const purposes =
+    purposeSelection === 'non-tourism'
+      ? ['business', 'study', 'work', 'residence', 'family', 'transit', 'other']
+      : [archive.preferences.trip.purposeId];
+  const selected = archive.documents.filter((d) => documentIds.includes(d.id));
+  if (selected.length !== documentIds.length) throw new Error('Document ownership mismatch');
+  const { publicationId, bundle } = await repository.scoped(
+    destinationIds,
+    [...new Set(selected.map((d) => d.typeId))],
+    purposes,
+  );
+  const paths = purposes.flatMap((purposeId) =>
+    evaluateRoutes(
+      bundle,
+      {
+        ...archive,
+        preferences: { ...archive.preferences, trip: { ...archive.preferences.trip, purposeId } },
+      },
+      destinationIds,
+      documentIds,
+    ).map((path) => ({ ...path, id: `${path.id}:${purposeId}`, purposeId })),
+  );
+  return {
+    publicationId,
+    engineVersion: '2.0',
+    evaluatedAt: new Date().toISOString(),
+    results: destinationIds.map((destinationId) => {
+      const candidates = paths.filter((p) => p.destinationId === destinationId);
+      return {
+        destinationId,
+        paths: candidates,
+        suggestedPathId:
+          candidates.find((p) => p.state === 'eligible' && p.enabled)?.id ??
+          candidates[0]?.id ??
+          null,
+      };
+    }),
+  };
+}
 const bundle = JSON.parse(readFileSync('data/runtime/policy-bundle.json', 'utf8'));
 const documents = bundle.documentTypes.map(({ id, issuerId }) => ({
   id,
@@ -125,8 +166,7 @@ await run();
 archive.preferences.includeAuthorizations = true;
 await run();
 documents[0].issuedOn = null;
-documents[1].issuerId = 'CN';
-documents[2].state = 'archived';
+documents[1].state = 'archived';
 archive.preferences.trip.purposeId = 'other';
 archive.preferences.includeAuthorizations = false;
 await run('MAP', ['JP', 'US', 'FR', 'HK', 'SG']);
