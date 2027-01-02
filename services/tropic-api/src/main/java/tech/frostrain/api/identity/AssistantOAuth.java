@@ -27,7 +27,7 @@ public class AssistantOAuth {
 
     @GetMapping({"/.well-known/oauth-protected-resource/mcp","/.well-known/oauth-protected-resource"})
     Map<String,Object> resource(){
-        return Map.of("resource",origin+"/mcp","authorization_servers",List.of(origin),
+        return Map.of("resource_name","Tropic 回归线","resource",origin+"/mcp","authorization_servers",List.of(origin),
             "scopes_supported",List.of("tropic","tropic:read","tropic:write"),"bearer_methods_supported",List.of("header"));
     }
     @GetMapping("/.well-known/oauth-authorization-server")

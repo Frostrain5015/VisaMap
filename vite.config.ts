@@ -1,8 +1,21 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'tropic-stable-favicon',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'favicon.svg',
+          source: readFileSync(new URL('./public/favicon.svg', import.meta.url)),
+        });
+      },
+    },
+  ],
   publicDir: false,
   server: {
     port: 5173,

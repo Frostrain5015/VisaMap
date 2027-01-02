@@ -52,6 +52,7 @@ export async function verifyMcp(context) {
   assert.equal((await request('/mcp')).status, 401);
   const discovery = await (await fetch(api + '/.well-known/oauth-protected-resource/mcp')).json();
   assert.equal(discovery.resource, resource);
+  assert.equal(discovery.resource_name, 'Tropic 回归线');
   assert.deepEqual(discovery.scopes_supported, ['tropic', 'tropic:read', 'tropic:write']);
   const metadata = await (await fetch(api + '/.well-known/oauth-authorization-server')).json();
   const r = await fetch(metadata.registration_endpoint, {
@@ -169,6 +170,9 @@ export async function verifyMcp(context) {
     clientInfo: { name: 'tropic-test', version: '1' },
   });
   assert.equal(init.serverInfo.name, 'tropic');
+  assert.equal(init.serverInfo.title, 'Tropic 回归线');
+  assert.equal(init.serverInfo.websiteUrl, api + '/');
+  assert.equal(init.serverInfo.icons[0].src, api + '/favicon.svg');
   assert.match(init.instructions, /read.*replaceStopId.*detail:true/);
   assert.deepEqual(init.capabilities.events, {});
   const discovered = await rpc(api, 'events/list');

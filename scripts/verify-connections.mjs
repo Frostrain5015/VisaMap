@@ -173,7 +173,7 @@ export async function verifyConnections(api, password) {
         );
         await shot('direct-write');
         // 无客户端图标和官网时，授权页与已有连接都应从同源接口按需取得图标。
-        for (const name of ['ChatGPT', 'WorkBuddy Connector']) {
+        for (const name of ['ChatGPT', 'WorkBuddy Connector', 'Google']) {
           const registered = await fetch(api + '/oauth/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -187,6 +187,7 @@ export async function verifyConnections(api, password) {
           await logo.waitFor();
           await logo.evaluate((img) => img.decode());
           assert.equal(await logo.getAttribute('src'), '/api/v2/connections/icon/' + client);
+          if (name === 'Google') await shot('google-consent');
           await click('允许只读');
           await page.waitForURL((u) => u.searchParams.has('code'));
           const pair = await fetch(api + '/oauth/token', {
@@ -203,7 +204,7 @@ export async function verifyConnections(api, password) {
           assert.equal(pair.status, 200);
         }
         await page.goto(api + '/?connections');
-        for (const name of ['ChatGPT', 'WorkBuddy Connector']) {
+        for (const name of ['ChatGPT', 'WorkBuddy Connector', 'Google']) {
           const card = page.locator('.agentSessionCard').filter({ hasText: name }).first();
           await card.scrollIntoViewIfNeeded();
           await card.locator('img').evaluate((img) => img.decode());

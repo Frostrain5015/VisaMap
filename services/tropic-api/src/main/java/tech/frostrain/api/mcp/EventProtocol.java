@@ -59,6 +59,12 @@ public class EventProtocol {
         if(captured.getStatus()==200){try{
             JsonNode result=json.readTree(captured.getContentAsByteArray());
             if(result!=null&&result.path("result").path("capabilities") instanceof ObjectNode caps){caps.putObject("events");
+                // 保留旧客户端使用的机器名，另提供面向用户的服务名称与同源图标。
+                if(result.path("result").path("serverInfo") instanceof ObjectNode info){
+                    info.put("title","Tropic 回归线").put("websiteUrl",grants.origin()+"/");
+                    info.putArray("icons").addObject().put("src",grants.origin()+"/favicon.svg")
+                        .put("mimeType","image/svg+xml").putArray("sizes").add("any");
+                }
                 ((ObjectNode)result.get("result")).put("instructions",
                     ("full".equals(grant.mode())?"当前 full，写工具立即提交，无需审批":"当前 read，只能查询或模拟，写入须经本人授权完全访问")
                     +"。删除单站用 replaceStopId + stops:[]，删除整组用 tripId + stops:[]，二者互斥。入境默认摘要，完整路径传 detail:true");
