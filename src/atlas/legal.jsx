@@ -4,6 +4,7 @@
  */
 import { useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import agentLicense from './Lobe-Icons-LICENSE.txt?url&no-inline';
 import notoLicense from './Noto-OFL.txt?url';
 
 const DOC_TABS = [
@@ -457,6 +458,17 @@ function LicensesDoc() {
             Lucide
           </a>{' '}
           （ISC License）。
+        </li>
+        <li>
+          <strong>Agent 应用图标</strong> 选自{' '}
+          <a href="https://icons.lobehub.com/svg" target="_blank" rel="noopener noreferrer">
+            Lobe Icons
+          </a>
+          （
+          <a href={agentLicense} target="_blank" rel="noopener noreferrer">
+            MIT License
+          </a>
+          ），商标归各自权利人所有。
         </li>
         <li>
           <strong>证件封面示意</strong>：改编自 Wikimedia Commons 公开素材，具体署名见项目源码清单。

@@ -152,16 +152,16 @@ public class AssistantOAuth {
         if(p==null || p.deadline()<System.currentTimeMillis()) return Map.of();
         BrandSource brand=brand(p.client());
         return Map.of("readOnly","tropic:read".equals(p.requested()),"name",p.label(),"callback",p.redirect(),"nonce",p.nonce(),
-            "icon",iconPath(p.client(),brand.logo(),brand.site(),p.redirect()));
+            "icon",iconPath(p.client(),p.label(),brand.logo(),brand.site(),p.redirect()));
     }
-    private record BrandSource(String logo,String site) {}
+    private record BrandSource(String label,String logo,String site) {}
     private BrandSource brand(String id){
-        return db.query("select coalesce(logo_uri,runtime_logo),coalesce(client_uri,runtime_site) from assistant_client_brand where client_id=?",
-            (rs,i)->new BrandSource(rs.getString(1),rs.getString(2)),id)
-            .stream().findFirst().orElse(new BrandSource(null,null));
+        return db.query("select c.label,coalesce(logo_uri,runtime_logo),coalesce(client_uri,runtime_site) from assistant_client c left join assistant_client_brand b on b.client_id=c.id where c.id=?",
+            (rs,i)->new BrandSource(rs.getString(1),rs.getString(2),rs.getString(3)),id)
+            .stream().findFirst().orElse(new BrandSource("",null,null));
     }
-    private static String iconPath(String id,String logo,String site,String callback){
-        return ClientBrandAssets.hasCandidate(logo,site,callback)?"/api/v2/connections/icon/"+id:"";
+    private static String iconPath(String id,String label,String logo,String site,String callback){
+        return AgentLogos.match(label).isPresent() || ClientBrandAssets.hasCandidate(logo,site,callback)?"/api/v2/connections/icon/"+id:"";
     }
     @GetMapping("/api/v2/connections/icon/{id}")
     ResponseEntity<byte[]> icon(Principal account,HttpSession session,@PathVariable String id){
@@ -175,12 +175,13 @@ public class AssistantOAuth {
             """,(rs,i)->rs.getString(1),owner(account),id,System.currentTimeMillis()).stream().findFirst().orElse(null);
         if(callback==null) return ResponseEntity.notFound().build();
         BrandSource brand=brand(id);
-        var image=brandAssets.resolve(brand.logo(),brand.site(),callback);
+        var local=AgentLogos.resolve(brand.label());
+        var image=local.isPresent()?local:brandAssets.resolve(brand.logo(),brand.site(),callback);
         if(image.isEmpty()) return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
         var asset=image.get();
         // SVGs are loaded only as images. This CSP also protects direct navigation.
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(asset.type()))
-            .cacheControl(CacheControl.noStore())
+            .cacheControl(local.isPresent()?CacheControl.maxAge(java.time.Duration.ofDays(1)).cachePrivate():CacheControl.noStore())
             .header("Content-Security-Policy","sandbox; default-src 'none'; style-src 'unsafe-inline'")
             .header("X-Content-Type-Options","nosniff")
             .header("Cross-Origin-Resource-Policy","same-origin")
@@ -218,7 +219,7 @@ public class AssistantOAuth {
             order by g.deadline desc
             """,(rs,i)->Map.of("readOnly","tropic:read".equals(rs.getString(10)),"id",rs.getString(1),"name",rs.getString(2),"mode",rs.getString(3),
             "host",URI.create(rs.getString(4)).getHost(),"lastUsed",rs.getLong(5),"deadline",rs.getLong(6),
-            "icon",iconPath(rs.getString(7),rs.getString(8),rs.getString(9),rs.getString(4)),
+            "icon",iconPath(rs.getString(7),rs.getString(2),rs.getString(8),rs.getString(9),rs.getString(4)),
             "recent", db.query("select action,used_at from assistant_log where grant_id=? order by used_at desc limit 10",
                 (r,j)->Map.of("tool",r.getString(1),"at",r.getLong(2)),rs.getString(1))),owner(account),System.currentTimeMillis());
     }

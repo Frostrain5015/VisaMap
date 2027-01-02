@@ -83,7 +83,7 @@ export function Consent() {
             <h1>允许 Agent 连接到 Tropic？</h1>
             <div className="consentIdentity">
               <small dir="auto">{new URL(data.callback).host}</small>
-              <small>名称与图标由客户端提供</small>
+              <small>请核对应用名称与回调地址</small>
             </div>
             <small className="consentScopeHint">
               {data.readOnly ? '此连接仅请求读取权限' : '完全访问允许 Agent 直接修改行程和足迹'}
@@ -230,8 +230,6 @@ async function copyText(text) {
   el.remove();
 }
 
-// A logo is presentation, not a vendor identity claim. Use only the
-// same-origin favicon endpoint; clients with no image use a neutral monogram.
 export function AgentFavicon({ name, icon, large = false }) {
   const [broken, setBroken] = useState('');
   const source =
@@ -242,7 +240,13 @@ export function AgentFavicon({ name, icon, large = false }) {
   return (
     <span className={'agentFavicon' + (large ? ' large' : '')} aria-hidden="true">
       {source && broken !== source ? (
-        <img src={source} alt="" referrerPolicy="no-referrer" onError={() => setBroken(source)} />
+        <img
+          loading={large ? 'eager' : 'lazy'}
+          src={source}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(source)}
+        />
       ) : (
         <span>{initial}</span>
       )}
@@ -307,44 +311,38 @@ export function Connections({ a }) {
                 <article className="agentSessionCard" key={c.id}>
                   <div className="agentSessionTop">
                     <AgentFavicon name={c.name} icon={c.icon} />
-                    <div className="grow">
-                      <div className="agentTitleRow">
-                        <b dir="auto">{c.name}</b>
-                      </div>
-                      <div className="agentMetaRow">
-                        <span>{formatLastUsed(c.lastUsed)}</span>
-                      </div>
-                    </div>
+                    <b dir="auto" title={c.name}>
+                      {c.name}
+                    </b>
                   </div>
-                  <div className="agentSessionControls">
-                    <div className="agentPermSeg" role="group" aria-label="授权范围">
-                      <button
-                        type="button"
-                        className={c.mode === 'read' ? 'active' : ''}
-                        disabled={busy}
-                        onClick={() => changeMode(c, 'read')}
-                      >
-                        只读
-                      </button>
-                      <button
-                        type="button"
-                        className={c.mode === 'full' ? 'active' : ''}
-                        disabled={busy || c.readOnly}
-                        onClick={() => changeMode(c, 'full')}
-                      >
-                        完全访问
-                      </button>
-                    </div>
+                  <span className="agentMetaRow">{formatLastUsed(c.lastUsed)}</span>
+                  <div className="agentPermSeg" role="group" aria-label="授权范围">
                     <button
                       type="button"
-                      className="agentRevokeBtn"
+                      className={c.mode === 'read' ? 'active' : ''}
                       disabled={busy}
-                      onClick={() => changeMode(c, 'deny')}
+                      onClick={() => changeMode(c, 'read')}
                     >
-                      <Unplug size={14} />
-                      <span>取消授权</span>
+                      只读
+                    </button>
+                    <button
+                      type="button"
+                      className={c.mode === 'full' ? 'active' : ''}
+                      disabled={busy || c.readOnly}
+                      onClick={() => changeMode(c, 'full')}
+                    >
+                      完全访问
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    className="agentRevokeBtn"
+                    disabled={busy}
+                    onClick={() => changeMode(c, 'deny')}
+                  >
+                    <Unplug size={14} />
+                    <span>取消授权</span>
+                  </button>
                 </article>
               );
             })}

@@ -5550,10 +5550,20 @@ dialog [aria-busy='true'] .primary {
   animation: consentLinkPulse 1.9s ease-in-out infinite;
 }
 @keyframes consentLinkPulse {
-  0% { transform: translateX(0); opacity: 0; }
-  24% { opacity: 1; }
-  76% { opacity: 1; }
-  100% { transform: translateX(47px); opacity: 0; }
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  76% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(47px);
+    opacity: 0;
+  }
 }
 .consentBridge + h1 {
   text-align: center;
@@ -5816,19 +5826,28 @@ dialog [aria-busy='true'] .primary {
   background: var(--wash);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 12px 13px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
 }
 .agentSessionTop {
   display: flex;
-  align-items: flex-start;
-  gap: 11px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.agentSessionTop b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .agentFavicon {
-  width: 26px;
-  height: 26px;
+  width: 23px;
+  height: 23px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5849,28 +5868,17 @@ dialog [aria-busy='true'] .primary {
   height: 52px;
   font-size: 32px;
 }
-.agentTitleRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--ink);
-}
 .agentMetaRow {
-  margin-top: 3px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
+  justify-self: center;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--sub);
 }
-.agentSessionControls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+.agentSessionCard .agentPermSeg {
+  justify-self: start;
+}
+.agentSessionCard .agentRevokeBtn {
+  justify-self: center;
 }
 .agentPermSeg {
   display: inline-flex;

@@ -8,6 +8,24 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ClientBrandAssetsTest {
+    @Test void bundledIconsMatchAliasesAndNeverArbitrarySubstrings() throws Exception {
+        assertEquals("workbuddy",AgentLogos.match("WorkBuddy Connector").orElseThrow());
+        assertEquals("openai",AgentLogos.match("ChatGPT").orElseThrow());
+        assertEquals("claudecode",AgentLogos.match("Claude Code MCP Client").orElseThrow());
+        assertEquals("yuanbao",AgentLogos.match("腾讯元宝").orElseThrow());
+        assertEquals("qwen",AgentLogos.match("通义千问").orElseThrow());
+        assertTrue(AgentLogos.match("unrelated-ChatGPT-clone").isEmpty());
+        assertTrue(AgentLogos.match("../openai.svg").isEmpty());
+        var catalog=new org.springframework.core.io.ClassPathResource("agent-logos/catalog.txt")
+            .getContentAsString(StandardCharsets.UTF_8);
+        for(String row:catalog.lines().filter(s->!s.startsWith("#")&&!s.isBlank()).toList()){
+            String[] names=row.split("[|]");
+            for(String alias:names)assertEquals(names[0],AgentLogos.match(alias).orElseThrow(),alias);
+            var asset=AgentLogos.resolve(names[0]).orElseThrow();
+            assertTrue(new String(asset.bytes(),StandardCharsets.UTF_8).startsWith("<svg"),names[0]);
+        }
+    }
+
     @Test void rejectsPrivateAndDangerousSources() throws Exception {
         for(String url:new String[]{"http://example.com/icon.png","https://127.0.0.1/favicon.ico","https://localhost/favicon.ico",
                 "https://foo.internal/a","https://example.com:444/a","https://user@example.com/a","https://example.com/#x","file:///etc/passwd"})

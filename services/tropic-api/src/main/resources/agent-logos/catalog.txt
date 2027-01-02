@@ -1,0 +1,167 @@
+# 每行第一项是图标文件名，其余为产品别名
+workbuddy|腾讯WorkBuddy|Tencent WorkBuddy
+codebuddy|腾讯CodeBuddy|Tencent CodeBuddy|腾讯云代码助手
+yuanbao|腾讯元宝|元宝|腾讯元宝AI|Tencent Yuanbao
+hunyuan|腾讯混元|混元|Tencent Hunyuan
+deepseek|深度求索|DeepSeek Chat|DeepSeek AI
+doubao|豆包|豆包AI|字节豆包|Doubao AI
+kimi|Kimi智能助手|Kimi助手|Kimi Chat|Kimi AI|Kimi CLI|Kimi Code|Kimi Code CLI|Kimi K2
+moonshot|月之暗面|Moonshot AI
+qwen|千问|通义千问|阿里千问|Qwen Chat|Qwen Code|Qwen Code CLI|阿里通义千问
+bailian|阿里云百炼|百炼|Alibaba Cloud Model Studio
+wenxin|文心一言|文心助手|百度文心|文心|文小言|Ernie Bot|Baidu Ernie
+baidu|百度AI助手|百度搜索AI
+qingyan|智谱清言|智谱AI助手
+chatglm|GLM|ChatGLM AI
+zhipu|智谱|智谱AI|Zhipu AI
+zai|Z.ai Chat
+spark|讯飞星火|讯飞星火大模型|星火|iFlytek Spark
+minimax|MiniMax Agent|MiniMax AI|稀宇科技
+hailuo|海螺|海螺AI|海螺视频|Hailuo AI
+stepfun|阶跃星辰|跃问|Step Chat|Step AI
+tiangong|天工|天工AI|天工智能助手
+skywork|Skywork AI|天工超级智能体
+baichuan|百川|百川智能|百小应
+longcat|美团LongCat|LongCat Chat
+xiaomimimo|小米MiMo|MiMo|MiMo Chat
+sensenova|日日新|商量|商汤日日新
+zeroone|零一万物
+yi|Yi Chat|万知
+internlm|书生浦语
+coze|扣子|扣子空间|Coze Space|扣子编程
+dify|Dify AI
+fastgpt
+cherrystudio|Cherry Studio AI|樱桃工作室
+lobehub|LobeChat|Lobe Chat AI
+monica|Monica AI
+manus|Manus AI
+youmind|YouMind AI
+flowith|Flowith AI
+trae|Trae IDE|Trae CN|Trae AI|Trae Solo
+qoder|Qoder IDE|Qoder CLI
+codegeex|智谱CodeGeeX
+codeflicker|快手CodeFlicker
+kwaipilot|快手Kwaipilot
+bocha|博查|博查AI
+siliconcloud|硅基流动|SiliconFlow|硅基云
+modelscope|魔搭|魔搭社区
+volcengine|火山方舟|火山引擎
+giteeai
+jimeng|即梦|即梦AI|即梦绘图
+kling|可灵|可灵AI|Kling AI
+vidu|Vidu AI
+pixverse|PixVerse AI
+capcut|剪映|剪映AI
+lovart|Lovart AI
+kolors|可图
+cogvideo|清影
+cogview|智谱清图
+fishaudio
+doc2x
+tabbit
+openai|ChatGPT|ChatGPT Web|ChatGPT App|ChatGPT Atlas|ChatGPT for Mac|OpenAI ChatGPT|OpenAI ChatGPT Web|OpenAI ChatGPT App|ChatGPT by OpenAI
+codex|OpenAI Codex|OpenAI Codex CLI|Codex CLI|Codex App|ChatGPT Codex|Codex IDE
+claude|Anthropic Claude|Claude AI|Claude Web|Claude for Mac|Claude for Windows|Claude App|Claude Cowork|Claude by Anthropic
+claudecode|Anthropic Claude Code|Claude Code CLI|Claude Code VSCode
+anthropic
+gemini|Google Gemini|Gemini App|Gemini AI|Gemini Advanced|Gemini Code Assist
+geminicli|Google Gemini CLI
+aistudio|Google AI Studio
+antigravity|Google Antigravity
+notebooklm|Google NotebookLM
+deepmind|Google DeepMind
+nanobanana|Nano Banana Pro
+gemma
+copilot|Microsoft Copilot|微软Copilot|Microsoft 365 Copilot|M365 Copilot|Copilot Studio
+githubcopilot|GitHub Copilot Chat|GitHub Copilot CLI|Copilot Chat|GitHub Copilot for VS Code
+grok|Grok AI|xAI Grok
+xai
+perplexity|Perplexity AI|Perplexity Search|Comet by Perplexity
+metaai|Meta AI Chat
+mistral|Mistral AI|Le Chat|Mistral Le Chat|Le Chat by Mistral
+poe|Quora Poe|Poe AI
+pi|Pi AI
+phind
+huggingface|HuggingChat|Hugging Face Chat
+cohere
+deepai
+venice|Venice AI
+cursor|Cursor IDE|Cursor AI|Cursor Agent|Cursor CLI
+windsurf|Windsurf IDE|Codeium Windsurf|Windsurf Editor
+cline|Cline VSCode|Cline CLI
+roocode|Roo Cline
+kilocode|Kilo Code CLI
+kiro|Kiro IDE|Kiro CLI|AWS Kiro
+opencode|OpenCode CLI|OpenCode AI
+openhands|OpenHands CLI
+openclaw|Clawdbot|Moltbot|OpenClaw Gateway|OpenClaw AI|小龙虾
+hermesagent|Hermes Agent CLI
+goose|Block Goose
+amp|Amp Code|Sourcegraph Amp
+devin|Devin AI
+junie|JetBrains Junie
+replit|Replit Agent
+lovable|Lovable AI
+v0|Vercel v0|v0 by Vercel
+zencoder
+greptile
+commandcode
+lmstudio
+ollama
+openwebui
+sillytavern|酒馆
+openrouter
+newapi
+llamaindex
+vllm
+langchain
+langgraph
+langsmith
+crewai
+metagpt
+n8n
+zapier
+make
+pydanticai
+mastra
+comfyui
+midjourney|Midjourney AI
+stability|Stability AI|Stable Diffusion
+flux|Flux AI
+dalle
+sora|OpenAI Sora
+runway|Runway ML
+pika|Pika Labs
+luma|Luma AI
+dreammachine|Luma Dream Machine
+suno|Suno AI
+udio
+elevenlabs
+ideogram|Ideogram AI
+krea|Krea AI
+recraft
+meshy|Meshy AI
+tripo|Tripo AI
+adobefirefly|Firefly
+figma|Figma AI|Figma Make
+notion|Notion AI|Notion Agent
+obsidian|Obsidian AI
+deepl|DeepL Write
+brave|Brave Leo|Brave Search
+kagi|Kagi Assistant
+tavily|Tavily AI
+exa|Exa AI
+searxng
+jina|Jina AI
+smithery
+glama
+groq|Groq Chat
+vertexai|Google Vertex AI
+bedrock|Amazon Bedrock|AWS Bedrock
+azureai|Azure OpenAI|Azure AI Foundry
+replicate
+together|Together AI
+fireworks|Fireworks AI
+civitai
+novelai
+haiper
