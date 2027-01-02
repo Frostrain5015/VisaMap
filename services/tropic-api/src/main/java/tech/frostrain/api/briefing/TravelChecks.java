@@ -11,6 +11,7 @@ import tech.frostrain.contracts.Messages.Forecast;
 public record TravelChecks(Guide guide) {
     public record Alert(String severity,String summary,String detail) {}
     public Alert payment(String code,List<String> tools){
+        if("CN".equals(code))return new Alert("domestic","境内支付","无需评估跨境支付");
         var profile=guide.methods(code);
         var region=guide.region(code);
         var major=new ArrayList<String>();
@@ -47,7 +48,9 @@ public record TravelChecks(Guide guide) {
             if(Set.of(65,67,75,82,86,95,96,99).contains(c)||d.high()>=40||d.low()<=-20) severe.add(d.date());
             if(c>=51&&c<=67||c>=80&&c<=82||c>=95||c<0&&d.rain()!=null&&d.rain()>=60) rain.add(d.date());
         }
-        return Map.of("source",f.source(),"fetchedAt",f.fetchedAt(),"timezone",f.timezone(),"days",days,
+        if(f.days().isEmpty())return Map.of("coverage","unavailable");
+        return Map.of("forecastUntil",f.days().stream().map(d->d.date()).max(LocalDate::compareTo).orElseThrow(),
+            "fetchedAtIso",java.time.Instant.ofEpochMilli(f.fetchedAt()),"source",f.source(),"fetchedAt",f.fetchedAt(),"timezone",f.timezone(),"days",days,
             "severe",severe,"rain",rain,"coverage",days.isEmpty()?"outside":days.size()==until.toEpochDay()-from.toEpochDay()+1?"full":"partial");
     }
 }

@@ -4,7 +4,6 @@ import jakarta.servlet.http.HttpSession;
 import java.net.URI;
 import java.security.Principal;
 import java.util.*;
-import java.util.regex.Pattern;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.util.MultiValueMap;
@@ -21,6 +20,7 @@ public class AssistantOAuth {
     private final AssistantGrants grants;
     private final JsonMapper json;
     private final String origin;
+    private final ClientBrandAssets brandAssets=new ClientBrandAssets();
     public AssistantOAuth(JdbcTemplate db,AssistantGrants grants,JsonMapper json){
         this.db=db; this.grants=grants; this.json=json; this.origin=grants.origin();
     }
@@ -28,7 +28,7 @@ public class AssistantOAuth {
     @GetMapping({"/.well-known/oauth-protected-resource/mcp","/.well-known/oauth-protected-resource"})
     Map<String,Object> resource(){
         return Map.of("resource",origin+"/mcp","authorization_servers",List.of(origin),
-            "scopes_supported",List.of("tropic"),"bearer_methods_supported",List.of("header"));
+            "scopes_supported",List.of("tropic","tropic:read","tropic:write"),"bearer_methods_supported",List.of("header"));
     }
     @GetMapping("/.well-known/oauth-authorization-server")
     Map<String,Object> metadata(){
@@ -36,7 +36,7 @@ public class AssistantOAuth {
             "token_endpoint",origin+"/oauth/token","registration_endpoint",origin+"/oauth/register",
             "grant_types_supported",List.of("authorization_code","refresh_token"),"response_types_supported",List.of("code"),
             "code_challenge_methods_supported",List.of("S256"),"token_endpoint_auth_methods_supported",List.of("none"),
-            "scopes_supported",List.of("tropic"));
+            "scopes_supported",List.of("tropic","tropic:read","tropic:write"));
     }
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<?> invalid(){return ResponseEntity.badRequest().body(Map.of("error","invalid_request"));}
@@ -51,75 +51,86 @@ public class AssistantOAuth {
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
     }
 
-    /**
-     * 受支持的官方大模型客户端白名单（含各家 Personal Agent 归属母公司）：
-     * 仅允许官方主流客户端注册与授权，自建或未声明来源的客户端一律拒绝连接。
-     */
-    private static final Pattern OFFICIAL_CLIENT_NAME=Pattern.compile(
-        "(?i)(chatgpt|openai|\\bcodex\\b|\\bdot\\b|claude|anthropic|antigravity|gemini|\\bgoogle\\b|"
-            +"work\\s*[-_]?buddy|deepseek|\\bharness\\b|qwen|qianwen|tongyi|千问|通义|qoder|"
-            +"z\\s*[-_]?code|zhipu|chatglm|智谱|cursor|windsurf|codeium|vscode|visual\\s*studio|copilot|cherry)"
-    );
     private static final Set<String> LOOPBACK_HOSTS=Set.of("localhost","127.0.0.1","[::1]");
-    private static final List<String> OFFICIAL_HOST_SUFFIXES=List.of(
-        "chatgpt.com","openai.com","claude.ai","anthropic.com","google.com","googleapis.com",
-        "antigravity.dev","tencent.com","woa.com","workbuddy.ai","workbuddy.cn","deepseek.com",
-        "qwen.ai","qwenlm.ai","tongyi.com","aliyun.com","alibabacloud.com","dingtalk.com",
-        "qoder.com","zhipuai.cn","bigmodel.cn","z.ai","zcode.ai","cursor.sh","cursor.com",
-        "codeium.com","windsurf.com","visualstudio.com","github.com"
-    );
 
-    private static boolean isTrustedHost(String host){
-        if(host==null) return false;
-        String lower=host.toLowerCase(Locale.ROOT);
-        if(LOOPBACK_HOSTS.contains(lower)) return true;
-        return OFFICIAL_HOST_SUFFIXES.stream().anyMatch(s->lower.equals(s) || lower.endsWith("."+s));
-    }
+    private static class InvalidRedirectRejected extends RuntimeException {}
 
-    private static boolean isOfficialClient(String label,List<URI> uris){
-        if(label==null || !OFFICIAL_CLIENT_NAME.matcher(label).find()) return false;
-        return !uris.isEmpty() && uris.stream().allMatch(u->isTrustedHost(u.getHost()));
-    }
-
-    private static class CustomClientRejected extends RuntimeException {}
-
-    @ExceptionHandler(CustomClientRejected.class)
-    ResponseEntity<?> customClientRejected(){
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
-            "error","unauthorized_client",
-            "error_description","不支持自建客户端连接，请使用受支持的官方大模型客户端"
+    @ExceptionHandler(InvalidRedirectRejected.class)
+    ResponseEntity<?> invalidRedirectRejected(){
+        return ResponseEntity.badRequest().body(Map.of(
+            "error","invalid_redirect_uri",
+            "error_description","Unsupported redirect_uri. Use an HTTPS callback or an HTTP loopback callback."
         ));
+    }
+
+    static URI registrationRedirect(String value){
+        try {
+            URI uri=URI.create(value);
+            if(value.length()>1024 || uri.getHost()==null || uri.getFragment()!=null ||
+                uri.getUserInfo()!=null || uri.getRawQuery()!=null ||
+                (uri.getPort()!=-1 && (uri.getPort()<1 || uri.getPort()>65535)) ||
+                !("https".equals(uri.getScheme()) ||
+                    ("http".equals(uri.getScheme()) && LOOPBACK_HOSTS.contains(uri.getHost()))))
+                throw new InvalidRedirectRejected();
+            return uri;
+        } catch(IllegalArgumentException e){
+            throw new InvalidRedirectRejected();
+        }
+    }
+
+    // RFC 8252 permits an ephemeral port for native loopback redirects, but
+    // nothing else may change. The actual URI is still bound to the auth code.
+    static boolean matchesRegisteredRedirect(String registered,String requested){
+        if(requested==null) return false;
+        try {
+            URI a=registrationRedirect(registered),b=registrationRedirect(requested);
+            if(registered.equals(requested)) return true;
+            return "http".equals(a.getScheme()) && "http".equals(b.getScheme()) &&
+                LOOPBACK_HOSTS.contains(a.getHost()) && a.getHost().equals(b.getHost()) &&
+                Objects.equals(a.getRawPath(),b.getRawPath()) && b.getPort()>0;
+        } catch(InvalidRedirectRejected e){
+            return false;
+        }
     }
 
     @PostMapping("/oauth/register")
     @ResponseStatus(HttpStatus.CREATED)
+    @org.springframework.transaction.annotation.Transactional
     Object register(@RequestBody tools.jackson.databind.JsonNode body,jakarta.servlet.http.HttpServletRequest request){
         throttle(request.getRemoteAddr());
         require(request.getContentLengthLong()<=16384);
         var urls=body.path("redirect_uris");
         require(urls.isArray() && urls.size()>0 && urls.size()<=8);
-        List<URI> parsedUris=new ArrayList<>();
         for(var u:urls){
-            String value=u.asString("");
-            URI uri=URI.create(value);
-            require(value.length()<=1024 && uri.getHost()!=null && uri.getFragment()==null && uri.getUserInfo()==null
-                && uri.getRawQuery()==null && ("https".equals(uri.getScheme()) ||
-                ("http".equals(uri.getScheme()) && LOOPBACK_HOSTS.contains(uri.getHost()))));
-            parsedUris.add(uri);
+            registrationRedirect(u.asString(""));
         }
         String label=body.path("client_name").asString("").strip();
         require(!label.isBlank() && label.length()<=100 && !label.matches("(?s).*[\\p{C}].*"));
-        if(!isOfficialClient(label,parsedUris)) throw new CustomClientRejected();
         String id=random();
         db.update("insert into assistant_client values(?,?,?,?)",id,label,json.writeValueAsString(urls),System.currentTimeMillis());
-        return Map.of("client_id",id,"client_name",label,"redirect_uris",urls,"token_endpoint_auth_method","none",
-            "grant_types",List.of("authorization_code","refresh_token"),"response_types",List.of("code"));
+        // RFC 7591 metadata is optional. No network request or trust decision occurs during registration.
+        String logo=ClientBrandAssets.metadata(body.path("logo_uri").asString(""));
+        String site=ClientBrandAssets.metadata(body.path("client_uri").asString(""));
+        if(logo!=null||site!=null)
+            db.update("insert into assistant_client_brand(client_id,logo_uri,client_uri) values(?,?,?)",id,logo,site);
+        Map<String,Object> reply=new LinkedHashMap<>(Map.of("client_id",id,"client_name",label,
+            "redirect_uris",urls,"token_endpoint_auth_method","none",
+            "grant_types",List.of("authorization_code","refresh_token"),"response_types",List.of("code")));
+        if(logo!=null) reply.put("logo_uri",logo);
+        if(site!=null) reply.put("client_uri",site);
+        return reply;
     }
     private void validate(MultiValueMap<String,String> params){
         require(params.values().stream().allMatch(v->v.size()==1 && v.getFirst().length()<=2048));
         String resource=params.getFirst("resource");
         require(resource==null || (origin+"/mcp").equals(resource));
-        require(params.getFirst("scope")==null || "tropic".equals(params.getFirst("scope")));
+        requested(params.getFirst("scope"));
+    }
+    private static String requested(String scope){
+        if(scope==null||scope.equals("tropic"))return "tropic";
+        var scopes=new HashSet<>(Arrays.asList(scope.split(" ")));
+        require(Set.of("tropic","tropic:read","tropic:write").containsAll(scopes));
+        return scopes.contains("tropic:write")?"tropic:read tropic:write":"tropic:read";
     }
     @GetMapping("/oauth/authorize")
     ResponseEntity<Void> authorize(@RequestParam MultiValueMap<String,String> params,HttpSession session){
@@ -129,9 +140,8 @@ public class AssistantOAuth {
             && challenge!=null && challenge.matches("[a-zA-Z0-9_-]{43}"));
         var p=db.query("select label,redirects from assistant_client where id=?",(rs,i)->{
             String clientLabel=rs.getString(1);
-            require(json.readTree(rs.getString(2)).values().stream().anyMatch(u->u.asString().equals(uri)));
-            if(!isOfficialClient(clientLabel,List.of(URI.create(uri)))) throw new CustomClientRejected();
-            return new Pending(id,clientLabel,uri,params.getFirst("state"),challenge,random(),System.currentTimeMillis()+600000);
+            require(json.readTree(rs.getString(2)).values().stream().anyMatch(u->matchesRegisteredRedirect(u.asString(),uri)));
+            return new Pending(id,clientLabel,uri,params.getFirst("state"),challenge,random(),System.currentTimeMillis()+600000,requested(params.getFirst("scope")));
         },id).stream().findFirst().orElseThrow(IllegalArgumentException::new);
         session.setAttribute("assistant",p);
         return ResponseEntity.status(302).location(URI.create("/?connect")).build();
@@ -140,7 +150,41 @@ public class AssistantOAuth {
     Object request(HttpSession session){
         var p=(Pending) session.getAttribute("assistant");
         if(p==null || p.deadline()<System.currentTimeMillis()) return Map.of();
-        return Map.of("name",p.label(),"callback",p.redirect(),"nonce",p.nonce());
+        BrandSource brand=brand(p.client());
+        return Map.of("readOnly","tropic:read".equals(p.requested()),"name",p.label(),"callback",p.redirect(),"nonce",p.nonce(),
+            "icon",iconPath(p.client(),brand.logo(),brand.site(),p.redirect()));
+    }
+    private record BrandSource(String logo,String site) {}
+    private BrandSource brand(String id){
+        return db.query("select coalesce(logo_uri,runtime_logo),coalesce(client_uri,runtime_site) from assistant_client_brand where client_id=?",
+            (rs,i)->new BrandSource(rs.getString(1),rs.getString(2)),id)
+            .stream().findFirst().orElse(new BrandSource(null,null));
+    }
+    private static String iconPath(String id,String logo,String site,String callback){
+        return ClientBrandAssets.hasCandidate(logo,site,callback)?"/api/v2/connections/icon/"+id:"";
+    }
+    @GetMapping("/api/v2/connections/icon/{id}")
+    ResponseEntity<byte[]> icon(Principal account,HttpSession session,@PathVariable String id){
+        // Only a pending consent or an active grant owned by this account can initiate an icon fetch.
+        if(account==null||!id.matches("[A-Za-z0-9_-]{1,64}")) return ResponseEntity.notFound().build();
+        var p=(Pending)session.getAttribute("assistant");
+        String callback=p!=null&&p.deadline()>System.currentTimeMillis()&&id.equals(p.client())?p.redirect():null;
+        if(callback==null) callback=db.query("""
+            select redirect_uri from assistant_grant where subject=? and client=? and deadline>? and access_hash is not null
+            order by deadline desc limit 1
+            """,(rs,i)->rs.getString(1),owner(account),id,System.currentTimeMillis()).stream().findFirst().orElse(null);
+        if(callback==null) return ResponseEntity.notFound().build();
+        BrandSource brand=brand(id);
+        var image=brandAssets.resolve(brand.logo(),brand.site(),callback);
+        if(image.isEmpty()) return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
+        var asset=image.get();
+        // SVGs are loaded only as images. This CSP also protects direct navigation.
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(asset.type()))
+            .cacheControl(CacheControl.noStore())
+            .header("Content-Security-Policy","sandbox; default-src 'none'; style-src 'unsafe-inline'")
+            .header("X-Content-Type-Options","nosniff")
+            .header("Cross-Origin-Resource-Policy","same-origin")
+            .body(asset.bytes());
     }
     public record Decision(String nonce,String mode){}
     @PostMapping("/api/v2/connections/decision")
@@ -169,11 +213,12 @@ public class AssistantOAuth {
     @GetMapping("/api/v2/connections")
     Object connections(Principal account){
         return db.query("""
-            select g.id,c.label,g.scope,g.redirect_uri,g.last_used,g.deadline from assistant_grant g
-            join assistant_client c on c.id=g.client where g.subject=? and g.deadline>? and g.access_hash is not null
+            select g.id,c.label,g.scope,g.redirect_uri,g.last_used,g.deadline,c.id,coalesce(b.logo_uri,b.runtime_logo),coalesce(b.client_uri,b.runtime_site),g.requested_scope from assistant_grant g
+            join assistant_client c on c.id=g.client left join assistant_client_brand b on b.client_id=c.id where g.subject=? and g.deadline>? and g.access_hash is not null
             order by g.deadline desc
-            """,(rs,i)->Map.of("id",rs.getString(1),"name",rs.getString(2),"mode",rs.getString(3),
+            """,(rs,i)->Map.of("readOnly","tropic:read".equals(rs.getString(10)),"id",rs.getString(1),"name",rs.getString(2),"mode",rs.getString(3),
             "host",URI.create(rs.getString(4)).getHost(),"lastUsed",rs.getLong(5),"deadline",rs.getLong(6),
+            "icon",iconPath(rs.getString(7),rs.getString(8),rs.getString(9),rs.getString(4)),
             "recent", db.query("select action,used_at from assistant_log where grant_id=? order by used_at desc limit 10",
                 (r,j)->Map.of("tool",r.getString(1),"at",r.getLong(2)),rs.getString(1))),owner(account),System.currentTimeMillis());
     }
@@ -182,7 +227,7 @@ public class AssistantOAuth {
         String mode=body.get("mode");
         require(mode!=null && Set.of("deny","read","full").contains(mode));
         int n="deny".equals(mode)? db.update("delete from assistant_grant where subject=? and id=?",owner(account),id):
-            db.update("update assistant_grant set scope=? where subject=? and id=?",mode,owner(account),id);
+            db.update("update assistant_grant set scope=? where subject=? and id=? and (requested_scope<>'tropic:read' or ?='read')",mode,owner(account),id,mode);
         require(n==1);
         return connections(account);
     }

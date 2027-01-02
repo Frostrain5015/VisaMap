@@ -19,6 +19,8 @@ export interface Session {
   csrfToken: string;
   authenticated: boolean;
   local: boolean;
+  username?: string | null;
+  avatarUrl?: string | null;
 }
 export interface Journey {
   id: string;
@@ -36,6 +38,14 @@ export interface VisaRecord {
   label?: string | null;
   issuedOn?: string | null;
 }
+export interface StopSpot {
+  id: string;
+  name: string;
+  lng: number;
+  lat: number;
+  poi?: number | null;
+  custom?: boolean;
+}
 export interface Stop {
   id: string;
   cityId?: number | null;
@@ -47,6 +57,7 @@ export interface Stop {
   lng: number;
   lat: number;
   poi?: number | null;
+  spots?: StopSpot[];
   doc?: string;
   entryId?: string;
   recorded?: string;
@@ -283,5 +294,11 @@ export const gateway = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ revision, state }),
+    }),
+  setFavorite: (item: string, starred: boolean) =>
+    get<{ favs: string[] }>('workspace/favorites', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item, starred }),
     }),
 };

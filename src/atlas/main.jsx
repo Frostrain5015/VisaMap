@@ -31,7 +31,18 @@ function Access() {
         const [app, snapshot] = await Promise.all([import('./app'), gateway.workspace()]);
         if (!mounted) return;
         const preloaded = await app.preloadWork(snapshot);
-        if (mounted) setView(<app.Work snapshotData={snapshot} {...preloaded} />);
+        if (mounted) {
+          setView(
+            <app.Work
+              snapshotData={snapshot}
+              accountProfile={{
+                username: session.username || null,
+                avatarUrl: session.avatarUrl || null,
+              }}
+              {...preloaded}
+            />,
+          );
+        }
       } catch (e) {
         if (mounted) {
           setRetry(true);

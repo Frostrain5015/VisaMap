@@ -109,6 +109,9 @@ public record Assessments(WorkspaceService workspaces, JdbcTemplate db, JsonMapp
     }
 
     /** 返回实际历史中已用的签证 ID，不含未来推演。 */
+    public JsonNode authorizations(String owner,State state){
+        return archive(owner,state,LocalDate.now(ZoneId.of("Asia/Shanghai"))).path("authorizations");
+    }
     public Set<String> usedVisas(String owner,State state){
         var today=LocalDate.now(ZoneId.of("Asia/Shanghai"));
         var used=new HashSet<String>();
@@ -226,9 +229,17 @@ public record Assessments(WorkspaceService workspaces, JdbcTemplate db, JsonMapp
 
     /** 只读推演。调用方提供隔离的计划副本，不写入档案、历史事实或提醒发件箱。 */
     public Response simulate(String owner, long revision, State state) {
-        if (state==null || state.query().expires()==null)
+        return assess(owner,revision,state,false,"tourism");
+    }
+
+    public Response assistant(String owner,long revision,State state,String purpose){
+        return assess(owner,revision,state,true,purpose);
+    }
+
+    private Response assess(String owner,long revision,State state,boolean assistant,String purpose) {
+        if (state==null || !assistant && state.query().expires()==null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        var ids = PROFILES.stream().map(Document::id)
+        var ids = assistant ? PROFILES.stream().map(Document::id).toList() : PROFILES.stream().map(Document::id)
             .filter(id -> state.query().ids().contains(id) && state.query().expires().containsKey(id))
             .toList();
         var clock = Instant.now();
@@ -238,6 +249,15 @@ public record Assessments(WorkspaceService workspaces, JdbcTemplate db, JsonMapp
         var engine = publication.engine();
         var today = clock.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate();
         var archive = archive(owner,state,today);
+        if(assistant){
+            archive.put("assistant",true);
+            ((ObjectNode)archive.path("preferences").path("trip")).put("purposeId",purpose);
+            // 缺失证件只展开政策要求，绝不把它当作旅客已持有的有效证件。
+            var docs=(ArrayNode)archive.path("documents");
+            for(var profile:PROFILES)if(docs.values().stream().noneMatch(d->profile.id.equals(Rules.id(d))))
+                docs.addObject().put("id",profile.id).put("typeId",profile.type).put("issuerId",profile.issuer)
+                    .put("travelerId",PRIMARY).put("state",state.query().ids().contains(profile.id)?"missing_expiry":"not_recorded");
+        }
         var results = engine.evaluate(archive,engine.destinations(),ids,Engine.Mode.MAP,today);
         // 若存在已有授权，额外计算不计授权时的可达目的地列表作为无签证基线
         var baseline = results;

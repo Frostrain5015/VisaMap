@@ -12,6 +12,7 @@
     "test:spring": "node scripts/spring-smoke.mjs",
     "test:connections": "node scripts/spring-smoke.mjs --connections",
     "test:atlas": "node scripts/spring-smoke.mjs --browser",
+    "test:fonts": "node scripts/verify-web-fonts.mjs",
     "warm:tiles": "node scripts/warm-tiles.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
@@ -29,6 +30,8 @@
     "data:compile:check": "tsx scripts/build-policy-bundle.ts --check"
   },
   "dependencies": {
+    "@fontsource-variable/noto-sans-sc": "6.0.2",
+    "@fontsource-variable/noto-sans-tc": "6.0.2",
     "@mapbox/vector-tile": "^3.0.0",
     "lucide-react": "^1.50.0",
     "pbf": "^5.1.2",

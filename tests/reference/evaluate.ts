@@ -1,7 +1,7 @@
 /** 资格评估引擎 v2 参考实现（TypeScript 基准内核）：负责规则树求值、180 天滚动额度扫描与路径状态合并，用于与 Java 引擎对齐校验 */
-import { singleEntryUsed } from '../model/historyUsage';
-import { dateOnly } from '../model/v2';
-import type { ArchiveV2 } from '../model/v2';
+import { singleEntryUsed } from '../../src/model/historyUsage';
+import { dateOnly } from '../../src/model/v2';
+import type { ArchiveV2 } from '../../src/model/v2';
 import type {
   CheckState,
   ConditionResult,
@@ -9,7 +9,7 @@ import type {
   EvaluatedPath,
   PolicyBundle,
   Rule,
-} from './contracts';
+} from '../../src/engine/contracts';
 
 const epoch = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const day = (date: string, offset: number) =>

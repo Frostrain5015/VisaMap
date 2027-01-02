@@ -2,6 +2,7 @@
  * 地图 Canvas 绘制模块：
  * 负责海洋渐变、经纬网格、国家多边形着色与选中高亮、行程飞行曲线、收藏淡化遮罩、海洋与比例尺标注。
  */
+import { mapFontStack } from './fonts';
 import { small, within, colors, regionalChildrenByParent } from './shared.jsx';
 import { streetNames } from './streets.jsx';
 import { proj, wrap, shapes, pi } from './geometry.jsx';
@@ -402,7 +403,7 @@ export function drawLabelsAndScale(
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = mixHex('#538599bb', '#8a794caa', blend);
-  g.font = '500 ' + (small() ? 11 : 13) + 'px "AtlasSC","Microsoft YaHei", sans-serif';
+  g.font = '500 ' + (small() ? 11 : 13) + 'px ' + mapFontStack;
   atlas.landmarks = [];
   if (streets) streetNames(atlas, g, streets, free, block);
   else drawCnDivisionLabels(atlas, g, s, trip, free, block);

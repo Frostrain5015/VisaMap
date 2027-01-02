@@ -97,7 +97,7 @@ class McpEventsTest {
         var real=new EventWebhook(json,"test storage secret");assertEquals(SECRET,real.decrypt(real.encrypt(SECRET)));assertNotEquals(SECRET,real.encrypt(SECRET));
     }
     @Test void protocolAddsCapabilitiesAndPreservesExistingCalls() throws Exception{
-        prepare(3);var grants=new AssistantGrants(db,"https://example.com");var protocol=new EventProtocol(service,grants,json);
+        prepare(3);var grants=new AssistantGrants(db,"https://example.com");var protocol=new EventProtocol(new ToolRegistry(grants,null,json),service,grants,json);
         var req=new MockHttpServletRequest("POST","/mcp");req.setContent("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}".getBytes(StandardCharsets.UTF_8));var res=new MockHttpServletResponse();
         protocol.handle(req,res,(r,s)->{assertTrue(new String(r.getInputStream().readAllBytes(),StandardCharsets.UTF_8).contains("initialize"));s.setContentType("application/json");s.getOutputStream().write("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"tools\":{}}}}".getBytes(StandardCharsets.UTF_8));},grant);
         assertTrue(json.readTree(res.getContentAsByteArray()).path("result").path("capabilities").has("events"));

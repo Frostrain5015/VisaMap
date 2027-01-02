@@ -5,7 +5,7 @@ import { migrateArchiveV1 } from '../src/model/migrate';
 import { parseArchiveV2 } from '../src/model/v2';
 import type { Stay } from '../src/model/v2';
 import { exploredCountries, travelHistorySummary, historyConsumedVisa } from '../src/travelHistory';
-import { evaluateRoutes } from '../src/engine/evaluate';
+import { evaluateRoutes } from './reference/evaluate';
 import { parsePolicyBundle } from '../src/engine/schema';
 import raw from '../data/runtime/policy-bundle.json';
 import { authorizationState } from '../src/authorizationState';

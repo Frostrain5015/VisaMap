@@ -3,6 +3,7 @@
  * 负责将 Worker 栅格化的街道瓦片以平滑交叉渐变叠绘至主 Canvas，
  * 并在缩放期间使用祖先/子瓦片兜底避免闪烁，同时输出防遮挡地名标注。
  */
+import { mapFontStack } from './fonts';
 import { regionLabel } from '../regionNames.ts';
 import { within, reduce } from './shared.jsx';
 import { snapZoom } from './tiles';
@@ -168,7 +169,7 @@ export function streetNames(m, g, labels, free, block) {
   g.lineWidth = 3;
   g.strokeStyle = '#f9f7ef';
   g.lineJoin = 'round';
-  g.font = '500 12px AtlasSC,Voyage,sans-serif';
+  g.font = '500 12px ' + mapFontStack;
   for (const { text: raw, x, y, town, alpha } of labels.sort((a, b) => a.rank - b.rank)) {
     if (count >= limit) break;
     const text = regionLabel(raw);

@@ -54,6 +54,7 @@ public final class Engine {
      */
     public List<Destination> evaluate(JsonNode archive, List<String> targets, List<String> documents,
                                       Mode mode, LocalDate today) {
+        boolean assistant=flag(archive,"assistant");
         var pref = archive.get("preferences");
         var trip = pref.get("trip");
         String purpose = str(trip,"purposeId");
@@ -96,11 +97,21 @@ public final class Engine {
                         var rules = new Rules(archive,traveler,d,a,r,p,date(trip,"entryOn"),date(trip,"exitOn"),today,sets);
                         // 若未持有授权，或用户开启了计入已有签证，或处于地图非旅游场景，则该路径启用
                         boolean enabled = a==null || flag(pref,"includeAuthorizations") || mode==Mode.MAP && !"tourism".equals(p);
-                        paths.add(path(rules,enabled));
+                        var candidate=path(rules,enabled);
+                        if(assistant){
+                            // 过境事实即使曾经确认，也不能用于普通旅游或消耗本次签注。
+                            boolean transit=r.path("expression").path("rules").values().stream()
+                                .anyMatch(rule->Set.of("journey.hk-transit","journey.mo-transit").contains(rule.path("code").asString("")));
+                            if(transit && !"transit".equals(p) || !has(r.get("purposeIds"),p)){
+                                candidate.put("state",NA);
+                                candidate.put("reason",transit?"仅适用于符合续程条件的过境，不适用于旅游":"入境目的不匹配");
+                            }
+                        }
+                        paths.add(candidate);
                     }
                 }
                 // 若当前证件+目的组合未命中任何路由，则生成一条未覆盖占位路径
-                if (start==paths.size()) paths.add(uncovered(dest,id(d),p));
+                if (!assistant && start==paths.size()) paths.add(uncovered(dest,id(d),p));
             }
             // 选择第一条启用且状态为 eligible 的路径作为推荐路径；非地图模式下若无则回退首条路径
             String suggested = paths.stream().filter(x -> Boolean.TRUE.equals(x.get("enabled")) && "eligible".equals(x.get("state")))
@@ -166,6 +177,21 @@ public final class Engine {
             "required_action" : "partial".equals(coverage) ? "conditionally_available" : "eligible";
         else status = UNKNOWN.equals(state) ? "conditionally_available" : NA;
         var path = new LinkedHashMap<String,Object>();
+        if(flag(rules.archive(),"assistant")){
+            // 已持有效签注且仅因本次停留超期失败时，保留本人获批的天数，避免被一般办理路线掩盖。
+            if(auth!=null && NA.equals(status) && conditions.stream().anyMatch(c->"stay.limit".equals(c.get("code"))&&FAIL.equals(c.get("state")))
+                    && conditions.stream().allMatch(c->PASS.equals(c.get("state"))||"stay.limit".equals(c.get("code"))))
+                path.put("stayExceeded",true);
+            path.put("entryOn",rules.entry());
+            path.put("exitOn",rules.exit());
+            path.put("actualDays",rules.exit().toEpochDay()-rules.entry().toEpochDay()+1);
+            String record=str(doc,"state");
+            if("not_recorded".equals(record)||"missing_expiry".equals(record)){
+                path.put("missingDocument",record);
+                conditions.removeIf(c->"document.valid".equals(c.get("code")));
+                status=UNKNOWN;
+            }
+        }
         for (String key : List.of("destinationId","kind","mapStatus","notes","coverage","sourceIds"))
             if (route.hasNonNull(key)) path.put(key,route.get(key));
         if ("advance_application".equals(kind) && route.hasNonNull("credentialRequirement"))

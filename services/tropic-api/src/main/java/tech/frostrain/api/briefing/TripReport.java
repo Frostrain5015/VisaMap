@@ -6,7 +6,7 @@ import java.util.concurrent.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import tech.frostrain.api.eligibility.Assessments;
-import tech.frostrain.api.eligibility.Engine.Destination;
+
 import tech.frostrain.api.identity.AssistantGrants;
 import tech.frostrain.api.places.Guide;
 import tech.frostrain.api.travel.Plans;
@@ -26,22 +26,20 @@ public class TripReport {
     public TripReport(Guide guide,Briefings briefs,TravelChecks checks,Plans plans,JsonMapper json){
         this.guide=guide;this.briefs=briefs;this.checks=checks;this.plans=plans;this.json=json;
     }
-    public static Map<String,Object> path(Destination row){
-        if(row==null)return Map.of("state","missing_document");
-        return row.paths().stream().filter(p->Boolean.TRUE.equals(p.get("enabled")))
-            .min(Comparator.comparingInt(p->Objects.equals(p.get("id"),row.suggestedPathId())?0:
-                switch(String.valueOf(p.get("state"))){
-                    case "eligible"->1;case "conditionally_available"->2;case "required_action"->3;case "unknown"->4;default->5;
-                })).orElse(Map.of("state","unknown"));
-    }
     public Map<String,Object> entry(Stop stop,Assessments.Response result){
-        var out=new LinkedHashMap<String,Object>();
-        var p=path(result.itinerary().get(stop.id()));
-        out.put("status","CN".equals(stop.code())?"domestic":p.get("state"));
-        for(String key:List.of("kind","mapStatus","coverage","sourceIds","conditions","notes","requiredAuthorizationTypeIds","documentId"))
-            if(p.containsKey(key))out.put(key,p.get(key));
+        if("CN".equals(stop.code()))return Map.of("status","domestic","state","domestic","gaps",List.of());
+        var row=result.itinerary().get(stop.id());
+        var out=new LinkedHashMap<>(EntryDecision.describe(row,json,false));
+        if(!out.containsKey("stay"))out.put("stay",Map.of("actual",stop.end().toEpochDay()-stop.start().toEpochDay()+1));
         if(result.stopQuotas().containsKey(stop.id()))out.put("quota",result.stopQuotas().get(stop.id()));
         return out;
+    }
+    private Object canonical(tools.jackson.databind.JsonNode node){
+        if(node.isArray())return node.values().stream().map(this::canonical).toList();
+        if(!node.isObject())return node;
+        var sorted=new TreeMap<String,Object>();
+        node.properties().forEach(e->sorted.put(e.getKey(),canonical(e.getValue())));
+        return sorted;
     }
     public Object payment(String code,List<String> tools) {
         var profile=guide.methods(code);
@@ -65,19 +63,22 @@ public class TripReport {
                 var row=new LinkedHashMap<String,Object>();
                 row.put("stop",t);
                 row.put("entry",entry(t,result));
-                if(!"CN".equals(t.code())) {
+                if("CN".equals(t.code()))row.put("payment",checks.payment(t.code(),snap.state().tools()));
+                else {
                     row.put("payment",checks.payment(t.code(),snap.state().tools()));
                     var advisory=guide.advisory(t.code());
+                    row.put("advisoryCoverage",advisory.isMissingNode()?"not_covered":advisory.isEmpty()?"none_published":"published");
                     if(!advisory.isMissingNode())row.put("advisory",advisory);
                 }
                 var weather=forecasts.containsKey(t.id())?forecasts.get(t.id()).join():Map.<String,Object>of("coverage","outside");
                 var summary=new LinkedHashMap<>(weather);
-                for(String field:List.of("days","fetchedAt","timezone","source"))summary.remove(field);
+                for(String field:List.of("days","fetchedAt","fetchedAtIso","timezone","source"))summary.remove(field);
                 row.put("weather",summary);
                 // 摘要不含拉取时间、随机 ID 或原始温度微小波动。
-                row.put("fingerprint",AssistantGrants.hash(json.writeValueAsString(row)));
+                row.put("completedPersonalTasks",new TreeSet<>(plans.completed(owner,t.id())));
+                row.put("fingerprint",AssistantGrants.hash(json.writeValueAsString(canonical(json.valueToTree(row)))));
                 if(!compact)row.put("weather",weather);
-                row.put("completedPersonalTasks",plans.completed(owner,t.id()));
+
                 rows.add(row);
             }
             return rows;

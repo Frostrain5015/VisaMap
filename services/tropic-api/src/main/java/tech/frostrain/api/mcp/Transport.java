@@ -17,7 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration
 public class Transport {
     @Bean @Order(1)
-    SecurityFilterChain mcpChain(HttpSecurity http,AssistantGrants grants,EventProtocol events) throws Exception {
+    SecurityFilterChain mcpChain(HttpSecurity http,JsonMapper json,AssistantGrants grants,EventProtocol events) throws Exception {
         return http.securityMatcher("/mcp").sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .csrf(c->c.disable()).requestCache(c->c.disable())
             .authorizeHttpRequests(a->a.anyRequest().permitAll())
@@ -30,6 +30,11 @@ public class Transport {
                 if(grant==null){
                     res.setHeader("WWW-Authenticate","Bearer resource_metadata=\""+grants.origin()+"/.well-known/oauth-protected-resource/mcp\"");
                     res.setStatus(401);
+                    if(req.getHeader("Authorization")!=null){
+                        res.setHeader("WWW-Authenticate",res.getHeader("WWW-Authenticate")+", error=\"invalid_token\"");
+                        res.setContentType("application/json");
+                        res.getOutputStream().write(json.writeValueAsBytes(ToolRegistry.permissionError(grants,false,false)));
+                    }
                     return;
                 }
                 if(!"POST".equals(req.getMethod())){res.setStatus(405);res.setHeader("Allow","POST");return;}

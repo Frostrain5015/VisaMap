@@ -598,6 +598,15 @@ function useWeatherForecast(cityId, retry = 0) {
   return state;
 }
 
+const SNOW_OR_SLEET_CODES = new Set([56, 57, 66, 67, 71, 73, 75, 77, 85, 86]);
+const FOG_CODES = new Set([45, 48]);
+
+function isAdverseNonRainDay(d) {
+  const c = d.weatherCode;
+  const wind = Number(d.windMax ?? d.windSpeed ?? d.wind ?? 0);
+  return SNOW_OR_SLEET_CODES.has(c) || FOG_CODES.has(c) || wind >= 39;
+}
+
 function evaluateWeatherAlert(data, start, end, dated = true) {
   if (data === null) return { severity: 'neutral', summary: '正在获取天气', detail: '' };
   if (!data) return { severity: 'neutral', summary: '天气暂不可用', detail: '点击重试' };
@@ -614,32 +623,34 @@ function evaluateWeatherAlert(data, start, end, dated = true) {
   const minLow = Math.min(...rawDays.map((d) => Math.round(d.low)));
   const maxHigh = Math.max(...rawDays.map((d) => Math.round(d.high)));
   const tempRange = minLow + '° — ' + maxHigh + '°';
+  const tempText = (dated ? '行程期间 ' : '未来 7 天 ') + tempRange;
 
   for (const d of rawDays) {
     const ext = data.severe?.includes(d.date) ? extremeLabelFor(d) : null;
-    if (ext) {
+    const wind = Number(d.windMax ?? d.windSpeed ?? d.wind ?? 0);
+    if (ext || wind >= 62) {
       return {
         severity: 'red',
-        summary: '极端天气：' + ext,
-        detail: md(d.date) + ' 需重点防范，' + tempRange,
+        summary: '极端天气风险',
+        detail: tempText,
       };
     }
   }
 
   const rainyCount = rawDays.filter((d) => data.rain?.includes(d.date)).length;
-  if (rainyCount >= 4) {
+  const adverseCount = rawDays.filter((d) => isAdverseNonRainDay(d)).length;
+  if (rainyCount >= 4 || adverseCount >= 3) {
     return {
       severity: 'yellow',
-      summary: (dated ? '行程期间' : '未来 7 天') + '有 ' + rainyCount + ' 天降雨',
-      detail: tempRange + '，建议携带雨具',
+      summary: '天气可能不佳',
+      detail: tempText,
     };
   }
 
-  const firstDesc = condition(rawDays[0]?.weatherCode ?? null)[1];
   return {
     severity: 'pass',
-    summary: tempRange,
-    detail: firstDesc ? (dated ? '行程首日' : '近期') + firstDesc : '近期天气平稳',
+    summary: '',
+    detail: tempText,
   };
 }
 
@@ -698,12 +709,16 @@ function SafetyAdvisory({ code }) {
   if (!advisory) {
     return <p className="empty">中国外交部领事服务网当前未对该地区发布特别出境预警</p>;
   }
+  const pubDate = advisory.publishedAt
+    ? advisory.publishedAt.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日')
+    : '';
   return (
     <section className="safetySheet">
       <div className={'safetyBadge ' + advisory.severity}>
         <b>{advisory.grade}</b>
         <span>{advisory.label}</span>
       </div>
+      {pubDate && <p className="safetyMeta">中国外交部发布时间：{pubDate}</p>}
       <p className="safetyText">{advisory.summary}</p>
       <p className="safetyNote">
         海外安全形势处于动态调整中，出发前请务必通过官方渠道确认最新通告并完成海外公民登记。

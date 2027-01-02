@@ -64,7 +64,7 @@ public class MailSchedule {
         if(!a.changes||System.currentTimeMillis()-a.checked<21600000)return;
         var stops=s.line().stream().filter(t->t.recorded()==null&&!t.end().isBefore(today)&&!t.start().isAfter(today.plusDays(30)))
             .sorted(Comparator.comparing(t->t.start())).toList();
-        var result=assessments.simulate(a.subject,snap.revision(),s);
+        var result=assessments.assistant(a.subject,snap.revision(),s,"tourism");
         var old=json.readTree(a.digest==null?"{}":a.digest);
         var digest=new TreeMap<String,String>();
         var changed=new LinkedHashSet<String>();

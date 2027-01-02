@@ -33,7 +33,7 @@ public class McpEvents {
     @FunctionalInterface interface AssessmentSource { Assessments.Response simulate(String owner,long revision,WorkspaceService.State state); }
     @org.springframework.beans.factory.annotation.Autowired
     public McpEvents(JdbcTemplate db,TransactionTemplate tx,JsonMapper json,EventWebhook webhook,WorkspaceService workspaces,Assessments assessments,TripReport reports){
-        this(db,tx,json,webhook,workspaces,assessments::simulate,reports);
+        this(db,tx,json,webhook,workspaces,(owner,revision,state)->assessments.assistant(owner,revision,state,"tourism"),reports);
     }
     McpEvents(JdbcTemplate db,TransactionTemplate tx,JsonMapper json,EventWebhook webhook,WorkspaceService workspaces,AssessmentSource assessments,TripReport reports){
         this.db=db;this.tx=tx;this.json=json;this.webhook=webhook;this.workspaces=workspaces;this.assessments=assessments;this.reports=reports;

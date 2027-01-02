@@ -3,7 +3,7 @@ import test from 'node:test';
 import { performance } from 'node:perf_hooks';
 import seedRaw from '../data/runtime/policy-bundle.json';
 import { parsePolicyBundle, isRule } from '../src/engine/schema';
-import { evaluateRoutes, combine, calendarMonths } from '../src/engine/evaluate';
+import { evaluateRoutes, combine, calendarMonths } from './reference/evaluate';
 import type { Rule, PolicyBundle } from '../src/engine/contracts';
 import type { ArchiveV2 } from '../src/model/v2';
 import { parseArchiveV2 } from '../src/model/v2';

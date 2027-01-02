@@ -65,6 +65,9 @@ export function useWorkspace(
   const saved = useRef(state);
   const active = useRef(false);
   const locked = useRef(false);
+  const localGeneration = useRef(0);
+  const localEditPending = useRef(false);
+  const favoriteWrites = useRef(0);
   async function flush() {
     if (active.current || locked.current) return;
     active.current = true;
@@ -84,8 +87,40 @@ export function useWorkspace(
       active.current = false;
     }
   }
+  const favQueue = useRef<Promise<void>>(Promise.resolve());
+  function toggleFavorite(itemKey: string): boolean {
+    localGeneration.current++;
+    favoriteWrites.current++;
+    const currentlyStarred = latest.current.favs.includes(itemKey);
+    const nextStarred = !currentlyStarred;
+    const nextFavs = nextStarred
+      ? [...latest.current.favs, itemKey]
+      : latest.current.favs.filter((k) => k !== itemKey);
+    const wasClean = latest.current === saved.current;
+    const updated = { ...latest.current, favs: nextFavs };
+    latest.current = updated;
+    if (wasClean) {
+      saved.current = updated;
+    } else {
+      saved.current = { ...saved.current, favs: nextFavs };
+    }
+    setState(updated);
+    favQueue.current = favQueue.current
+      .then(() => gateway.setFavorite(itemKey, nextStarred))
+      .then(() => {})
+      .catch(() => {
+        setStatus('error');
+      })
+      .finally(() => {
+        favoriteWrites.current--;
+      });
+    return nextStarred;
+  }
+
   function setter<K extends keyof Workspace>(key: K) {
     return (value: Workspace[K] | ((old: Workspace[K]) => Workspace[K])) => {
+      localGeneration.current++;
+      localEditPending.current = true;
       setState((current) => ({
         ...current,
         [key]: typeof value === 'function' ? value(current[key]) : value,
@@ -94,9 +129,61 @@ export function useWorkspace(
   }
   useEffect(() => {
     latest.current = state;
+    localEditPending.current = false;
     if (state === saved.current) return;
     void flush();
   }, [state]);
+  // Full-access Agent writes are already committed on the server. Adopt them
+  // silently on focus and periodically while visible, but never replace a local edit
+  // or an in-flight save. The workspace revision still protects concurrent writes.
+  useEffect(() => {
+    let alive = true;
+    let checking = false;
+    const clean = () =>
+      !active.current &&
+      !localEditPending.current &&
+      favoriteWrites.current === 0 &&
+      latest.current === saved.current;
+    const pull = async () => {
+      if (!alive || checking || document.visibilityState === 'hidden' || !clean()) return;
+      const expected = revision.current;
+      const generation = localGeneration.current;
+      checking = true;
+      try {
+        const remote = await gateway.workspace();
+        if (
+          !alive ||
+          !clean() ||
+          revision.current !== expected ||
+          localGeneration.current !== generation ||
+          remote.revision <= expected
+        )
+          return;
+        const next = normalizeWorkspace(remote.state, initial);
+        revision.current = remote.revision;
+        latest.current = next;
+        saved.current = next;
+        locked.current = false;
+        setState(next);
+        setStatus('saved');
+        setEvaluation(undefined);
+      } catch {
+        // An unavailable background check must not interrupt the user's own work.
+      } finally {
+        checking = false;
+      }
+    };
+    const check = () => void pull();
+    const timer = window.setInterval(check, 10000);
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [initial]);
   useEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {
       if (latest.current !== saved.current) event.preventDefault();
@@ -150,5 +237,14 @@ export function useWorkspace(
     setEvaluation(undefined);
     setAttempt((n) => n + 1);
   };
-  return { state, setter, status, retry: flush, result, failed, retryEvaluation };
+  return {
+    state,
+    setter,
+    toggleFavorite,
+    status,
+    retry: flush,
+    result,
+    failed,
+    retryEvaluation,
+  };
 }

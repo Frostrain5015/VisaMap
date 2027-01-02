@@ -16,19 +16,35 @@ import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuil
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.util.Timeout;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
+import tech.frostrain.api.gateway.WorkerClients.Notifications;
+import tech.frostrain.contracts.Messages.WebhookChallenge;
+import tech.frostrain.contracts.Messages.WebhookDelivery;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Standard Webhooks：只向每次连接时解析并验证的公网 HTTPS 地址投递，拒绝重定向。 */
+/**
+ * Webhook 凭据保护与投递门面：
+ * 本地负责 AES-GCM 回调密钥加解密与格式预检，真实公网出网验证与投递统一委托给 tropic-notifier 微服务执行。
+ */
 @Component
 public class EventWebhook {
     private static final SecureRandom RANDOM=new SecureRandom();
     private final JsonMapper json;
     private final SecretKeySpec storageKey;
+    private final Notifications worker;
     public record Response(int status,byte[] body) {}
-    public EventWebhook(JsonMapper json,@Value("${mcp.events.storage-key:${gateway.notifier.secret}}") String storageSecret){
+
+    EventWebhook(JsonMapper json,String storageSecret){
+        this(json,storageSecret,null);
+    }
+
+    @Autowired
+    public EventWebhook(JsonMapper json,@Value("${mcp.events.storage-key:${gateway.notifier.secret}}") String storageSecret,Notifications worker){
         this.json=json;
+        this.worker=worker;
         if(storageSecret==null||storageSecret.isBlank())throw new IllegalArgumentException("Missing event storage key");
         try{storageKey=new SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(("tropic-event-storage-v1:"+storageSecret).getBytes(StandardCharsets.UTF_8)),"AES");}
         catch(GeneralSecurityException e){throw new IllegalStateException(e);}
@@ -76,12 +92,20 @@ public class EventWebhook {
     }
     Response post(String url,String secret,String subscription,String id,byte[] body) throws IOException {
         URI uri=callback(url); if(body.length>256*1024)throw new IllegalArgumentException("Event exceeds 256 KiB");
+        if(worker!=null){
+            try{
+                int status=worker.deliverWebhook(new WebhookDelivery(uri.toString(),secret,subscription,id,new String(body,StandardCharsets.UTF_8)));
+                return new Response(status,new byte[0]);
+            }catch(RestClientException ex){
+                throw new IOException("Notifier webhook delivery failed",ex);
+            }
+        }
         DnsResolver resolver=new DnsResolver(){
             @Override public InetAddress[] resolve(String host)throws UnknownHostException{
                 if(!host.equalsIgnoreCase(uri.getHost()))throw new UnknownHostException("Unexpected callback host");
                 InetAddress[] addresses=InetAddress.getAllByName(host);
                 if(addresses.length==0||Arrays.stream(addresses).anyMatch(a->!publicAddress(a)))throw new UnknownHostException("Non-public callback address");
-                return addresses; // HttpClient connects to these addresses without re-resolving the hostname; TLS still verifies original host.
+                return addresses;
             }
             @Override public String resolveCanonicalHostname(String host){return host;}
         };
@@ -99,6 +123,15 @@ public class EventWebhook {
         }
     }
     boolean verify(String url,String secret,String subscription){
+        URI uri=callback(url);
+        signingKey(secret);
+        if(worker!=null){
+            try{
+                return worker.verifyWebhook(new WebhookChallenge(uri.toString(),secret,subscription));
+            }catch(RestClientException ex){
+                return false;
+            }
+        }
         byte[] nonce=new byte[32];RANDOM.nextBytes(nonce);String challenge=Base64.getUrlEncoder().withoutPadding().encodeToString(nonce);
         try{var answer=post(url,secret,subscription,"verify_"+UUID.randomUUID(),json.writeValueAsBytes(Map.of("type","verification","challenge",challenge)));
             if(answer.status()<200||answer.status()>=300)return false;

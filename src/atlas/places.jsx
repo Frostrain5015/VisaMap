@@ -1,6 +1,7 @@
 /**
  * 目的地国家/地区详情页与城市卡片、地图缩略定位、景点列表组件。
  */
+import { mapFontStack } from './fonts';
 import {
   SideTitle,
   trim,
@@ -13,6 +14,7 @@ import { evaluatePaymentAlert, hasPaymentGuide } from './payments.jsx';
 import { getMfaAdvisory } from './advisories.js';
 import { Icon, icon } from './art.jsx';
 import {
+  Check,
   SlidersHorizontal,
   ChevronRight,
   Search,
@@ -133,10 +135,12 @@ function ChecklistBadge({ severity }) {
 function SpotList({ a }) {
   const r = cityData(a.place);
   if (!r || !r[10].length) return <div className="empty">这座城市暂无精选景点</div>;
+  const cityStop = a.allLine?.find((x) => x.cityId === a.place?.id) ?? null;
   return (
     <div className="spots">
-      {r[10].map(([name, area, kind], i) => {
+      {r[10].map(([name, area, kind, lng, lat], i) => {
         const on = a.favs.includes(siteKey(a.place, i));
+        const inStop = cityStop?.spots?.find((sp) => sp.poi === i || sp.name === name);
         return (
           <div
             className="spot"
@@ -155,6 +159,25 @@ function SpotList({ a }) {
                 </small>
               </div>
             </button>
+            {cityStop && (
+              <Icon
+                symbol={inStop ? Check : Plus}
+                label={inStop ? `移出${cityStop.city}行程` : `加入${cityStop.city}行程`}
+                active={Boolean(inStop)}
+                cls={inStop ? 'marked spotPlanMark' : 'spotPlanMark'}
+                action={() =>
+                  inStop
+                    ? a.removeStopSpot(cityStop.id, inStop.id)
+                    : a.addStopSpot(cityStop.id, {
+                        id: crypto.randomUUID(),
+                        name,
+                        lng,
+                        lat,
+                        poi: i,
+                      })
+                }
+              />
+            )}
             <Icon
               symbol={Star}
               label={(on ? '取消收藏' : '收藏') + name}
@@ -218,7 +241,7 @@ function Country({ a }) {
         key: 'safety',
         title: '出境预警',
         severity: advisory.severity,
-        summary: advisory.grade + ' ' + advisory.label,
+        summary: advisory.shortGrade,
         detail: advisory.summary,
         onClick: () => a.openSub('safety'),
       });
@@ -382,8 +405,8 @@ function CityRow({ a, t, i, global }) {
     </button>
   );
 }
-function SiteNote({ a, spot }) {
-  const [name, area, kind, x, y, copy, en] = spot;
+function SiteNote({ spot }) {
+  const [name, , , , , copy] = spot;
   const note =
     copy ||
     {
@@ -394,13 +417,10 @@ function SiteNote({ a, spot }) {
       奈良公园: '沿林间小径穿过鹿群，步行可到东大寺',
       埃菲尔铁塔: '从战神广场的草坪望向塞纳河畔的铁塔',
     }[name];
+  if (!note) return null;
   return (
     <div className="siteNote">
-      {note && <p>{note}</p>}
-      <button className="link" onClick={() => a.atlas.current?.target(a.sel)}>
-        {icon(LocateFixed, 16)}
-        {Math.abs(y).toFixed(4)}°{y > 0 ? 'N' : 'S'}　{Math.abs(x).toFixed(4)}°{x > 0 ? 'E' : 'W'}
-      </button>
+      <p>{note}</p>
     </div>
   );
 }
@@ -570,7 +590,7 @@ function Locator({ t, route }) {
         seen = new Set();
       const label = (name, x, y, on) => {
         const fs = on ? (large ? 15 : 12) : large ? 13 : 10.5;
-        g.font = (on ? '640 ' : '500 ') + fs + 'px AtlasSC,"Microsoft YaHei",sans-serif';
+        g.font = (on ? '640 ' : '500 ') + fs + 'px ' + mapFontStack;
         const m = g.measureText(name).width / 2;
         if (
           x < m + 5 ||
@@ -640,14 +660,17 @@ function Locator({ t, route }) {
     const watch = new ResizeObserver(render);
     watch.observe(el);
     let active = true;
-    document.fonts.ready.then(() => {
+    const redrawAfterFonts = () => {
       if (active) {
         last = '';
         render();
       }
-    });
+    };
+    document.fonts.ready.then(redrawAfterFonts);
+    document.fonts.addEventListener('loadingdone', redrawAfterFonts);
     return () => {
       active = false;
+      document.fonts.removeEventListener('loadingdone', redrawAfterFonts);
       watch.disconnect();
     };
   }, [t.id, t.lng, t.lat, t.name, t.code, route]);

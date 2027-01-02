@@ -39,4 +39,13 @@ public record WorkspaceController(WorkspaceService workspaces, Assessments asses
     Snapshot save(Principal account, @RequestBody @Valid Snapshot next) {
         return workspaces.save(owner(account), next);
     }
+
+    @PostMapping("/workspace/favorites")
+    WorkspaceService.FavoritesView setFavorite(
+            Principal account,
+            @RequestBody @Valid WorkspaceService.FavoritePatch patch) {
+        return new WorkspaceService.FavoritesView(
+            workspaces.setFavorite(owner(account), patch.item(), patch.starred())
+        );
+    }
 }

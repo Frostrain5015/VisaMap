@@ -137,12 +137,14 @@ async function preloadWork(snapshotData) {
   return { initialEvaluation, initialPayAlerts };
 }
 
-function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null }) {
-  const { state, setter, status, retry, result, failed, retryEvaluation } = useWorkspace(
-    snapshotData,
-    defaultWorkspace,
-    initialEvaluation,
-  );
+function Work({
+  snapshotData,
+  accountProfile = null,
+  initialEvaluation = null,
+  initialPayAlerts = null,
+}) {
+  const { state, setter, toggleFavorite, status, retry, result, failed, retryEvaluation } =
+    useWorkspace(snapshotData, defaultWorkspace, initialEvaluation);
   const { query, tools, favs, reminders } = state;
   const line = useMemo(() => displayStops(state.line), [state.line]);
   const trips = useMemo(() => displayStops(state.trips), [state.trips]);
@@ -258,7 +260,7 @@ function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null 
   const say = (text, opts) =>
     notify.light(typeof text === 'string' ? { text, tone: 'success', ...opts } : text);
   const [modal, popup] = useState(() =>
-      location.search === '?drafts'
+      location.search === '?connections'
         ? { kind: 'connections' }
         : location.search === '?settings'
           ? { kind: 'notifications' }
@@ -803,6 +805,88 @@ function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null 
     say('已解散分组，行程已保留');
   };
 
+  const addStopSpot = (stopId, spotItem) => {
+    if (!stopId || !spotItem?.name) return;
+    let added = false;
+    let targetCity = '';
+    setLine((arr) =>
+      arr.map((x) => {
+        if (x.id !== stopId) return x;
+        targetCity = x.city || '';
+        const list = x.spots ?? [];
+        const dup = list.some(
+          (sp) =>
+            (spotItem.poi != null && sp.poi === spotItem.poi) ||
+            (sp.name === spotItem.name &&
+              Math.abs(sp.lng - spotItem.lng) < 0.0002 &&
+              Math.abs(sp.lat - spotItem.lat) < 0.0002),
+        );
+        if (dup) return x;
+        added = true;
+        return { ...x, spots: [...list, spotItem] };
+      }),
+    );
+    if (added) say(`已将「${spotItem.name}」加入${targetCity ? targetCity + '行程' : '行程'}`);
+  };
+
+  const removeStopSpot = (stopId, spotId) => {
+    if (!stopId || !spotId) return;
+    setLine((arr) =>
+      arr.map((x) =>
+        x.id === stopId ? { ...x, spots: (x.spots ?? []).filter((sp) => sp.id !== spotId) } : x,
+      ),
+    );
+  };
+
+  const reorderStopSpots = (stopId, dragSpotId, targetSpotId, position = 'before') => {
+    if (!stopId || !dragSpotId || !targetSpotId || dragSpotId === targetSpotId) return;
+    setLine((arr) =>
+      arr.map((x) => {
+        if (x.id !== stopId) return x;
+        const list = x.spots ?? [];
+        const fromIdx = list.findIndex((sp) => sp.id === dragSpotId);
+        if (fromIdx < 0) return x;
+        const item = list[fromIdx];
+        const next = list.filter((sp) => sp.id !== dragSpotId);
+        const toIdx = next.findIndex((sp) => sp.id === targetSpotId);
+        if (toIdx < 0) {
+          next.push(item);
+        } else {
+          next.splice(position === 'after' ? toIdx + 1 : toIdx, 0, item);
+        }
+        return { ...x, spots: next };
+      }),
+    );
+  };
+
+  const startCustomSpotPick = (stop) => {
+    if (!stop) return;
+    clearOverlays();
+    setPicking({
+      lng: stop.lng,
+      lat: stop.lat,
+      code: stop.code,
+      city: stop.city,
+      customForStopId: stop.id,
+    });
+  };
+
+  const focusStopSpot = (stop, sp) => {
+    if (!stop || !sp) return;
+    const cityObj = stop.cityId != null ? cityIndex.get(stop.cityId) : null;
+    if (cityObj && sp.poi != null && cityObj.sites?.[sp.poi]) {
+      goCity(cityObj, sp.poi);
+      return;
+    }
+    if (sp.lng != null && sp.lat != null) {
+      atlas.current?.fly({
+        lng: sp.lng,
+        lat: Math.log(Math.tan(Math.PI / 4 + (sp.lat * Math.PI) / 360)),
+        s: Math.max(atlas.current?.cam?.s || 0, 28000),
+      });
+    }
+  };
+
   const reorderLine = (dragId, targetId, position = 'before', targetGroupId = undefined) => {
     if (!dragId) return;
     if (position !== 'into-group' && dragId === targetId) return;
@@ -914,8 +998,8 @@ function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null 
 
   const star = (t, i) => {
     const key = siteKey(t, i);
-    setFavs((x) => toggleItem(x, key));
-    say(favs.includes(key) ? '已取消收藏' : '已收藏' + t.sites[i][0]);
+    const starred = toggleFavorite(key);
+    say(starred ? '已收藏' + t.sites[i][0] : '已取消收藏');
   };
   const toggleZen = () => change({ zen: !zen, fold: false });
   const lit = (c, on) => atlas.current?.nodes.get(c)?.classList.toggle('lit', on);
@@ -979,6 +1063,11 @@ function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null 
     renameGroup,
     dissolveGroup,
     reorderLine,
+    addStopSpot,
+    removeStopSpot,
+    reorderStopSpots,
+    startCustomSpotPick,
+    focusStopSpot,
     visas,
     saveVisa,
     deleteVisa,
@@ -998,6 +1087,7 @@ function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null 
       close();
       lawTo(tab);
     },
+    account: accountProfile,
     logout,
     reminders,
     setReminders: setter('reminders'),
@@ -1363,7 +1453,17 @@ function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null 
             cancel={() => setPicking(null)}
             confirm={(point) => {
               setPicking(null);
-              show('add', point.code, null, { point });
+              if (point.customForStopId) {
+                addStopSpot(point.customForStopId, {
+                  id: crypto.randomUUID(),
+                  name: point.customName || '自定义地点',
+                  lng: point.lng,
+                  lat: point.lat,
+                  custom: true,
+                });
+              } else {
+                show('add', point.code, null, { point });
+              }
             }}
           />
         )}
@@ -1392,7 +1492,18 @@ function Work({ snapshotData, initialEvaluation = null, initialPayAlerts = null 
             <Gallery a={a} />
           </Suspense>
         ) : (
-          modal && <Modal key={modal.kind + (modal.code || '') + (modal.sub || '')} a={a} />
+          modal && (
+            <Modal
+              key={
+                ['account', 'profile', 'notifications', 'connections', 'wallet', 'tools'].includes(
+                  modal.kind,
+                )
+                  ? 'account-hub'
+                  : modal.kind + (modal.code || '') + (modal.sub || '')
+              }
+              a={a}
+            />
+          )
         )}
       </main>
       {law && <Legal initialTab={law} close={back} />}

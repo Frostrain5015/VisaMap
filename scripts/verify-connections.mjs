@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 export async function verifyConnections(api, password) {
   mkdirSync('.local/mcp-ui', { recursive: true });
   const browser = await chromium.launch({
-    channel: process.env.CI ? undefined : 'chrome',
+    channel: process.env.CI ? undefined : process.env.FONT_TEST_BROWSER || 'msedge',
     headless: true,
   });
   try {
@@ -46,25 +46,29 @@ export async function verifyConnections(api, password) {
         await page.goto(url);
         await page.getByLabel('本地密码').fill(password);
         await click('登录本地账号');
-        await page.getByText('只读', { exact: true }).waitFor();
-        await page.getByText('允许全部访问', { exact: true }).waitFor();
-        await page.waitForTimeout(320);
+        await page.getByRole('button', { name: '允许只读', exact: true }).waitFor();
+        await page.getByText('允许完全访问', { exact: true }).waitFor();
+        await page.locator('.consentBridge .consentParty').first().waitFor();
+        assert.equal(await page.locator('.consentBridge .consentParty').count(), 2);
+        await page.locator('.assistantGate section').evaluate(async (el) => {
+          await Promise.allSettled(el.getAnimations().map((a) => a.finished));
+        });
         await shot('consent');
-        await click('拒绝连接');
+        await click('拒绝');
         await page.waitForURL(api + '/?error=access_denied');
         await page.locator('#panel').waitFor();
         await click('个人中心');
-        await click('已连接的助手');
-        await page.getByText('MCP 服务器').waitFor();
+        await click('管理 Agent 连接');
+        await page.locator('.assistantPromptText').waitFor();
         await page.waitForTimeout(350);
         await shot('clients');
-        await click('返回个人中心');
+        await click('返回上一级');
         await click('通知设置');
         await page.getByText('邮件服务暂未启用').waitFor();
         await page.waitForTimeout(350);
         await shot('mail');
         await page.goto(url);
-        await page.getByText('允许全部访问', { exact: true }).click();
+        await page.getByText('允许完全访问', { exact: true }).click();
         await page.waitForURL((u) => u.searchParams.has('code'));
         const code = new URL(page.url()).searchParams.get('code');
         const response = await fetch(api + '/oauth/token', {
@@ -80,6 +84,38 @@ export async function verifyConnections(api, password) {
         });
         const { access_token } = await response.json();
         assert.ok(access_token);
+        // ClientInfo may supply an icon after authentication even when DCR had none.
+        const inlineIcon =
+          'data:image/svg+xml;base64,' +
+          Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#087f70"/></svg>',
+          ).toString('base64');
+        const initialized = await fetch(api + '/mcp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json, text/event-stream',
+            Authorization: 'Bearer ' + access_token,
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 20,
+            method: 'initialize',
+            params: {
+              protocolVersion: '2025-11-25',
+              capabilities: {},
+              clientInfo: {
+                name: 'Tropic Test',
+                version: '1.0',
+                icons: [{ src: inlineIcon, mimeType: 'image/svg+xml', sizes: ['32x32'] }],
+              },
+            },
+          }),
+        });
+        assert.equal(initialized.status, 200);
+
+        await page.locator('#panel').waitFor();
+        const tripName = '关西之行 ' + width;
         const start = new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10);
         const draft = await fetch(api + '/mcp', {
           method: 'POST',
@@ -95,7 +131,7 @@ export async function verifyConnections(api, password) {
             params: {
               name: 'create_trip_draft',
               arguments: {
-                name: '关西之行',
+                name: tripName,
                 stops: [
                   { cityId: 1857910, start, end: start },
                   { cityId: 1853909, start, end: start, sameEntry: true },
@@ -106,12 +142,36 @@ export async function verifyConnections(api, password) {
         });
         const item = await draft.json();
         assert.equal(item.result.isError, false, item.result.content[0].text.slice(0, 80));
+        assert.equal(item.result.structuredContent.result.status, 'applied');
+        await page.locator('#panel').waitFor();
+        // Returning to the map refreshes committed Agent changes without a confirmation screen.
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.locator('#modes').getByRole('button', { name: '旅程', exact: true }).click();
+        await page
+          .locator('.journeyPill')
+          .filter({ hasText: tripName })
+          .waitFor({ timeout: 12000 });
         await page.goto(api + '/?drafts');
-        await page.locator('.draftMap img').first().waitFor();
-        await page.waitForTimeout(450);
-        await shot('draft');
-        await click('确认变更');
-        await page.waitForURL(api + '/');
+        await page.locator('#panel').waitFor();
+        assert.equal(await page.locator('.draftMap, .tripDraft, .draftActions').count(), 0);
+        const snapshot = await page.evaluate(async () => (await fetch('/api/v2/workspace')).json());
+        assert.ok(snapshot.state.journeys?.some((j) => j.name === tripName));
+        await click('个人中心');
+        await click('管理 Agent 连接');
+        await page.locator('.agentSessionCard').first().waitFor();
+        assert.equal(await page.locator('.agentTypeTag, .agentBadge').count(), 0);
+        const session = page
+          .locator('.agentSessionCard')
+          .filter({ hasText: 'Tropic Test' })
+          .first();
+        await session.locator('.agentFavicon img').waitFor();
+        assert.equal(
+          await session
+            .locator('.agentFavicon img')
+            .evaluate((img) => img.complete && img.naturalWidth > 0),
+          true,
+        );
+        await shot('direct-write');
         assert.deepEqual(errors, []);
         console.log('PASS consent and account panels', width);
       } catch (e) {

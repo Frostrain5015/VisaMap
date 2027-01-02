@@ -4,6 +4,7 @@
  */
 import { useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import notoLicense from './Noto-OFL.txt?url';
 
 const DOC_TABS = [
   ['terms', '用户协议'],
@@ -461,8 +462,11 @@ function LicensesDoc() {
           <strong>证件封面示意</strong>：改编自 Wikimedia Commons 公开素材，具体署名见项目源码清单。
         </li>
         <li>
-          <strong>字体</strong>：使用 Archivo 与 Noto Sans SC 字体子集，均遵循 SIL Open Font License
-          1.1。
+          <strong>字体</strong>：使用 Archivo 与 Noto Sans SC / TC 字体，均遵循{' '}
+          <a href={notoLicense} target="_blank" rel="noopener noreferrer">
+            SIL Open Font License 1.1
+          </a>
+          。
         </li>
       </ul>
     </>

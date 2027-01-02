@@ -1,3 +1,6 @@
+@import '@fontsource-variable/noto-sans-tc';
+@import '@fontsource-variable/noto-sans-sc';
+
 @font-face {
   font-family: Voyage;
   src: url('./latin.woff2') format('woff2');
@@ -15,7 +18,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 :root {
-  font-family: Voyage, AtlasSC, 'Microsoft YaHei', sans-serif;
+  font-family: Voyage, AtlasSC, 'Noto Sans TC Variable', 'Noto Sans SC Variable', sans-serif;
   --ink: #103240;
   --sub: #536a72;
   --line: #dce4e3;
@@ -582,7 +585,11 @@ input[type='checkbox'] {
   color: white;
   width: 17px;
   height: 17px;
-  font: 700 11px AtlasSC;
+  font:
+    700 11px AtlasSC,
+    'Noto Sans TC Variable',
+    'Noto Sans SC Variable',
+    sans-serif;
   background: #00705c;
   border: 1.5px solid #fff;
   border-radius: 50%;
@@ -1361,6 +1368,49 @@ dialog header {
 dialog header h2 {
   font-size: 19px;
 }
+dialog.accountModal {
+  width: min(440px, calc(100% - 32px));
+  height: min(560px, 84dvh);
+}
+dialog.accountModal form {
+  height: 100%;
+}
+dialog.accountModal .dialogbody {
+  flex: 1;
+  min-height: 0;
+}
+@keyframes modalSlideNext {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes modalSlideBack {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.modalViewInNext {
+  animation: modalSlideNext 0.2s var(--ease);
+}
+.modalViewInBack {
+  animation: modalSlideBack 0.2s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .modalViewInNext,
+  .modalViewInBack {
+    animation: none;
+  }
+}
 .dialogbody {
   padding: 12px var(--pad) 22px;
   overflow: auto;
@@ -1384,8 +1434,26 @@ dialog header h2 {
 .identity b {
   font-size: 18px;
 }
-.identity small {
-  margin-left: auto;
+.identityAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.identityInitial {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--jade);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 .lookup,
 select,
@@ -1783,7 +1851,7 @@ input[type='date'],
   #modes {
     --mw: 50px;
     left: auto;
-    right: 64px;
+    right: 102px;
     translate: 0;
     gap: 0;
     padding: 3px;
@@ -1937,7 +2005,7 @@ input[type='date'],
   }
   #modes {
     --mw: 43px;
-    right: 59px;
+    right: 98px;
   }
   #accounts {
     right: 8px;
@@ -2672,7 +2740,10 @@ dialog [aria-busy='true'] .primary {
   place-items: center;
   font:
     600 12px Voyage,
-    AtlasSC;
+    AtlasSC,
+    'Noto Sans TC Variable',
+    'Noto Sans SC Variable',
+    sans-serif;
   color: white;
   background: #0f504f;
 }
@@ -4879,6 +4950,11 @@ dialog [aria-busy='true'] .primary {
   border: 1px solid #ecd69c;
   color: #946200;
 }
+.safetyMeta {
+  font-size: 12.5px;
+  color: var(--sub);
+  margin: 0 0 10px;
+}
 .safetyText {
   font-size: 15px;
   line-height: 1.6;
@@ -4948,9 +5024,155 @@ dialog [aria-busy='true'] .primary {
 .stationWrap {
   position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   border-bottom: 1px solid var(--line);
   transition: opacity 0.14s ease;
+}
+.stationMain {
+  display: flex;
+  align-items: center;
+}
+.stopSpotsSection {
+  margin: 12px 0 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stopSpotsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.stopSpotsHead small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.stopSpotsCompact {
+  margin: 0 0 8px 26px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+}
+.stopSpotList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stopSpotRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  transition: opacity 0.15s ease;
+}
+.stopSpotsCompact .stopSpotRow {
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.72);
+}
+.stopSpotRow.dragging {
+  opacity: 0.45;
+}
+.stopSpotRow.dropBefore {
+  box-shadow: 0 -2px 0 0 var(--jade);
+}
+.stopSpotRow.dropAfter {
+  box-shadow: 0 2px 0 0 var(--jade);
+}
+.stopSpotBtn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink);
+  padding: 2px 0;
+}
+.stopSpotBtn svg {
+  color: var(--jade);
+  flex-shrink: 0;
+}
+.stopSpotBtn span.grow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spotCustomTag {
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(14, 118, 95, 0.1);
+  color: var(--jade);
+  flex-shrink: 0;
+}
+.stopSpotDel {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sub);
+  flex-shrink: 0;
+}
+.stopSpotDel:hover {
+  color: var(--red);
+  background: rgba(204, 62, 47, 0.08);
+}
+.stopSpotsAddBar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.stopSpotAddBtn {
+  flex: 1;
+  min-width: 110px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(14, 118, 95, 0.35);
+  background: var(--paper);
+  color: var(--jade);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.stopSpotAddBtn:hover {
+  background: rgba(14, 118, 95, 0.06);
+}
+.customSpotBar {
+  width: min(460px, calc(100vw - 24px));
+  gap: 10px;
+}
+.pointNameInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13.5px;
+  outline: none;
+}
+.pointNameInput:focus {
+  border-color: var(--jade);
+}
+.spotPlanMark.marked {
+  color: var(--jade);
 }
 .stationWrap .station {
   flex: 1;
@@ -5283,28 +5505,73 @@ dialog [aria-busy='true'] .primary {
   color: var(--sub);
   line-height: 1.6;
 }
-.assistantGate > section > small {
-  font-family: monospace;
-  color: var(--jade);
+.consentBridge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin: 6px 0 22px;
 }
-.consentClient {
+.consentParty {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--wash);
-  border: 1px solid var(--line);
+  gap: 9px;
+  min-width: 0;
+  text-align: center;
 }
-.consentClient b {
-  display: block;
+.consentParty b {
+  max-width: 100%;
   font-size: 15px;
-  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
-.consentClient small {
-  margin-top: 2px;
-  font-size: 12.5px;
+.consentFavicon {
+  display: block;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+.consentLink {
+  position: relative;
+  height: 1px;
+  margin-top: 26px;
+  background: linear-gradient(90deg, transparent, #a3b8b4 24%, #a3b8b4 76%, transparent);
+}
+.consentLink i {
+  position: absolute;
+  top: -2px;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--jade);
+  box-shadow: 0 0 8px #08685e55;
+  animation: consentLinkPulse 1.9s ease-in-out infinite;
+}
+@keyframes consentLinkPulse {
+  0% { transform: translateX(0); opacity: 0; }
+  24% { opacity: 1; }
+  76% { opacity: 1; }
+  100% { transform: translateX(47px); opacity: 0; }
+}
+.consentBridge + h1 {
+  text-align: center;
+  margin: 0 0 8px;
+  font-size: 21px;
+}
+.consentIdentity {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.consentIdentity small + small {
+  font-size: 11.5px;
   color: var(--sub);
+}
+.assistantGate .consentScopeHint {
+  font-size: 12px;
+  color: var(--sub);
+  text-align: center;
 }
 .consentActions {
   margin-top: 22px;
@@ -5373,8 +5640,7 @@ dialog [aria-busy='true'] .primary {
   min-height: 40px;
 }
 .assistantPanel .grow,
-.assistantEndpoint span,
-.draftStop {
+.assistantEndpoint span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -5560,18 +5826,28 @@ dialog [aria-busy='true'] .primary {
   align-items: flex-start;
   gap: 11px;
 }
-.agentBadge {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+.agentFavicon {
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #101820;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 2px rgba(14, 51, 66, 0.05);
+  color: var(--sub);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1;
+}
+.agentFavicon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.agentFavicon.large {
+  width: 52px;
+  height: 52px;
+  font-size: 32px;
 }
 .agentTitleRow {
   display: flex;
@@ -5580,18 +5856,6 @@ dialog [aria-busy='true'] .primary {
   gap: 6px;
   font-size: 14px;
   color: var(--ink);
-}
-.agentTypeTag {
-  font-size: 11.5px;
-  font-weight: 500;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(14, 118, 95, 0.1);
-  color: var(--jade);
-}
-.agentTypeTag.subtle {
-  background: rgba(14, 51, 66, 0.07);
-  color: var(--sub);
 }
 .agentMetaRow {
   margin-top: 3px;
@@ -5661,39 +5925,17 @@ dialog [aria-busy='true'] .primary {
 .assistError {
   color: var(--red);
 }
-.draftStop,
-.draftActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 6px 0;
-  font-size: 14px;
-}
-.draftStop.old,
-.draftStop time {
-  color: var(--sub);
-  font-size: 13px;
-}
-.draftActions {
-  flex-wrap: nowrap;
-  margin-top: 10px;
-}
 .notifyChannel input {
   accent-color: var(--jade);
   width: 18px;
   height: 18px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .assistantGate section {
+  .assistantGate section,
+  .consentLink i {
     animation: none;
   }
-}
-
-.draftMap {
-  position: relative;
-  height: 152px;
-  margin: 12px 0;
-  background: var(--wash);
+  .consentLink i {
+    left: calc(50% - 2px);
+  }
 }

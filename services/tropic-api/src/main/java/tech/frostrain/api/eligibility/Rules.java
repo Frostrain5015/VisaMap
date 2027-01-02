@@ -256,6 +256,7 @@ record Rules(JsonNode archive, JsonNode traveler, JsonNode document, JsonNode au
         String kind = op.startsWith("authorization.") || granted ? "authorization" :
             op.startsWith("document.") ? "document" : "path";
         String state, message, code = op;
+        Long limit = null;
         Object input = null;
         int months = rule.path("months").asInt(0), years = rule.path("years").asInt(0);
         boolean single = "single".equals(str(auth,"entryAllowance"));
@@ -281,7 +282,7 @@ record Rules(JsonNode archive, JsonNode traveler, JsonNode document, JsonNode au
                 input = Map.of("kind","date","field","issuedOn");
             }
             case "document.authorization-buffer" -> {
-                state = auth==null ? UNKNOWN : check(!date(document,"validUntil").isBefore(date(auth,"validUntil").plusMonths(months)));
+                state = auth==null || date(document,"validUntil")==null ? UNKNOWN : check(!date(document,"validUntil").isBefore(date(auth,"validUntil").plusMonths(months)));
                 message = "旅行证件须在授权到期后至少仍有效"+months+"个月。";
             }
             case "purpose.in" -> {
@@ -312,7 +313,7 @@ record Rules(JsonNode archive, JsonNode traveler, JsonNode document, JsonNode au
             }
             case "stay.limit" -> {
                 // 单次停留天数上限优先级：授权自带天数 > 单次签证专用天数 > 固定天数 > 按月换算天数
-                Long limit = null;
+
                 if (granted) {
                     if (auth!=null && auth.hasNonNull("perEntryStayDays")) limit = auth.get("perEntryStayDays").asLong();
                 } else if (single && rule.path("singleDays").asInt(0)!=0) limit = rule.get("singleDays").asLong();
@@ -347,6 +348,8 @@ record Rules(JsonNode archive, JsonNode traveler, JsonNode document, JsonNode au
             case "authorization.valid" -> { return validity(rule); }
             default -> throw new IllegalArgumentException("Unsupported policy operator: "+op);
         }
-        return new Result(state,List.of(condition(kind,code,state,message,input)));
+        var item=condition(kind,code,state,message,input);
+        if(limit!=null && flag(archive,"assistant"))item.put("maxDays",limit);
+        return new Result(state,List.of(item));
     }
 }

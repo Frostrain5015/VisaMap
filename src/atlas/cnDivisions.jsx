@@ -3,6 +3,7 @@
  * 在地图放大至中国主体视图时按比例尺无缝拆分省/市多边形，裁剪于 CN 国界内防止双层重影，
  * 并支持探索模式高亮、行程计划着色、已走过足迹统计与常住地咖啡色区分。
  */
+import { mapFontStack } from './fonts';
 import { gateway } from './gateway';
 import { proj, project, shapesByCode, wrap } from './geometry.jsx';
 import { cityIndex, territories } from './catalog.jsx';
@@ -513,8 +514,7 @@ function drawCnDivisionLabels(atlas, g, s, trip, free, block) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const fs = level === 'city' ? (small() ? 10 : 11) : small() ? 10.5 : 12;
-  g.font =
-    (level === 'province' ? '560 ' : '500 ') + fs + 'px "AtlasSC","Microsoft YaHei",sans-serif';
+  g.font = (level === 'province' ? '560 ' : '500 ') + fs + 'px ' + mapFontStack;
 
   // items 已在加载阶段按面积降序预排序；足迹模式下以线性拆分优先绘制已到访区域
   const orderedItems = trip

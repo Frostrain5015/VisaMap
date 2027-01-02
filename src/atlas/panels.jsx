@@ -265,6 +265,127 @@ function Fave({ a, i }) {
   );
 }
 
+/** 城市行程下挂靠的景点游玩列表（无需时间，支持拖动排序与地图自选地点） */
+function StopSpotsSection({ stop, a, compact = false }) {
+  const [dragSpotId, setDragSpotId] = useState(null);
+  const [dropHint, setDropHint] = useState(null);
+  const spots = stop?.spots ?? [];
+  const canDrag = spots.length > 1;
+  const clear = () => {
+    setDragSpotId(null);
+    setDropHint(null);
+  };
+  if (compact && !spots.length) return null;
+  return (
+    <div className={compact ? 'stopSpotsCompact' : 'stopSpotsSection'}>
+      {!compact && (
+        <div className="stopSpotsHead">
+          <b>景点游玩顺序</b>
+          {spots.length > 0 && <small>{spots.length} 处</small>}
+        </div>
+      )}
+      {spots.length > 0 && (
+        <div className="stopSpotList">
+          {spots.map((sp) => {
+            const isDragging = dragSpotId === sp.id;
+            const isBefore = dropHint?.targetId === sp.id && dropHint.pos === 'before';
+            const isAfter = dropHint?.targetId === sp.id && dropHint.pos === 'after';
+            return (
+              <div
+                key={sp.id}
+                className={
+                  'stopSpotRow' +
+                  (isDragging ? ' dragging' : '') +
+                  (isBefore ? ' dropBefore' : '') +
+                  (isAfter ? ' dropAfter' : '')
+                }
+                draggable={canDrag}
+                onDragStart={(e) => {
+                  e.stopPropagation();
+                  if (!canDrag) return;
+                  setDragSpotId(sp.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', 'spot:' + sp.id);
+                }}
+                onDragOver={(e) => {
+                  if (!dragSpotId || dragSpotId === sp.id) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.dataTransfer.dropEffect = 'move';
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const pos = e.clientY - rect.top < rect.height / 2 ? 'before' : 'after';
+                  setDropHint((cur) =>
+                    cur?.targetId === sp.id && cur.pos === pos ? cur : { targetId: sp.id, pos },
+                  );
+                }}
+                onDrop={(e) => {
+                  if (!dragSpotId) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (dragSpotId !== sp.id) {
+                    const pos = dropHint?.targetId === sp.id ? dropHint.pos : 'before';
+                    a.reorderStopSpots(stop.id, dragSpotId, sp.id, pos);
+                  }
+                  clear();
+                }}
+                onDragEnd={(e) => {
+                  e.stopPropagation();
+                  clear();
+                }}
+              >
+                {canDrag && (
+                  <span className="dragHandle" title="拖动调整游玩顺序" aria-hidden="true">
+                    {icon(GripVertical, 14)}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="stopSpotBtn"
+                  onClick={() => a.focusStopSpot(stop, sp)}
+                >
+                  {icon(MapPin, 14)}
+                  <span className="grow">{sp.name}</span>
+                  {sp.custom && <span className="spotCustomTag">自选</span>}
+                </button>
+                <button
+                  type="button"
+                  className="stopSpotDel"
+                  aria-label={'移出' + sp.name}
+                  title="移出"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    a.removeStopSpot(stop.id, sp.id);
+                  }}
+                >
+                  {icon(X, 13)}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {!compact && (
+        <div className="stopSpotsAddBar">
+          {cityIndex.get(stop.cityId)?.sites?.length > 0 && (
+            <button type="button" className="stopSpotAddBtn" onClick={() => a.openSub('spots')}>
+              {icon(Plus, 14)}
+              <span>从热门景点添加</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="stopSpotAddBtn"
+            onClick={() => a.startCustomSpotPick(stop)}
+          >
+            {icon(MapPin, 14)}
+            <span>地图自选地点</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Detail({ a }) {
   const { sel: c, poi, sub, mode, current: t } = a,
     countryCode = find(c)?.parentCode || c,
@@ -304,7 +425,7 @@ function Detail({ a }) {
           key: 'safety',
           title: '出境预警',
           severity: advisory.severity,
-          summary: advisory.grade + ' ' + advisory.label,
+          summary: advisory.shortGrade,
           detail: advisory.summary,
           onClick: () => a.openSub('safety'),
         });
@@ -481,7 +602,13 @@ function Detail({ a }) {
               </div>
               <small>
                 {spot
-                  ? spot[1] + '　' + spot[2]
+                  ? (() => {
+                      const cityLabel = trim(r?.[0] || a.place?.name || '');
+                      const countryLabel = trim(shortName(countryCode));
+                      return cityLabel && countryLabel && cityLabel !== countryLabel
+                        ? `${cityLabel}，${countryLabel}`
+                        : cityLabel || countryLabel;
+                    })()
                   : log
                     ? s.slice(0, 4) + '年 ' + range(s, e)
                     : t
@@ -492,7 +619,7 @@ function Detail({ a }) {
           </div>
           {spot ? (
             <>
-              <SiteNote a={a} spot={spot} />
+              <SiteNote spot={spot} />
               <div className="deck">
                 <h3>{r[0]}的其他地点</h3>
               </div>
@@ -554,6 +681,7 @@ function Detail({ a }) {
                   {shortName(c)}停留　{range(a.segment.start, a.segment.end)}
                 </div>
               )}
+              {t && !log && <StopSpotsSection stop={t} a={a} />}
               <div className="destChecklist" aria-label="出行核对清单">
                 {checklistItems.map((item) =>
                   item.onClick ? (
@@ -607,6 +735,43 @@ function Detail({ a }) {
               再去探索 {icon(Compass)}
             </button>
           </>
+        ) : spot ? (
+          (() => {
+            const plannedStop = a.allLine?.find((x) => x.cityId === a.place?.id) ?? null;
+            const existing = plannedStop?.spots?.find(
+              (sp) => sp.poi === poi || sp.name === spot[0],
+            );
+            if (plannedStop) {
+              return existing ? (
+                <button
+                  className="light"
+                  onClick={() => a.removeStopSpot(plannedStop.id, existing.id)}
+                >
+                  {icon(Check)} 已加入「{trim(plannedStop.city)}」行程（点击移出）
+                </button>
+              ) : (
+                <button
+                  className="primary"
+                  onClick={() =>
+                    a.addStopSpot(plannedStop.id, {
+                      id: crypto.randomUUID(),
+                      name: spot[0],
+                      lng: spot[3],
+                      lat: spot[4],
+                      poi,
+                    })
+                  }
+                >
+                  {icon(Plus)} 加入「{trim(plannedStop.city)}」行程
+                </button>
+              );
+            }
+            return (
+              <button className="primary" onClick={() => a.show('add', policyCode, a.place?.id)}>
+                {icon(Plus)} 添加到行程
+              </button>
+            );
+          })()
         ) : explore ? (
           <button className="primary" onClick={() => a.show('add', policyCode, a.place?.id)}>
             {icon(Plus)} 添加到行程
@@ -651,8 +816,7 @@ function TripStatusBadge({ a, stop }) {
 
   if (!domestic) {
     const advisory = getMfaAdvisory(countryCode);
-    if (advisory)
-      alerts.push({ severity: advisory.severity, text: advisory.grade + ' ' + advisory.label });
+    if (advisory) alerts.push({ severity: advisory.severity, text: advisory.shortGrade });
     const row = a.assessments.get(stop.id) ?? a.info.rows.get(stop.code);
     const entryCheck = evaluateEntryAlert(a, row, stop, placeObj);
     if (entryCheck.severity === 'red' || entryCheck.severity === 'yellow') {
@@ -749,22 +913,24 @@ function Travel({ a }) {
         }}
         onDragEnd={clearDrag}
       >
-        {canDrag && (
-          <span className="dragHandle" title="拖动调整顺序" aria-hidden="true">
-            {icon(GripVertical, 15)}
-          </span>
-        )}
-        <button className="station" onClick={() => a.open(t.code, 'plan', t.id)}>
-          {groupIdx != null && <span className="index">{groupIdx + 1}</span>}
-          <FlagImg code={t.code} />
-          <div className="grow">
-            <b>{trim(t.city)}</b>
-            <small>{range(t.start, t.end)}</small>
-            {t.poi != null && <small>{cityIndex.get(t.cityId)?.sites[t.poi]?.[0]}</small>}
-          </div>
-          <TripStatusBadge a={a} stop={t} />
-          {icon(ChevronRight, 15)}
-        </button>
+        <div className="stationMain">
+          {canDrag && (
+            <span className="dragHandle" title="拖动调整顺序" aria-hidden="true">
+              {icon(GripVertical, 15)}
+            </span>
+          )}
+          <button className="station" onClick={() => a.open(t.code, 'plan', t.id)}>
+            {groupIdx != null && <span className="index">{groupIdx + 1}</span>}
+            <FlagImg code={t.code} />
+            <div className="grow">
+              <b>{trim(t.city)}</b>
+              <small>{range(t.start, t.end)}</small>
+            </div>
+            <TripStatusBadge a={a} stop={t} />
+            {icon(ChevronRight, 15)}
+          </button>
+        </div>
+        <StopSpotsSection stop={t} a={a} compact />
       </div>
     );
   };

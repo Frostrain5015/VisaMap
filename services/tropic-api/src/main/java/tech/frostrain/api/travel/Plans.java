@@ -10,15 +10,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.type.TypeReference;
 import tech.frostrain.api.identity.AssistantGrants;
 import tech.frostrain.api.identity.AssistantGrants.Grant;
 import tech.frostrain.api.places.Guide;
 import tech.frostrain.api.workspace.WorkspaceService;
 import tech.frostrain.api.workspace.WorkspaceService.*;
 import tools.jackson.databind.json.JsonMapper;
-import static tech.frostrain.api.web.WorkspaceController.owner;
 
-/** 只存储待确认的操作，不向外部客户端暴露整份工作区的写入口。 */
+/** 授权后直接保存经过校验的行程变更，不向外部客户端暴露整份工作区的写入口。 */
 @RestController
 @RequestMapping("/api/v2/drafts")
 public class Plans {
@@ -59,7 +59,8 @@ public class Plans {
         if(group){
             Journey old=groups.stream().filter(g->g.id().equals(p.tripId())).findFirst().orElseThrow(IllegalArgumentException::new);
             if(name.isEmpty()) name=old.name();
-            groups.set(groups.indexOf(old),new Journey(old.id(),name));
+            if(p.stops().isEmpty())groups.remove(old);
+            else groups.set(groups.indexOf(old),new Journey(old.id(),name));
         } else if(!single && !history && !name.isEmpty()){
             tripId=uuid();
             groups.add(new Journey(tripId,name));
@@ -100,52 +101,47 @@ public class Plans {
         check(validator.validate(next).isEmpty());
         return new Result(next,new Preview(id,name,history,before,after,false));
     }
-    public String propose(Grant grant,Snapshot snap,Change change){
-        String body=json.writeValueAsString(change);
-        String fingerprint=AssistantGrants.hash(grant.id()+"|"+snap.revision()+"|"+body);
-        var previous=db.query("select id from trip_draft where fingerprint=?",(r,i)->r.getString(1),fingerprint);
-        if(!previous.isEmpty())return previous.getFirst();
-        check(db.queryForObject("select count(*) from trip_draft where subject=?",Integer.class,grant.owner())<30);
-        String id=uuid();
-        db.update("insert into trip_draft values(?,?,?,?,?,?,?)",id,grant.owner(),grant.id(),snap.revision(),body,System.currentTimeMillis(),fingerprint);
-        return id;
+    private String fingerprint(Change change){return AssistantGrants.hash(json.writeValueAsString(change));}
+    /** A consecutive retry of the same request at its resulting revision returns its original receipt. */
+    public Optional<Map<String,Object>> receipt(Grant grant,Snapshot snap,Change change){
+        return db.query("select response from assistant_trip_write where grant_id=? and revision=? and fingerprint=?",
+            (r,i)->json.readValue(r.getString(1),new TypeReference<Map<String,Object>>(){}),
+            grant.id(),snap.revision(),fingerprint(change)).stream().findFirst();
     }
+    @Transactional
+    public Map<String,Object> commit(Grant grant,Snapshot snap,Change change,Result result,Map<String,Object> out){
+        long now=System.currentTimeMillis();
+        // Recheck the live grant under a row lock to serialize with downgrade/revocation.
+        var active=db.query("""
+            select id from assistant_grant where id=? and subject=? and scope='full' and expires>? and deadline>? for update
+            """,(r,i)->r.getString(1),grant.id(),grant.owner(),now,now);
+        if(active.isEmpty())throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        // A parallel identical retry may already have committed while obtaining the lock.
+        var current=workspaces.forPlanning(grant.owner());
+        if(current.revision()!=snap.revision()){
+            var prior=receipt(grant,current,change);
+            if(prior.isPresent())return prior.get();
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+        var updated=workspaces.save(grant.owner(),new Snapshot(snap.revision(),result.state()));
+        out.put("status","applied");
+        out.put("revision",updated.revision());
+        db.update("delete from assistant_trip_write where grant_id=?",grant.id());
+        db.update("insert into assistant_trip_write(grant_id,revision,fingerprint,response) values(?,?,?,?)",
+            grant.id(),updated.revision(),fingerprint(change),json.writeValueAsString(out));
+        return out;
+    }
+    /** Compatibility for older clients: manual review is retired; legacy drafts are never executed. */
     @GetMapping
-    public List<Preview> drafts(Principal account){
-        var snap=workspaces.forPlanning(owner(account));
-        return db.query("select id,revision,body from trip_draft where subject=? order by created desc",(r,i)->{
-            String id=r.getString(1);
-            var change=json.readValue(r.getString(3),Change.class);
-            if(snap.revision()==r.getLong(2)){
-                try{return apply(snap.state(),change,id).preview();}catch(IllegalArgumentException invalid){ /* 目录或日期已变化 */ }
-            }
-            return new Preview(id,change.proposal().name(),change.history(),List.of(),List.of(),true);
-        },owner(account));
-    }
+    public List<Preview> drafts(Principal account){return List.of();}
 
-    /** 审批与版本校验在同一事务中。其他设备更新过行程时要求助手重新推演。 */
-    @PostMapping("/{id}/{action}") @Transactional
-    public Object decide(Principal account,@PathVariable String id,@PathVariable String action){
-        String subject=owner(account);
-        if("approve".equals(action)){
-            var snap=workspaces.forPlanning(subject);
-            var change=db.query("""
-                select d.body from trip_draft d join assistant_grant g on d.grant_id=g.id
-                where d.id=? and d.subject=? and d.revision=? and g.scope='full' and g.deadline>? for update
-                """,(r,i)->json.readValue(r.getString(1),Change.class),id,subject,snap.revision(),System.currentTimeMillis())
-                .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT));
-            workspaces.save(subject,new Snapshot(snap.revision(),apply(snap.state(),change,id).state()));
-        } else if(!"reject".equals(action)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        db.update("delete from trip_draft where subject=? and id=?",subject,id);
-        return Map.of("ok",true);
-    }
     public Snapshot reminder(String owner,Snapshot snap,String stopId,int days){
         check(days>=0 && days<=90);
         var state=snap.state();
         var line=new ArrayList<>(state.line());
         var t=line.stream().filter(v->v.id().equals(stopId)&&v.recorded()==null).findFirst().orElseThrow(IllegalArgumentException::new);
         line.set(line.indexOf(t),new Stop(t.id(),t.code(),t.start(),t.end(),t.city(),t.en(),t.lng(),t.lat(),t.cityId(),t.poi(),
-            t.entryId(),null,t.doc(),t.tripId(),days));
+            t.entryId(),null,t.doc(),t.tripId(),days,t.spots()));
         return workspaces.save(owner,new Snapshot(snap.revision(),WorkspaceService.plan(state,line,state.trips(),state.journeys(),state.favs())));
     }
     public List<String> completed(String owner,String stop){

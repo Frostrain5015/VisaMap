@@ -139,6 +139,9 @@ class Atlas {
     this.unsubCn = subscribeCnDivisions(this.repaint);
     const listen = (el, ev, fn, op = {}) =>
       el.addEventListener(ev, fn, { signal: this.ev.signal, ...op });
+    // Unicode-range shards can arrive after initial layout; repaint Canvas
+    // and remeasure pin collision boxes once the browser resolves them.
+    if (document.fonts) listen(document.fonts, 'loadingdone', this.repaint);
     this.resize = () => {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -935,27 +938,41 @@ class Atlas {
 function cityFrame(m, city, town) {
   if (city.cityId == null && m.mode !== 'explore')
     return m.center(project([city.lng, city.lat]), 24000);
-  let q = m.zone,
-    sites = town?.sites || [],
-    poi = m.poi != null && m.mode === 'explore',
-    pts = sites.map((s) => [s[3], proj(s[4])]);
-  if (!pts.length) return m.center(project([city.lng, city.lat]), 5500);
-  let xs = pts.map((p) => p[0]),
-    ys = pts.map((p) => p[1]),
-    x1 = Math.min(...xs),
-    x2 = Math.max(...xs),
-    y1 = Math.min(...ys),
-    y2 = Math.max(...ys);
-  let s = within(
+  const centerPt = project([city.lng, city.lat]);
+  const q = m.zone;
+  const sites = town?.sites || [];
+  const poi = m.poi != null && m.mode === 'explore';
+  if (poi) return m.center(centerPt, small() ? 11800 : 14500);
+  if (!sites.length) return m.center(centerPt, small() ? 3200 : 5500);
+
+  // 仅纳入距市中心 15 公里以内的主城区景点，避免蓝山、长城、凡尔赛宫等远郊景点把默认视口拉偏到郊区
+  const cosLat = Math.max(0.2, Math.cos((city.lat * Math.PI) / 180));
+  const corePts = [centerPt];
+  for (const s of sites) {
+    const km = 111.32 * Math.hypot((s[3] - city.lng) * cosLat, s[4] - city.lat);
+    if (km <= 15) corePts.push([s[3], proj(s[4])]);
+  }
+  if (corePts.length < 2) {
+    return m.center(centerPt, small() ? 3200 : 5500);
+  }
+  const xs = corePts.map((p) => p[0]);
+  const ys = corePts.map((p) => p[1]);
+  const x1 = Math.min(...xs);
+  const x2 = Math.max(...xs);
+  const y1 = Math.min(...ys);
+  const y2 = Math.max(...ys);
+  const s = within(
     Math.min(
       (q.w - (small() ? 125 : 250)) / (x2 - x1 || 0.01),
       (q.h - (small() ? 100 : 170)) / (y2 - y1 || 0.01),
     ),
-    small() ? 1250 : 3100,
+    small() ? 2200 : 3800,
     small() ? 7100 : 10400,
   );
-  if (poi) return m.center(project([city.lng, city.lat]), Math.max(11800, s * 2.1));
-  return m.center([(x1 + x2) / 2 + (small() ? 0.012 * (x2 - x1) : 0), (y1 + y2) / 2], s);
+  // 以市中心坐标为视觉锚点，适度向主城景点重心微偏（35%），确保市中心始终居于画面核心
+  const cx = centerPt[0] * 0.65 + ((x1 + x2) / 2) * 0.35;
+  const cy = centerPt[1] * 0.65 + ((y1 + y2) / 2) * 0.35;
+  return m.center([cx, cy], s);
 }
 
 export { Atlas };

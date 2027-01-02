@@ -29,7 +29,7 @@ public class Guide {
         for(var entry:guide.required("destinations").properties()){
             var d=entry.getValue();
             search.add(new Match(fold(entry.getKey()+"|"+d.path("name").asString()+"|"+d.path("english").asString()+"|"+d.path("aliases")),
-                Map.of("code",entry.getKey(),"name",d.path("name"),"region",d.path("region"))));
+                Map.of("kind","destination","code",entry.getKey(),"name",d.path("name"),"region",d.path("region"))));
         }
         var rest=new ArrayList<Match>();
         for(var country:raw.required("gaz").properties()) for(var row:country.getValue()){
@@ -47,11 +47,11 @@ public class Guide {
                     item.get(3).asDouble(),item.get(4).asDouble(),list.size());
                 sights.put(key,site);
                 list.add(site);
-                search.add(new Match(fold(site.name()+"|"+item.path(6).asString("")),Map.of("code",code,"cityId",id,"city",name,"site",site)));
+                search.add(new Match(fold(site.name()+"|"+item.path(6).asString("")),Map.of("kind","site","code",code,"cityId",id,"city",name,"site",site)));
             }
             cities.put(id,new City(id,code,name,en,row.get(3).asDouble(),row.get(4).asDouble(),List.copyOf(list)));
             (patch.path("featured").asBoolean(false)?search:rest).add(new Match(fold(name+"|"+en+"|"+patch.path("aliases")),
-                Map.of("code",code,"cityId",id,"name",name,"english",en)));
+                Map.of("kind","city","code",code,"cityId",id,"name",name,"english",en)));
         }
         search.addAll(rest);
     }

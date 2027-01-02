@@ -1,7 +1,7 @@
 // Executed by EngineParityTest. Stream one scenario at a time, never persist personal data.
 import { readFileSync } from 'node:fs';
-import { calculateSnapshot } from '../src/engine/snapshot.ts';
-import { evaluateRoutes } from '../src/engine/evaluate.ts';
+import { calculateSnapshot } from '../tests/reference/snapshot.ts';
+import { evaluateRoutes } from '../tests/reference/evaluate.ts';
 import { once } from 'node:events';
 
 async function evaluateBatch(repository, archive, destinationIds, documentIds, purposeSelection) {

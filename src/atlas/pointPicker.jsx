@@ -2,7 +2,7 @@
  * 地图自由选点浮层与邻近城市匹配模块：
  * 允许用户通过移动地图十字准星选取任意经纬度坐标，并在 25 公里内匹配最近的地名词典城市以复用行前简报。
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { allDestinations } from '../destinationDirectory.ts';
 import { shortName } from './shared.jsx';
@@ -34,12 +34,15 @@ export function nearbyCity(point) {
 
 /** 地图自由选点模式浮层：进入时聚焦到种子坐标，退出时平滑恢复原视角 */
 export function PointPicker({ seed, map, cancel, confirm }) {
+  const [customName, setCustomName] = useState('');
+  const isCustomSpot = Boolean(seed.customForStopId);
+
   useEffect(() => {
     const initial = map.pickOrigin || { ...map.cam };
     map.pickOrigin = initial;
     map.picking = seed;
     map.hideTip();
-    map.c.focus();
+    if (!isCustomSpot) map.c.focus();
     if (seed.lng != null)
       map.fly({
         lng: wrap(seed.lng, map.cam.lng),
@@ -54,7 +57,7 @@ export function PointPicker({ seed, map, cancel, confirm }) {
         if (!map.picking) map.pickOrigin = null;
       });
     };
-  }, [seed, map]);
+  }, [seed, map, isCustomSpot]);
 
   const accept = () => {
     const { lng, lat, code } = map.centerPoint();
@@ -63,19 +66,41 @@ export function PointPicker({ seed, map, cancel, confirm }) {
       Math.abs(wrap(lng, seed.lng) - seed.lng) < 0.00001 &&
       Math.abs(lat - seed.lat) < 0.00001;
     const point = original ? seed : { lng, lat, code, city: seed.city || '' };
-    confirm({ ...point, code: regions.some((d) => d.code === point.code) ? point.code : '' });
+    confirm({
+      ...point,
+      code: regions.some((d) => d.code === point.code) ? point.code : '',
+      customName: customName.trim(),
+      customForStopId: seed.customForStopId || null,
+    });
   };
 
   return (
     <>
       <MapPin className="pointTarget" size={38} fill="currentColor" stroke="white" />
-      <div className="pointBar surface">
-        <button className="link" onClick={cancel}>
+      <div className={'pointBar surface' + (isCustomSpot ? ' customSpotBar' : '')}>
+        <button type="button" className="link" onClick={cancel}>
           取消
         </button>
-        <b>{seed.city || '移动地图选点'}</b>
-        <button className="primary" onClick={accept}>
-          选这里
+        {isCustomSpot ? (
+          <input
+            type="text"
+            className="pointNameInput"
+            value={customName}
+            maxLength={40}
+            placeholder="输入地点名称（移动地图对准位置）"
+            onChange={(e) => setCustomName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                accept();
+              }
+            }}
+          />
+        ) : (
+          <b>{seed.city || '移动地图选点'}</b>
+        )}
+        <button type="button" className="primary" onClick={accept}>
+          {isCustomSpot ? '加入行程' : '选这里'}
         </button>
       </div>
     </>

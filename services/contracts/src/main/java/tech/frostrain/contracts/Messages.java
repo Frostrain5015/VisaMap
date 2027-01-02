@@ -26,4 +26,12 @@ public final class Messages {
     public record Reminder(UUID eventId, String owner, long revision, LocalDate departure) {}
     /** 用户提醒收件箱状态（最近出发日期及当前是否到期需提醒）。 */
     public record Inbox(LocalDate departure, boolean due) {}
+    /** 内部网关委托通知服务校验外部 Webhook 回调地址所有权的挑战请求。 */
+    public record WebhookChallenge(String url, String secret, String subscriptionId) {}
+    /** 外部 Webhook 所有权挑战校验结果。 */
+    public record WebhookVerified(boolean verified) {}
+    /** 内部网关委托通知服务向外部公网 HTTPS 地址投递签名事件载荷的请求。 */
+    public record WebhookDelivery(String url, String secret, String subscriptionId, String eventId, String payload) {}
+    /** 外部 Webhook 投递响应状态。 */
+    public record WebhookResult(int status) {}
 }

@@ -21,7 +21,8 @@ final class EventChecklist {
         String priority=switch(status){case "domestic","eligible"->"pass";case "unknown","conditionally_available"->"yellow";default->"red";};
         var detail=new TreeMap<String,Object>();detail.put("status",status);
         for(String k:List.of("kind","documentId","quota","notes"))if(entry.has(k))detail.put(k,entry.get(k));
-        if(entry.path("conditions").isArray())detail.put("unresolved",entry.path("conditions").values().stream()
+        if(entry.has("gaps"))detail.put("unresolved",entry.path("gaps"));
+        else if(entry.path("conditions").isArray())detail.put("unresolved",entry.path("conditions").values().stream()
             .filter(x->!Set.of("pass","not_applicable").contains(x.path("state").asString("")))
             .map(x->Map.of("code",x.path("code").asString(""),"state",x.path("state").asString(""),"message",x.path("message").asString(""))).toList());
         items.set("entry",json.valueToTree(item(priority,detail)));
